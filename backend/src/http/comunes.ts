@@ -18,11 +18,20 @@ export const paginacion = {
 };
 
 /** Monto en quetzales: positivo y con máximo 2 decimales (no se redondea en silencio). */
+const dosDecimales = (v: number) => Math.abs(Math.round(v * 100) - v * 100) < 1e-6;
+
+/** Monto que puede ser cero (por ejemplo, un mínimo de compra). */
+export const montoNoNegativo = z
+  .number('Debe ser un número')
+  .min(0, 'No puede ser negativo')
+  .max(1_000_000_000, 'Monto demasiado grande')
+  .refine(dosDecimales, 'Máximo 2 decimales');
+
 export const dinero = z
   .number('Debe ser un número')
   .positive('Debe ser mayor que cero')
   .max(1_000_000_000, 'Monto demasiado grande')
-  .refine((v) => Math.abs(Math.round(v * 100) - v * 100) < 1e-6, 'Máximo 2 decimales');
+  .refine(dosDecimales, 'Máximo 2 decimales');
 
 export interface Pagina<T> {
   items: T[];

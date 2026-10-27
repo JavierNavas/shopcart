@@ -50,7 +50,8 @@ describe('gestión de cupones (ADMIN)', () => {
     const lista = await request(app).get('/api/admin/cupones').query({ q: cupon.codigo }).set(comoAdmin);
     expect(lista.body).toMatchObject({ total: 1, items: [expect.objectContaining({ idCupon: cupon.idCupon })] });
 
-    const { codigo: _codigo, ...sinCodigo } = datos({ valor: 25, activo: false });
+    const sinCodigo: Record<string, unknown> = datos({ valor: 25, activo: false });
+    delete sinCodigo.codigo;
     const cambiado = await request(app).put(`/api/admin/cupones/${cupon.idCupon}`).set(comoAdmin).send(sinCodigo);
     expect(cambiado.body.cupon).toMatchObject({ valor: 25, activo: false, estado: 'INACTIVO' });
 

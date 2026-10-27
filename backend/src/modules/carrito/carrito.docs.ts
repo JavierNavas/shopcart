@@ -1,10 +1,11 @@
 import type { Operacion } from '../../docs/openapi.js';
+import { aplicarCuponBody } from '../cupones/cupones.schemas.js';
 import { agregarBody, cantidadBody, carritoHeaders, tokenObligatorio, varianteParams } from './carrito.schemas.js';
 
 const etiqueta = 'Carrito';
 const acceso: Operacion['acceso'] = 'opcional';
 const headers = carritoHeaders;
-const CARRITO = '`{ carrito: { tokenInvitado, lineas, resumen: { cantidadArticulos, subtotal, descuento, total } } }`';
+const CARRITO = '`{ carrito: { tokenInvitado, lineas, cupon, resumen: { cantidadArticulos, subtotal, descuento, total } } }`';
 const SOLO_CLIENTES = 'Un OPERADOR o ADMIN no tiene carrito (`PERMISO_DENEGADO`)';
 const NO_ESTA = 'El producto no está en el carrito o ya no se vende (`NO_ENCONTRADO`)';
 const SIN_EXISTENCIA = 'Pide más de lo disponible (`EXISTENCIA_INSUFICIENTE`, el mensaje dice cuántas hay)';
@@ -74,6 +75,30 @@ export const operaciones: Operacion[] = [
       'Se llama justo después de iniciar sesión. Suma las cantidades sin pasar de lo disponible y descarta lo que ya no se vende. El token de invitado deja de servir; repetir la llamada no duplica nada.',
     acceso: ['CLIENTE'],
     headers: tokenObligatorio,
+    respuestas: { 200: CARRITO },
+  },
+  {
+    metodo: 'post',
+    ruta: '/carrito/cupon',
+    etiqueta,
+    resumen: 'Aplicar un cupón',
+    descripcion:
+      'Un cupón por carrito: aplicar otro lo reemplaza. El descuento lo calcula la base y nunca deja el total por debajo de 0. Si después el carrito deja de cumplir (por ejemplo, baja del mínimo), el cupón queda con `problema` y sin descuento. El uso se cuenta al crear el pedido.',
+    acceso: ['CLIENTE'],
+    body: aplicarCuponBody,
+    ejemplo: { codigo: 'NOVIEMBRE15' },
+    respuestas: {
+      200: CARRITO,
+      404: 'El cupón no existe o no está activo (`CUPON_INVALIDO`)',
+      422: 'No aplica, con el motivo: `CUPON_NO_VIGENTE`, `CUPON_VENCIDO`, `CUPON_AGOTADO`, `CUPON_LIMITE_CLIENTE`, `CUPON_MONTO_MINIMO`, `CUPON_SIN_PRODUCTOS` o `CARRITO_VACIO`',
+    },
+  },
+  {
+    metodo: 'delete',
+    ruta: '/carrito/cupon',
+    etiqueta,
+    resumen: 'Quitar el cupón',
+    acceso: ['CLIENTE'],
     respuestas: { 200: CARRITO },
   },
 ];
