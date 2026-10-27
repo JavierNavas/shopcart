@@ -1,13 +1,32 @@
 #!/usr/bin/env bash
 # Aplica database/scripts/*.sql y database/seeds/*.sql en orden alfabético.
-# Registra cada archivo aplicado en dbo.SchemaVersiones para no repetirlo.
+# Registra cada archivo aplicado (con su hash) en dbo.SchemaVersiones:
+#   - Tablas, catálogos, permisos y semillas se aplican una sola vez.
+#   - Scripts repetibles (nombre con _SP_, _VW_ o _FU_, escritos con CREATE OR ALTER) se vuelven a
+#     aplicar cuando su contenido cambia.
 # Crea dos bases: la de desarrollo (con semillas) y la de pruebas <DB_NAME>_Test (sin semillas;
 # cada test arma sus propios datos).
+# RESET_DB=si borra ambas bases antes de migrar (solo para desarrollo).
 set -euo pipefail
 
 SQLCMD=/opt/mssql-tools18/bin/sqlcmd
 CONN=(-S "${DB_HOST:-db}" -U sa -P "$MSSQL_SA_PASSWORD" -C -b)
 DB="${DB_NAME:-ShopCart}"
+
+es_repetible() {
+  [[ "$1" == *_SP_* || "$1" == *_VW_* || "$1" == *_FU_* ]]
+}
+
+borrar_base() {
+  local db="$1"
+  echo ">> RESET_DB: borrando ${db}"
+  "$SQLCMD" "${CONN[@]}" -v DbName="$db" -Q "
+  IF DB_ID(N'\$(DbName)') IS NOT NULL
+  BEGIN
+      ALTER DATABASE [\$(DbName)] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+      DROP DATABASE [\$(DbName)];
+  END"
+}
 
 migrar() {
   local db="$1" con_semillas="$2"
@@ -22,27 +41,43 @@ migrar() {
   CREATE TABLE dbo.SchemaVersiones (
       IDSchemaVersion INT IDENTITY(1,1) CONSTRAINT PK_SchemaVersiones PRIMARY KEY,
       Archivo NVARCHAR(200) NOT NULL CONSTRAINT UQ_SchemaVersiones_Archivo UNIQUE,
+      Hash CHAR(64) NULL,
       AplicadoEn DATETIME2(3) NOT NULL CONSTRAINT DF_SchemaVersiones_AplicadoEn DEFAULT SYSUTCDATETIME()
-  );"
+  );
+  IF COL_LENGTH(N'dbo.SchemaVersiones', N'Hash') IS NULL
+      ALTER TABLE dbo.SchemaVersiones ADD Hash CHAR(64) NULL;"
 
   for dir in "${dirs[@]}"; do
     for file in $(ls /database/$dir/*.sql 2>/dev/null | sort); do
-      local name="$dir/$(basename "$file")"
-      local applied
-      applied=$("$SQLCMD" "${CONN[@]}" -d "$db" -h -1 -W -v Archivo="$name" \
-        -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM dbo.SchemaVersiones WHERE Archivo = N'\$(Archivo)';")
-      if [[ "$(echo "$applied" | tr -d '[:space:]')" == "0" ]]; then
+      local name hash registrado
+      name="$dir/$(basename "$file")"
+      hash=$(sha256sum "$file" | cut -d' ' -f1)
+      registrado=$("$SQLCMD" "${CONN[@]}" -d "$db" -h -1 -W -v Archivo="$name" \
+        -Q "SET NOCOUNT ON; SELECT ISNULL(MAX(Hash), 'APLICADO') FROM dbo.SchemaVersiones WHERE Archivo = N'\$(Archivo)' HAVING COUNT(*) > 0;" \
+        | tr -d '[:space:]')
+
+      if [[ -z "$registrado" ]] || { es_repetible "$name" && [[ "$registrado" != "$hash" ]]; }; then
         echo ">> [$db] Aplicando $name"
-        "$SQLCMD" "${CONN[@]}" -d "$db" -i "$file" \
+        # -I: QUOTED_IDENTIFIER ON (lo exigen índices filtrados, columnas calculadas y los SP que los usan)
+        "$SQLCMD" "${CONN[@]}" -I -d "$db" -i "$file" \
           -v DbName="$db" AppUser="${DB_APP_USER:-shopcart_app}" AppPassword="${DB_APP_PASSWORD:-}"
-        "$SQLCMD" "${CONN[@]}" -d "$db" -v Archivo="$name" \
-          -Q "INSERT INTO dbo.SchemaVersiones (Archivo) VALUES (N'\$(Archivo)');"
+        "$SQLCMD" "${CONN[@]}" -d "$db" -v Archivo="$name" Hash="$hash" -Q "
+        SET NOCOUNT ON;
+        MERGE dbo.SchemaVersiones AS t
+        USING (SELECT N'\$(Archivo)' AS Archivo) AS s ON t.Archivo = s.Archivo
+        WHEN MATCHED THEN UPDATE SET Hash = '\$(Hash)', AplicadoEn = SYSUTCDATETIME()
+        WHEN NOT MATCHED THEN INSERT (Archivo, Hash) VALUES (s.Archivo, '\$(Hash)');"
       else
         echo "-- [$db] Ya aplicado: $name"
       fi
     done
   done
 }
+
+if [[ "${RESET_DB:-no}" == "si" ]]; then
+  borrar_base "$DB"
+  borrar_base "${DB}_Test"
+fi
 
 migrar "$DB" si
 migrar "${DB}_Test" no
