@@ -1,78 +1,266 @@
 # ShopCart
 
-Tienda en línea con carrito, checkout, pedidos, inventario con kardex, cupones y panel de administración.
-API en Node.js + TypeScript sobre SQL Server; todo el acceso a datos es por stored procedures.
+ShopCart es el sistema de una tienda en línea: los clientes arman un carrito, pagan y siguen su pedido;
+el personal de la tienda administra productos, existencias, cupones y pedidos.
 
-> Estado: modelo de datos completo y módulo de autenticación y usuarios (RF-01). Los demás módulos se
-> construyen sobre este modelo.
+Este repositorio contiene **el servidor (API) y la base de datos**. Todo corre dentro de Docker, así que
+no hace falta instalar Node.js ni SQL Server en tu computadora.
 
-## Requisitos
+> **Estado actual:** está lista la base de datos completa y el módulo de cuentas de usuario
+> (registro, inicio de sesión, roles y administración de usuarios). Los módulos de catálogo, carrito,
+> pedidos y reportes se construyen sobre esta base.
 
-- Docker Desktop (o Docker Engine + Compose v2). Nada más: Node y SQL Server corren en contenedores.
-- En Mac con Apple Silicon, SQL Server corre emulado (Rosetta); la primera vez tarda un poco más.
+---
 
-## Instalación
+## Índice
+
+1. [Qué necesitas](#1-qué-necesitas)
+2. [Ponerlo a funcionar (paso a paso)](#2-ponerlo-a-funcionar-paso-a-paso)
+3. [Probar que funciona](#3-probar-que-funciona)
+4. [Usuarios de prueba](#4-usuarios-de-prueba)
+5. [Correr las pruebas automáticas](#5-correr-las-pruebas-automáticas)
+6. [Apagar, reiniciar y problemas comunes](#6-apagar-reiniciar-y-problemas-comunes)
+7. [Cómo está construido](#7-cómo-está-construido)
+8. [Modelo de datos](#8-modelo-de-datos)
+9. [Decisiones de diseño](#9-decisiones-de-diseño)
+10. [Endpoints disponibles](#10-endpoints-disponibles)
+11. [Cómo se trabaja en el repositorio](#11-cómo-se-trabaja-en-el-repositorio)
+
+---
+
+## 1. Qué necesitas
+
+| Herramienta | Para qué | Dónde conseguirla |
+|-------------|----------|-------------------|
+| **Docker Desktop** | Corre la base de datos y el servidor en "contenedores" (cajas aisladas que traen todo lo necesario). | <https://www.docker.com/products/docker-desktop/> |
+| **Git** | Descargar el código. | <https://git-scm.com/downloads> |
+| Una terminal | Escribir los comandos. En Mac: *Terminal*. En Windows: *PowerShell* o *Git Bash*. En Linux: la que uses. | Ya viene en tu sistema |
+
+Requisitos de la máquina: **4 GB de RAM libres** (SQL Server pide al menos 2 GB) y unos 3 GB de disco.
+
+Antes de seguir, abre Docker Desktop y espera a que diga que está corriendo (*Engine running*).
+Puedes comprobarlo en la terminal:
 
 ```bash
-cp .env.example .env          # cambiar las contraseñas y JWT_ACCESS_SECRET
-docker compose up -d --build  # db → db-migrate (crea ShopCart y ShopCart_Test) → api
-curl http://localhost:3000/api/salud   # {"estado":"ok"}
+docker --version          # debe mostrar una versión, por ejemplo "Docker version 27..."
+docker compose version    # debe mostrar "Docker Compose version v2..."
 ```
 
-`db-migrate` aplica `database/scripts/*.sql` en orden y las semillas de `database/seeds/` (solo en
-`ShopCart`). Es idempotente: una segunda ejecución no vuelve a aplicar nada. Los scripts de objetos
-programables (`_SP_`, `_VW_`, `_FU_`) se vuelven a aplicar cuando cambia su contenido.
-Para recrear la base desde cero: `RESET_DB=si docker compose run --rm db-migrate`.
+---
 
-## Credenciales de prueba
+## 2. Ponerlo a funcionar (paso a paso)
 
-| Rol | Correo | Contraseña |
-|-----|--------|------------|
-| Administrador | admin@shopcart.gt | Admin1234 |
-| Operador | operador@shopcart.gt | Operador1234 |
-| Cliente | cliente1@shopcart.gt | Cliente1234 |
-| Cliente | cliente2@shopcart.gt | Cliente1234 |
+### Paso 1: descargar el código
 
-Solo existen en la base `ShopCart` (datos de demostración). Las contraseñas de la base y del JWT se
-toman de `.env`, que no se versiona.
+```bash
+git clone https://github.com/JavierNavas/shopcart.git
+cd shopcart
+```
 
-## Tests
+### Paso 2: crear el archivo de configuración
+
+El proyecto lee sus contraseñas y ajustes de un archivo llamado `.env`. Hay una plantilla lista;
+solo hay que copiarla:
+
+```bash
+# Mac / Linux / Git Bash
+cp .env.example .env
+
+# Windows PowerShell
+Copy-Item .env.example .env
+```
+
+Para probar en tu computadora **puedes dejar los valores tal como vienen**. Si lo vas a instalar en un
+servidor real, cambia las tres claves secretas:
+
+| Variable | Qué es | Regla |
+|----------|--------|-------|
+| `MSSQL_SA_PASSWORD` | Contraseña del administrador de SQL Server | 8+ caracteres con mayúscula, minúscula, número y símbolo |
+| `DB_APP_PASSWORD` | Contraseña del usuario con el que el servidor entra a la base | Misma regla |
+| `JWT_ACCESS_SECRET` | Clave con la que se firman las sesiones | 32+ caracteres al azar (por ejemplo `openssl rand -base64 48`) |
+
+El archivo `.env` nunca se sube a Git.
+
+### Paso 3: encender todo
+
+```bash
+docker compose up -d --build
+```
+
+Qué hace este comando, en orden:
+
+1. **`db`**: enciende SQL Server.
+2. **`db-migrate`**: cuando la base está lista, crea las bases `ShopCart` (con datos de ejemplo) y
+   `ShopCart_Test` (vacía, para las pruebas automáticas), con todas sus tablas, reglas y procedimientos.
+   Al terminar se apaga sola; eso es normal.
+3. **`api`**: enciende el servidor en el puerto 3000.
+
+La primera vez tarda varios minutos porque descarga las imágenes. En Mac con chip Apple (M1, M2...)
+SQL Server corre emulado y es un poco más lento; funciona igual.
+
+Para ver el avance:
+
+```bash
+docker compose ps                  # estado de cada servicio
+docker compose logs -f db-migrate  # lo que va creando en la base (Ctrl+C para salir)
+```
+
+Está listo cuando `docker compose ps` muestra `api` como **healthy**.
+
+---
+
+## 3. Probar que funciona
+
+Abre en el navegador <http://localhost:3000/api/salud>. Debes ver:
+
+```json
+{"estado":"ok"}
+```
+
+Ahora inicia sesión con un usuario de prueba desde la terminal:
+
+```bash
+curl -X POST http://localhost:3000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"correo":"admin@shopcart.gt","contrasena":"Admin1234"}'
+```
+
+La respuesta trae un `accessToken` (el "pase" de la sesión) y los datos del usuario. Con ese token
+puedes consultar, por ejemplo, la lista de usuarios:
+
+```bash
+curl http://localhost:3000/api/usuarios -H "Authorization: Bearer <pega-aquí-el-accessToken>"
+```
+
+En Windows PowerShell usa `curl.exe` en lugar de `curl`. También puedes usar Postman o Insomnia.
+
+---
+
+## 4. Usuarios de prueba
+
+Existen solo en la base `ShopCart` y sirven para probar cada rol.
+
+| Rol | Qué puede hacer | Correo | Contraseña |
+|-----|-----------------|--------|------------|
+| Administrador | Todo, incluida la administración de usuarios | admin@shopcart.gt | Admin1234 |
+| Operador | Gestionar catálogo, existencias y pedidos | operador@shopcart.gt | Operador1234 |
+| Cliente | Comprar y ver sus propios pedidos | cliente1@shopcart.gt | Cliente1234 |
+| Cliente | (segundo cliente, para comprobar que uno no ve lo del otro) | cliente2@shopcart.gt | Cliente1234 |
+
+Si te equivocas de contraseña 4 veces, la cuenta se bloquea 1 hora (es una medida de seguridad).
+Para desbloquearla de inmediato, reinicia la base como se explica en la sección 6.
+
+---
+
+## 5. Correr las pruebas automáticas
 
 ```bash
 docker compose --profile dev run --rm dev npm --prefix backend test
 ```
 
-Corren contra la base `ShopCart_Test` (sin semillas) con la misma identidad que usa el API
-(`shopcart_app`, solo `EXECUTE`). Cubren esquema, restricciones, triggers, permisos, cada stored
-procedure y los endpoints. El proyecto se desarrolló con tests primero: cada funcionalidad tiene un
-commit `test(...)` en rojo antes del commit `feat(...)`.
+Corren unas 160 pruebas contra la base `ShopCart_Test`. Revisan que las tablas rechacen datos
+inválidos, que cada procedimiento almacenado haga lo correcto, que nadie pueda ver datos de otro
+usuario y que cada endpoint responda lo esperado. Al final debe decir **Tests ... passed**.
 
-## Arquitectura
+Otros comandos útiles (dentro del mismo contenedor `dev`):
+
+```bash
+docker compose --profile dev run --rm dev npm --prefix backend run typecheck   # revisa tipos de TypeScript
+docker compose --profile dev run --rm dev npm --prefix backend run lint        # revisa estilo y errores comunes
+```
+
+---
+
+## 6. Apagar, reiniciar y problemas comunes
+
+```bash
+docker compose stop                                  # apaga sin borrar datos
+docker compose up -d                                 # vuelve a encender
+RESET_DB=si docker compose run --rm db-migrate       # borra y recrea las bases desde cero
+docker compose down -v                               # apaga y borra todo, incluidos los datos
+```
+
+| Problema | Causa probable | Solución |
+|----------|----------------|----------|
+| `port is already allocated` | Otro programa usa el puerto 3000 o 14333 | Cambia `API_PORT` o `DB_PORT_HOST` en `.env` |
+| `db` se reinicia una y otra vez | Poca memoria o contraseña de `sa` débil | Dale 4 GB a Docker; revisa la regla de `MSSQL_SA_PASSWORD` |
+| `db-migrate` termina con error | Algún script SQL falló | `docker compose logs db-migrate` muestra el mensaje exacto |
+| `api` no llega a *healthy* | La base aún no estaba lista o falta una variable en `.env` | `docker compose logs api` |
+| `Cannot connect to the Docker daemon` | Docker Desktop no está abierto | Ábrelo y espera a *Engine running* |
+
+Para entrar a la base con un cliente gráfico (Azure Data Studio, DBeaver, DataGrip): servidor
+`localhost`, puerto `14333`, usuario `sa`, contraseña la de `MSSQL_SA_PASSWORD`, y marca *trust server
+certificate*.
+
+---
+
+## 7. Cómo está construido
 
 ```
-backend/src/
-  config/       variables de entorno validadas con zod
-  db/           pool, execSp (única puerta a la BD) y traducción de errores SQL → HTTP
-  middlewares/  validate (zod), autenticar (JWT), requireRole, límite de intentos
-  modules/<m>/  schemas → repository (1 función por SP) → service → controller → routes
+Cliente (navegador, Postman...)
+        │  HTTP + JSON
+        ▼
+API  Node.js 24 + TypeScript + Express 5          ← backend/
+        │  solo EXEC de procedimientos almacenados
+        ▼
+SQL Server 2022                                    ← database/
+```
+
+**Tecnologías:** Node.js 24, TypeScript en modo estricto, Express 5, zod (validación), argon2
+(contraseñas), JWT (sesiones), pino (registros), Vitest + Supertest (pruebas), SQL Server 2022 y Docker.
+
+**Cómo viaja una petición** por las capas de cada módulo (`backend/src/modules/<módulo>/`):
+
+| Capa | Archivo | Responsabilidad |
+|------|---------|-----------------|
+| Ruta | `*.routes.ts` | Define la URL y qué protecciones aplica (sesión, rol, límite de intentos) |
+| Validación | `*.schemas.ts` | Revisa que los datos tengan el formato correcto; si no, responde 400 |
+| Controlador | `*.controller.ts` | Toma los datos validados y arma la respuesta HTTP |
+| Servicio | `*.service.ts` | Reglas de la aplicación (por ejemplo, cifrar la contraseña) |
+| Repositorio | `*.repository.ts` | Una función por procedimiento almacenado, con parámetros tipados |
+
+**Reglas que se cumplen en todo el proyecto:**
+
+- **El servidor no escribe SQL.** Toda lectura o escritura pasa por un procedimiento almacenado
+  (`SP_Modulo_Proceso`). El usuario de base que usa el servidor (`shopcart_app`) solo tiene permiso de
+  ejecutar procedimientos; leer o modificar tablas directamente le está prohibido. Así se evita la
+  inyección SQL y las reglas de negocio viven en un solo lugar.
+- **La identidad sale del token, nunca de lo que manda el usuario.** Un cliente no puede pedir datos de
+  otro cambiando un número en la URL; si lo intenta, recibe 404 (como si no existiera).
+- **Errores claros y uniformes.** Los procedimientos lanzan `THROW 50xxx, 'CODIGO|mensaje'` y el
+  servidor los traduce al código HTTP correcto. Todas las respuestas de error tienen la forma
+  `{ "error": { "code": "...", "message": "...", "details": [...] } }`.
+- **Pruebas primero.** Cada funcionalidad se escribió primero como prueba que fallaba (commit
+  `test(...)`) y después el código que la hace pasar (commit `feat(...)`).
+
+**Estructura de carpetas:**
+
+```
+backend/
+  src/config/        variables de entorno validadas al arrancar
+  src/db/            conexión y execSp, la única puerta hacia la base
+  src/middlewares/   validación, autenticación, roles y límite de intentos
+  src/modules/       auth/ y usuarios/ (luego catálogo, carrito, pedidos...)
+  tests/             pruebas de base de datos (db/) y de endpoints (api/)
 database/
-  scripts/      tablas, catálogos fijos, SP, vistas, funciones y permisos
-  seeds/        datos de demostración
+  migrate.sh         aplica los scripts en orden y recuerda cuáles ya aplicó
+  scripts/           tablas, catálogos fijos, procedimientos, vistas, funciones y permisos
+  seeds/             datos de ejemplo (solo para la base ShopCart)
+docker-compose.yml   define los servicios db, db-migrate, api y dev
 ```
 
-Reglas que se cumplen en todo el código:
+**Migraciones:** `migrate.sh` aplica los scripts en orden alfabético y guarda en la base cuáles ya
+aplicó, así que encender el proyecto otra vez no repite nada. Los scripts de procedimientos, vistas y
+funciones (los que llevan `_SP_`, `_VW_` o `_FU_` en el nombre) se vuelven a aplicar solos cuando
+cambia su contenido.
 
-- **Cero SQL en el backend**: solo `EXEC` de stored procedures con parámetros tipados. El usuario
-  `shopcart_app` tiene `EXECUTE` y `DENY` sobre `SELECT/INSERT/UPDATE/DELETE`.
-- **La identidad sale del token**: `IDUsuario` nunca se lee del body, query ni ruta en rutas de cliente.
-  Un recurso de otro cliente responde 404.
-- Errores de negocio con `THROW 50xxx, 'CODIGO|mensaje'` traducidos a HTTP en un solo lugar.
-  Formato de error: `{ "error": { "code", "message", "details" } }`.
-- Nomenclatura: `SP_Modulo_Proceso`, `VW_`, `FU_`, PK `IDNombre`, montos `DECIMAL(18,2)`.
+---
 
-## Modelo de datos
+## 8. Modelo de datos
 
-31 tablas en 3FN con PK, FK, UNIQUE, CHECK y DEFAULT. Toda FK de tabla transaccional tiene índice.
+31 tablas normalizadas (3FN). Cada tabla tiene llave primaria `IDNombre`, llaves foráneas, valores
+únicos, reglas `CHECK` y valores por defecto. Los montos son `DECIMAL(18,2)` y las fechas se guardan en
+UTC. Toda llave foránea de una tabla de movimientos tiene su índice.
 
 ```mermaid
 erDiagram
@@ -124,14 +312,16 @@ erDiagram
     Usuarios |o--o{ Bitacora : registra
 ```
 
-Restricciones destacadas:
+Reglas importantes que la propia base hace cumplir (aunque alguien se salte el servidor):
 
-- `Variantes`: `Existencia >= 0`, `ExistenciaReservada BETWEEN 0 AND Existencia`, `ROWVERSION` para
-  concurrencia optimista.
-- `Kardex` y `Bitacora` son inmutables (trigger que rechaza UPDATE/DELETE, incluso para `sa`).
-- Los cambios de estado del pedido solo pueden seguir la tabla `TransicionesPedido` (trigger).
-- `Pedidos.IDCheckout` y `Pagos.IDPedido` son únicos: un checkout no genera dos pedidos ni un pedido
-  dos cobros.
+- **Existencias:** nunca negativas; lo reservado nunca supera lo disponible. `ROWVERSION` detecta si dos
+  personas modifican la misma variante a la vez.
+- **Kardex y bitácora no se pueden modificar ni borrar**, ni siquiera con el usuario administrador
+  de SQL Server: un trigger lo impide.
+- **Un pedido solo puede cambiar de estado siguiendo las transiciones permitidas** (tabla
+  `TransicionesPedido`, validada con trigger).
+- **Un checkout genera como máximo un pedido y un pedido como máximo un pago** (`UNIQUE`), así que no
+  hay pedidos duplicados ni cobros dobles.
 
 ### Estados del pedido
 
@@ -152,34 +342,79 @@ stateDiagram-v2
     Devuelto --> [*]
 ```
 
-Quién puede hacer cada transición está en `TransicionPedidoRoles` (cliente, operador, administrador o
-automática del sistema).
+Qué rol puede hacer cada cambio (cliente, operador, administrador o el sistema automáticamente) está
+en la tabla `TransicionPedidoRoles`.
 
-## Decisiones de diseño
+---
 
-| Tema | Decisión |
+## 9. Decisiones de diseño
+
+| Tema | Decisión | Por qué |
+|------|----------|---------|
+| Cancelación de pedidos | El cliente cancela en *PendientePago* o *Pagado*; operador y administrador también en *EnPreparacion*. Desde *Despachado* nadie cancela. Las devoluciones se piden desde *Entregado*. | Igual que la ventana de cancelación de tiendas en línea de la región: se puede cancelar hasta que el paquete sale. |
+| Contraseñas | Se guardan con **argon2id** (m=19456, t=2, p=1), nunca en texto. Deben tener 8+ caracteres con mayúscula, minúscula y número. | argon2id es el algoritmo recomendado por OWASP. |
+| Bloqueo por intentos | 4 intentos fallidos bloquean la cuenta 1 hora (configurable en la tabla `Parametros`). El login responde igual si el correo no existe o si la contraseña es incorrecta. | Frena a quien intenta adivinar contraseñas sin revelar qué correos existen. |
+| Sesión | *Access token* JWT de 15 minutos. *Refresh token* de 7 días en una cookie `HttpOnly; Secure; SameSite=Strict` limitada a `/api/auth`; en la base solo se guarda su huella SHA-256. Cada renovación entrega un token nuevo, y si alguien reusa uno viejo se cierran todas las sesiones de esa cadena. | Un token robado sirve poco tiempo, y el robo se detecta. |
+| Pedidos repetidos (idempotencia) | Checkout, pedido y pago reciben una **clave única** (UUID) desde el front. Si llega la misma petición dos veces (doble clic, red lenta), se devuelve el mismo resultado sin duplicar ni cobrar dos veces. Misma clave con contenido distinto → 422. Dos peticiones simultáneas → la segunda espera o recibe 409. | Evita pedidos duplicados y cobros dobles. |
+| Reintento tras un fallo | Si un pago falla, esa clave queda con ese resultado; para reintentar se usa una clave nueva. | La misma clave siempre da la misma respuesta. |
+| Reserva de existencias | El detalle del checkout activo es la reserva (cantidad y precio congelados) y se refleja en `Variantes.ExistenciaReservada`. | No se duplican datos en otra tabla. |
+| Administración de usuarios | Solo un administrador activo crea usuarios internos, los desactiva o les cambia el rol, y todo queda en la bitácora (sin la contraseña). Desactivar o cambiar el rol cierra las sesiones de ese usuario. Nunca se puede quedar el sistema sin un administrador activo, ni siquiera si dos administradores se desactivan entre sí al mismo tiempo. | Control y trazabilidad de quién hizo qué. |
+
+---
+
+## 10. Endpoints disponibles
+
+Todas las rutas empiezan con `http://localhost:3000/api`.
+
+| Método y ruta | Quién | Qué hace |
+|---------------|-------|----------|
+| `GET /salud` | cualquiera | Comprueba que el servidor está vivo |
+| `POST /auth/registro` | cualquiera | Crea una cuenta de cliente |
+| `POST /auth/login` | cualquiera | Inicia sesión: devuelve el access token y deja la cookie de renovación |
+| `POST /auth/refresh` | con cookie | Renueva la sesión (entrega un token nuevo) |
+| `POST /auth/logout` | con cookie | Cierra la sesión |
+| `GET /auth/yo` | con sesión | Datos del usuario que inició sesión |
+| `GET /usuarios` | administrador | Lista con filtros: `busqueda`, `rol`, `activo`, `page`, `pageSize` (máx. 100), `sort` (`correo`, `nombres`, `creadoEn`), `order` (`asc`, `desc`) |
+| `GET /usuarios/:id` | administrador | Detalle de un usuario |
+| `POST /usuarios` | administrador | Crea un usuario con cualquier rol |
+| `PATCH /usuarios/:id/estado` | administrador | Activa o desactiva (`{ "activo": false }`) |
+| `PATCH /usuarios/:id/rol` | administrador | Cambia el rol (`{ "rol": "OPERADOR" }`) |
+
+Registro, login y renovación permiten `RATE_LIMIT_AUTH_MAX` intentos por minuto desde la misma IP
+(10 por defecto); después responden 429.
+
+Códigos de respuesta más comunes: `400` datos inválidos · `401` sin sesión o sesión vencida ·
+`403` tu rol no tiene permiso · `404` no existe (o no es tuyo) · `409` conflicto (por ejemplo, correo
+ya registrado) · `422` regla de negocio (por ejemplo, último administrador) · `423` cuenta bloqueada ·
+`429` demasiados intentos.
+
+---
+
+## 11. Cómo se trabaja en el repositorio
+
+Se usa un flujo de ramas tipo **Git Flow**:
+
+| Rama | Para qué |
 |------|----------|
-| Ciclo del pedido y cancelación | El cliente cancela en *PendientePago* o *Pagado*; operador y administrador también en *EnPreparacion*; desde *Despachado* nadie cancela. Devoluciones desde *Entregado*. |
-| Contraseñas | argon2id (m=19456, t=2, p=1). Mínimo 8 caracteres con mayúscula, minúscula y número. 4 intentos fallidos bloquean la cuenta 1 hora (parámetros `MaxIntentosLogin`, `MinutosBloqueoLogin`). El login responde igual si el correo no existe o la contraseña es incorrecta. |
-| Sesión | Access token JWT HS256 de 15 min (en memoria del front). Refresh token opaco de 7 días en cookie `HttpOnly; Secure; SameSite=Strict; Path=/api/auth`; en la BD solo se guarda su SHA-256. Cada refresh rota el token; reusar uno ya rotado revoca toda la familia. |
-| Idempotencia | Checkout, pedido y pago reciben una clave UUID del front. `ClavesIdempotencia` es única por (usuario, operación, clave) y guarda el hash del contenido: misma clave y mismo contenido → mismo resultado sin duplicar ni cobrar dos veces; misma clave con contenido distinto → 422; dos peticiones simultáneas → la segunda espera o recibe 409. |
-| Reintento tras fallo | Un resultado fallido es definitivo para esa clave; un nuevo intento usa clave nueva. |
-| Reserva de existencias | No hay tabla de reservas: el detalle del checkout activo es la reserva (cantidad y precio congelados) y se refleja en `Variantes.ExistenciaReservada`. |
-| Usuarios | Solo un administrador activo crea usuarios internos, los desactiva o cambia su rol; todo queda en bitácora (sin el hash). Desactivar o cambiar el rol revoca las sesiones. No se puede dejar el sistema sin administrador activo, ni siquiera con dos administradores desactivándose entre sí al mismo tiempo. |
+| `main` | Versiones entregadas. Solo recibe merges desde `develop` cuando hay una entrega. |
+| `develop` | Integración: aquí se junta todo lo terminado y probado. |
+| `feature/<tema>` | Una funcionalidad nueva, por ejemplo `feature/api-autenticacion`. Sale de `develop` y vuelve a `develop`. |
+| `fix/<tema>` | Corrección de un error encontrado en `develop`. |
+| `docs/<tema>` | Solo documentación. |
+| `hotfix/<tema>` | Corrección urgente sobre `main`; se integra a `main` y a `develop`. |
 
-## API disponible
+Cada rama se integra con `git merge --no-ff`, así queda un commit de merge que agrupa el trabajo de la
+rama. Los mensajes de commit siguen **Conventional Commits** en español: `feat(api): ...`,
+`fix(db): ...`, `test: ...`, `docs: ...`, `chore: ...`.
 
-| Método y ruta | Acceso | Descripción |
-|---------------|--------|-------------|
-| `POST /api/auth/registro` | público | Registro de cliente |
-| `POST /api/auth/login` | público | Devuelve access token y cookie de refresh |
-| `POST /api/auth/refresh` | cookie | Rota el refresh token |
-| `POST /api/auth/logout` | cookie | Revoca la sesión |
-| `GET /api/auth/yo` | autenticado | Perfil del usuario del token |
-| `GET /api/usuarios` | ADMIN | Listado con `busqueda, rol, activo, page, pageSize, sort, order` |
-| `GET /api/usuarios/:id` | ADMIN | Detalle |
-| `POST /api/usuarios` | ADMIN | Crea operador, administrador o cliente |
-| `PATCH /api/usuarios/:id/estado` | ADMIN | Activa o desactiva |
-| `PATCH /api/usuarios/:id/rol` | ADMIN | Cambia el rol |
+Historial de integración actual de `develop`:
 
-Registro, login y refresh tienen límite de intentos por IP (`RATE_LIMIT_AUTH_MAX` por minuto → 429).
+```
+feature/db-modelo-relacional     modelo de datos, catálogos, bitácora e idempotencia
+feature/api-autenticacion        procedimientos y endpoints de registro, login y renovación
+feature/api-control-acceso       autorización por rol
+feature/usuarios-administracion  administración de usuarios y datos de ejemplo
+docs/readme-inicial              primera versión de este documento
+fix/hallazgos-revision           correcciones de la revisión de código
+docs/readme-guia-instalacion     esta guía
+```
