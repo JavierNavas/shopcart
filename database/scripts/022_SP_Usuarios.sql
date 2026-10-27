@@ -136,14 +136,16 @@ BEGIN
             IF @Activo = 0 AND @IDRol = @IDRolAdmin AND @AdminsActivos <= 1
                 THROW 50201, 'ULTIMO_ADMIN|No se puede desactivar al último administrador activo', 1;
 
-            UPDATE dbo.Usuarios
-            SET Activo = @Activo, ActualizadoEn = SYSUTCDATETIME()
-            WHERE IDUsuario = @IDUsuario;
-
+            -- Primero los tokens y después el usuario: el mismo orden que SP_Auth_RotarRefreshToken,
+            -- así un refresh simultáneo espera en lugar de causar un deadlock.
             IF @Activo = 0
                 UPDATE dbo.RefreshTokens
                 SET RevocadoEn = SYSUTCDATETIME(), MotivoRevocacion = 'DESACTIVADO'
                 WHERE IDUsuario = @IDUsuario AND RevocadoEn IS NULL;
+
+            UPDATE dbo.Usuarios
+            SET Activo = @Activo, ActualizadoEn = SYSUTCDATETIME()
+            WHERE IDUsuario = @IDUsuario;
 
             SET @Anterior = (SELECT @ActivoAnterior AS Activo FOR JSON PATH, WITHOUT_ARRAY_WRAPPER);
             SET @Nuevo = (SELECT @Activo AS Activo FOR JSON PATH, WITHOUT_ARRAY_WRAPPER);
@@ -208,13 +210,13 @@ BEGIN
             IF @IDRolAnterior = @IDRolAdmin AND @Activo = 1 AND @AdminsActivos <= 1
                 THROW 50201, 'ULTIMO_ADMIN|No se puede quitar el rol al último administrador activo', 1;
 
-            UPDATE dbo.Usuarios
-            SET IDRol = @IDRolNuevo, ActualizadoEn = SYSUTCDATETIME()
-            WHERE IDUsuario = @IDUsuario;
-
             UPDATE dbo.RefreshTokens
             SET RevocadoEn = SYSUTCDATETIME(), MotivoRevocacion = 'CAMBIO_ROL'
             WHERE IDUsuario = @IDUsuario AND RevocadoEn IS NULL;
+
+            UPDATE dbo.Usuarios
+            SET IDRol = @IDRolNuevo, ActualizadoEn = SYSUTCDATETIME()
+            WHERE IDUsuario = @IDUsuario;
 
             SET @Anterior = (
                 SELECT Codigo AS CodigoRol FROM dbo.Roles WHERE IDRol = @IDRolAnterior

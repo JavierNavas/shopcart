@@ -1,5 +1,6 @@
 import type { CookieOptions, Request, Response } from 'express';
 import { env } from '../../config/env.js';
+import { AppError } from '../../errors/AppError.js';
 import { usuarioDe } from '../../middlewares/auth.js';
 import type { LoginBody, RegistroBody } from './auth.schemas.js';
 import * as servicio from './auth.service.js';
@@ -40,7 +41,8 @@ export async function refresh(req: Request, res: Response) {
     guardarRefresh(res, refreshToken);
     res.json({ accessToken, expiraEn });
   } catch (err) {
-    res.clearCookie(COOKIE, opcionesCookie);
+    // Solo una sesión rechazada borra la cookie; una falla temporal permite reintentar.
+    if (err instanceof AppError && err.estado === 401) res.clearCookie(COOKIE, opcionesCookie);
     throw err;
   }
 }

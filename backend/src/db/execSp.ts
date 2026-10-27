@@ -28,3 +28,10 @@ export async function execSp<T>(nombre: `dbo.SP_${string}`, parametros: Parametr
 export async function execSpUno<T>(nombre: `dbo.SP_${string}`, parametros: Parametros = {}): Promise<T | undefined> {
   return (await execSp<T>(nombre, parametros))[0];
 }
+
+/** Para SP que siempre devuelven una fila (o lanzan error): sin fila es un fallo interno. */
+export async function execSpFila<T>(nombre: `dbo.SP_${string}`, parametros: Parametros = {}): Promise<T> {
+  const fila = await execSpUno<T>(nombre, parametros);
+  if (!fila) throw new Error(`${nombre} no devolvió resultado`);
+  return fila;
+}

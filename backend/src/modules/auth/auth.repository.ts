@@ -1,5 +1,5 @@
 import sql from 'mssql';
-import { execSp, execSpUno } from '../../db/execSp.js';
+import { execSp, execSpFila, execSpUno } from '../../db/execSp.js';
 import type { CodigoRol } from '../../types/express.js';
 
 // Una función por stored procedure (contracts/sp-auth-usuarios.md).
@@ -25,11 +25,6 @@ export interface CredencialesFila {
   BloqueadoHasta: Date | null;
 }
 
-function obligatorio<T>(fila: T | undefined, sp: string): T {
-  if (!fila) throw new Error(`${sp} no devolvió resultado`);
-  return fila;
-}
-
 export async function registrarCliente(datos: {
   correo: string;
   hashContrasena: string;
@@ -37,14 +32,13 @@ export async function registrarCliente(datos: {
   apellidos: string;
   telefono?: string;
 }): Promise<UsuarioFila> {
-  const fila = await execSpUno<UsuarioFila>('dbo.SP_Auth_RegistrarCliente', {
+  return execSpFila<UsuarioFila>('dbo.SP_Auth_RegistrarCliente', {
     Correo: { type: sql.NVarChar(254), value: datos.correo },
     HashContrasena: { type: sql.VarChar(255), value: datos.hashContrasena },
     Nombres: { type: sql.NVarChar(100), value: datos.nombres },
     Apellidos: { type: sql.NVarChar(100), value: datos.apellidos },
     Telefono: { type: sql.VarChar(20), value: datos.telefono ?? null },
   });
-  return obligatorio(fila, 'SP_Auth_RegistrarCliente');
 }
 
 export function obtenerCredenciales(correo: string): Promise<CredencialesFila | undefined> {
@@ -56,11 +50,10 @@ export function obtenerCredenciales(correo: string): Promise<CredencialesFila | 
 export async function registrarAccesoFallido(
   idUsuario: number,
 ): Promise<{ IntentosFallidos: number; BloqueadoHasta: Date | null }> {
-  const fila = await execSpUno<{ IntentosFallidos: number; BloqueadoHasta: Date | null }>(
+  return execSpFila<{ IntentosFallidos: number; BloqueadoHasta: Date | null }>(
     'dbo.SP_Auth_RegistrarAccesoFallido',
     { IDUsuario: { type: sql.Int, value: idUsuario } },
   );
-  return obligatorio(fila, 'SP_Auth_RegistrarAccesoFallido');
 }
 
 export async function registrarAccesoExitoso(datos: {
@@ -69,13 +62,12 @@ export async function registrarAccesoExitoso(datos: {
   familia: string;
   expiraEn: Date;
 }): Promise<UsuarioFila> {
-  const fila = await execSpUno<UsuarioFila>('dbo.SP_Auth_RegistrarAccesoExitoso', {
+  return execSpFila<UsuarioFila>('dbo.SP_Auth_RegistrarAccesoExitoso', {
     IDUsuario: { type: sql.Int, value: datos.idUsuario },
     HashToken: { type: sql.VarBinary(32), value: datos.hashToken },
     Familia: { type: sql.UniqueIdentifier, value: datos.familia },
     ExpiraEn: { type: sql.DateTime2(3), value: datos.expiraEn },
   });
-  return obligatorio(fila, 'SP_Auth_RegistrarAccesoExitoso');
 }
 
 export async function rotarRefreshToken(datos: {
@@ -83,12 +75,11 @@ export async function rotarRefreshToken(datos: {
   hashNuevo: Buffer;
   expiraEn: Date;
 }): Promise<{ IDUsuario: number; CodigoRol: CodigoRol }> {
-  const fila = await execSpUno<{ IDUsuario: number; CodigoRol: CodigoRol }>('dbo.SP_Auth_RotarRefreshToken', {
+  return execSpFila<{ IDUsuario: number; CodigoRol: CodigoRol }>('dbo.SP_Auth_RotarRefreshToken', {
     HashTokenActual: { type: sql.VarBinary(32), value: datos.hashActual },
     HashTokenNuevo: { type: sql.VarBinary(32), value: datos.hashNuevo },
     ExpiraEn: { type: sql.DateTime2(3), value: datos.expiraEn },
   });
-  return obligatorio(fila, 'SP_Auth_RotarRefreshToken');
 }
 
 export async function cerrarSesion(hashToken: Buffer): Promise<void> {
@@ -98,8 +89,7 @@ export async function cerrarSesion(hashToken: Buffer): Promise<void> {
 }
 
 export async function obtenerPerfil(idUsuario: number): Promise<PerfilFila> {
-  const fila = await execSpUno<PerfilFila>('dbo.SP_Auth_ObtenerPerfil', {
+  return execSpFila<PerfilFila>('dbo.SP_Auth_ObtenerPerfil', {
     IDUsuario: { type: sql.Int, value: idUsuario },
   });
-  return obligatorio(fila, 'SP_Auth_ObtenerPerfil');
 }
