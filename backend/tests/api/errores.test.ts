@@ -1,12 +1,12 @@
 import { Writable } from 'node:stream';
 import { Router } from 'express';
-import { pino } from 'pino';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { crearApp } from '../../src/app.js';
 import { AppError } from '../../src/errors/AppError.js';
 import { firmarAccessToken } from '../../src/modules/auth/tokens.js';
 import { autenticar } from '../../src/middlewares/auth.js';
+import { crearLogger } from '../../src/logger.js';
 
 // Manejo central de errores: un solo lugar arma la respuesta y escribe una entrada de log detallada.
 
@@ -17,7 +17,7 @@ const destino = new Writable({
     listo();
   },
 });
-const logger = pino({ level: 'info' }, destino);
+const logger = crearLogger(destino);
 
 const pruebas = Router();
 pruebas.get('/falla', () => {
@@ -51,7 +51,7 @@ describe('identificador de petición', () => {
   it('respeta un X-Request-Id válido del cliente y reemplaza uno inválido', async () => {
     const propio = await request(app).get('/api/negocio').set('X-Request-Id', 'front-123_abc');
     expect(propio.headers['x-request-id']).toBe('front-123_abc');
-    const raro = await request(app).get('/api/negocio').set('X-Request-Id', 'x"\n<script>'.repeat(10));
+    const raro = await request(app).get('/api/negocio').set('X-Request-Id', 'x"<script>'.repeat(10));
     expect(raro.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
   });
 });
@@ -61,7 +61,7 @@ describe('log de errores', () => {
     const res = await request(app).get('/api/negocio?x=1');
     const [entrada] = errores();
     expect(entrada).toMatchObject({
-      level: 40,
+      nivel: 'warn',
       requestId: res.headers['x-request-id'],
       metodo: 'GET',
       ruta: '/api/negocio',
@@ -80,7 +80,7 @@ describe('log de errores', () => {
     expect(res.status).toBe(500);
     expect(JSON.stringify(res.body)).not.toContain('detalle interno');
     expect(errores()[0]).toMatchObject({
-      level: 50,
+      nivel: 'error',
       estado: 500,
       codigo: 'ERROR_INTERNO',
       tipo: 'INTERNO',
@@ -93,13 +93,13 @@ describe('log de errores', () => {
     const res = await request(app).get('/api/sql');
     expect(res.status).toBe(500);
     expect(JSON.stringify(res.body)).not.toContain('NoExiste');
-    expect(errores()[0]).toMatchObject({ level: 50, tipo: 'BASE_DE_DATOS', sqlNumero: 208, codigo: 'ERROR_INTERNO' });
+    expect(errores()[0]).toMatchObject({ nivel: 'error', tipo: 'BASE_DE_DATOS', sqlNumero: 208, codigo: 'ERROR_INTERNO' });
   });
 
   it('un error de validación guarda qué campos fallaron', async () => {
     await request(app).get('/api/catalogo/productos').query({ pageSize: 500 });
     expect(errores()[0]).toMatchObject({
-      level: 40,
+      nivel: 'warn',
       estado: 400,
       tipo: 'VALIDACION',
       detalles: [expect.objectContaining({ campo: 'query.pageSize' })],

@@ -108,7 +108,8 @@ describe('POST /api/auth/login', () => {
     const incorrecta = await login(correo, 'Otra1234');
     expect(inexistente.status).toBe(401);
     expect(incorrecta.status).toBe(401);
-    expect(inexistente.body).toEqual(incorrecta.body);
+    // Solo cambia el identificador de la petición.
+    expect({ ...inexistente.body.error, requestId: 'x' }).toEqual({ ...incorrecta.body.error, requestId: 'x' });
     expect(incorrecta.body.error.code).toBe('CREDENCIALES_INVALIDAS');
   });
 
