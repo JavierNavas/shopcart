@@ -1,0 +1,7 @@
+-- SP internos: solo los llaman otros SP (dentro de su transacción). La aplicación no puede
+-- ejecutarlos directo, así no puede saltarse la validación de rol ni de datos.
+SET NOCOUNT ON;
+GO
+
+DENY EXECUTE ON OBJECT::dbo.SP_Inventario_RegistrarMovimiento TO [$(AppUser)];
+GO
