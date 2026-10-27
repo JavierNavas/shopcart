@@ -7,6 +7,7 @@ import { env } from './config/env.js';
 import { errorHandler, noEncontrado } from './errors/errorHandler.js';
 import { logger } from './logger.js';
 import { crearRutasAuth } from './modules/auth/auth.routes.js';
+import { crearRutasUsuarios } from './modules/usuarios/usuarios.routes.js';
 
 export interface OpcionesApp {
   /** Rutas adicionales bajo /api (solo para pruebas). */
@@ -45,6 +46,7 @@ export function crearApp(opciones: OpcionesApp = {}) {
     res.json({ estado: 'ok' });
   });
   api.use('/auth', crearRutasAuth(opciones.limiteAuthPorMinuto ?? env.RATE_LIMIT_AUTH_MAX));
+  api.use('/usuarios', crearRutasUsuarios());
   if (opciones.rutasExtra) api.use(opciones.rutasExtra);
 
   app.use('/api', api);
