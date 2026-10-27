@@ -269,6 +269,39 @@ BEGIN
 END
 GO
 
+IF OBJECT_ID(N'dbo.ClavesIdempotencia', N'U') IS NULL
+BEGIN
+    -- Una clave por (cliente, operación): una petición repetida se reconoce como la misma transacción.
+    -- "En proceso" no se guarda: es la transacción todavía abierta que bloquea la fila (research R-01).
+    CREATE TABLE dbo.ClavesIdempotencia (
+        IDClaveIdempotencia  BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_ClavesIdempotencia PRIMARY KEY,
+        IDUsuario            INT                  NOT NULL CONSTRAINT FK_ClavesIdempotencia_Usuarios REFERENCES dbo.Usuarios (IDUsuario),
+        Operacion            VARCHAR(20)          NOT NULL,
+        Clave                UNIQUEIDENTIFIER     NOT NULL,
+        -- SHA-256 del contenido de la solicitud; VARBINARY para poder exigir los 32 bytes.
+        HashSolicitud        VARBINARY(32)        NOT NULL,
+        Estado               VARCHAR(12)          NOT NULL,
+        IDCheckout           INT                  NULL CONSTRAINT FK_ClavesIdempotencia_Checkouts REFERENCES dbo.Checkouts (IDCheckout),
+        IDPedido             INT                  NULL CONSTRAINT FK_ClavesIdempotencia_Pedidos REFERENCES dbo.Pedidos (IDPedido),
+        CodigoError          VARCHAR(60)          NULL,
+        CreadaEn             DATETIME2(3)         NOT NULL CONSTRAINT DF_ClavesIdempotencia_CreadaEn DEFAULT (SYSUTCDATETIME()),
+        ExpiraEn             DATETIME2(3)         NOT NULL,
+        CONSTRAINT UQ_ClavesIdempotencia_Usuario_Operacion_Clave UNIQUE (IDUsuario, Operacion, Clave),
+        CONSTRAINT CK_ClavesIdempotencia_Operacion CHECK (Operacion IN ('CHECKOUT_INICIAR', 'PEDIDO_PAGAR')),
+        CONSTRAINT CK_ClavesIdempotencia_HashSolicitud CHECK (DATALENGTH(HashSolicitud) = 32),
+        CONSTRAINT CK_ClavesIdempotencia_Estado CHECK (Estado IN ('Completada', 'Fallida')),
+        CONSTRAINT CK_ClavesIdempotencia_Resultado CHECK (
+            (Estado = 'Completada' AND (IDCheckout IS NOT NULL OR IDPedido IS NOT NULL) AND CodigoError IS NULL)
+            OR (Estado = 'Fallida' AND CodigoError IS NOT NULL)),
+        CONSTRAINT CK_ClavesIdempotencia_Expiracion CHECK (ExpiraEn > CreadaEn)
+    );
+
+    CREATE INDEX IX_ClavesIdempotencia_ExpiraEn ON dbo.ClavesIdempotencia (ExpiraEn);
+    CREATE INDEX IX_ClavesIdempotencia_IDCheckout ON dbo.ClavesIdempotencia (IDCheckout) WHERE IDCheckout IS NOT NULL;
+    CREATE INDEX IX_ClavesIdempotencia_IDPedido ON dbo.ClavesIdempotencia (IDPedido) WHERE IDPedido IS NOT NULL;
+END
+GO
+
 IF OBJECT_ID(N'dbo.FK_CuponUsos_Pedidos', N'F') IS NULL
 BEGIN
     ALTER TABLE dbo.CuponUsos

@@ -10,7 +10,7 @@ const TABLAS = [
   'Direcciones', 'Cupones', 'CuponUsos', 'Carritos', 'CarritoDetalle',
   'EstadosPedido', 'TransicionesPedido', 'TransicionPedidoRoles', 'Checkouts', 'CheckoutDetalle',
   'Pedidos', 'PedidoDetalle', 'PedidoHistorialEstados', 'Pagos', 'Devoluciones', 'DevolucionDetalle',
-  'TiposMovimiento', 'Kardex', 'Bitacora',
+  'ClavesIdempotencia', 'TiposMovimiento', 'Kardex', 'Bitacora',
 ];
 
 const CATALOGOS_FIJOS = ['Roles', 'EstadosPedido', 'TiposMovimiento'];
