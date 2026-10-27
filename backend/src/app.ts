@@ -6,6 +6,7 @@ import helmet from 'helmet';
 import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
 import { env } from './config/env.js';
+import { crearRutasDocs } from './docs/docs.routes.js';
 import { errorHandler, noEncontrado } from './errors/errorHandler.js';
 import { logger } from './logger.js';
 import { crearRutasAuth } from './modules/auth/auth.routes.js';
@@ -70,6 +71,7 @@ export function crearApp(opciones: OpcionesApp = {}) {
   api.get('/salud', (_req, res) => {
     res.json({ estado: 'ok' });
   });
+  api.use(crearRutasDocs());
   api.use('/auth', crearRutasAuth(opciones.limiteAuthPorMinuto ?? env.RATE_LIMIT_AUTH_MAX));
   api.use('/usuarios', crearRutasUsuarios());
   api.use('/catalogo', crearRutasTienda());
