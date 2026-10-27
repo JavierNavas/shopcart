@@ -6,9 +6,9 @@ el personal de la tienda administra productos, existencias, cupones y pedidos.
 Este repositorio contiene **el servidor (API) y la base de datos**. Todo corre dentro de Docker, así que
 no hace falta instalar Node.js ni SQL Server en tu computadora.
 
-> **Estado actual:** está lista la base de datos completa y el módulo de cuentas de usuario
-> (registro, inicio de sesión, roles y administración de usuarios). Los módulos de catálogo, carrito,
-> pedidos y reportes se construyen sobre esta base.
+> **Estado actual:** está lista la base de datos completa, las cuentas de usuario (registro, inicio de
+> sesión, roles y administración), el catálogo con su tienda pública y el inventario con kardex.
+> Carrito, checkout, pedidos y reportes se construyen sobre esta base.
 
 ---
 
@@ -90,7 +90,8 @@ docker compose up -d --build
 Qué hace este comando, en orden:
 
 1. **`db`**: enciende SQL Server.
-2. **`db-migrate`**: cuando la base está lista, crea las bases `ShopCart` (con datos de ejemplo) y
+2. **`db-migrate`**: cuando la base está lista, crea las bases `ShopCart` (con datos de ejemplo: 4
+   usuarios, 6 categorías, 108 productos y 324 variantes) y
    `ShopCart_Test` (vacía, para las pruebas automáticas), con todas sus tablas, reglas y procedimientos.
    Al terminar se apaga sola; eso es normal.
 3. **`api`**: enciende el servidor en el puerto 3000.
@@ -116,6 +117,12 @@ Abre en el navegador <http://localhost:3000/api/salud>. Debes ver:
 ```json
 {"estado":"ok"}
 ```
+
+La tienda es pública, así que también puedes ver el catálogo directo en el navegador:
+
+- <http://localhost:3000/api/catalogo/categorias>
+- <http://localhost:3000/api/catalogo/productos?q=tenis&sort=precio&order=asc>
+- <http://localhost:3000/api/catalogo/productos?categoria=1&disponibles=true&pageSize=5>
 
 Ahora inicia sesión con un usuario de prueba desde la terminal:
 
@@ -158,7 +165,7 @@ Para desbloquearla de inmediato, reinicia la base como se explica en la sección
 docker compose --profile dev run --rm dev npm --prefix backend test
 ```
 
-Corren unas 160 pruebas contra la base `ShopCart_Test`. Revisan que las tablas rechacen datos
+Corren unas 230 pruebas contra la base `ShopCart_Test`. Revisan que las tablas rechacen datos
 inválidos, que cada procedimiento almacenado haga lo correcto, que nadie pueda ver datos de otro
 usuario y que cada endpoint responda lo esperado. Al final debe decir **Tests ... passed**.
 
@@ -240,7 +247,8 @@ backend/
   src/config/        variables de entorno validadas al arrancar
   src/db/            conexión y execSp, la única puerta hacia la base
   src/middlewares/   validación, autenticación, roles y límite de intentos
-  src/modules/       auth/ y usuarios/ (luego catálogo, carrito, pedidos...)
+  src/http/          esquemas y helpers comunes (id, paginación, montos)
+  src/modules/       auth/, usuarios/, catalogo/, inventario/ (luego carrito, pedidos...)
   tests/             pruebas de base de datos (db/) y de endpoints (api/)
 database/
   migrate.sh         aplica los scripts en orden y recuerda cuáles ya aplicó
@@ -358,6 +366,11 @@ en la tabla `TransicionPedidoRoles`.
 | Pedidos repetidos (idempotencia) | Checkout, pedido y pago reciben una **clave única** (UUID) desde el front. Si llega la misma petición dos veces (doble clic, red lenta), se devuelve el mismo resultado sin duplicar ni cobrar dos veces. Misma clave con contenido distinto → 422. Dos peticiones simultáneas → la segunda espera o recibe 409. | Evita pedidos duplicados y cobros dobles. |
 | Reintento tras un fallo | Si un pago falla, esa clave queda con ese resultado; para reintentar se usa una clave nueva. | La misma clave siempre da la misma respuesta. |
 | Reserva de existencias | El detalle del checkout activo es la reserva (cantidad y precio congelados) y se refleja en `Variantes.ExistenciaReservada`. | No se duplican datos en otra tabla. |
+| Quién gestiona qué | El catálogo (categorías, productos, variantes, precios) solo lo modifica un administrador. El inventario (entradas, ajustes, kardex) lo manejan operadores y administradores. La búsqueda y el detalle de la tienda son públicos. | Separación de funciones, como en una tienda real. |
+| Existencia inicial | La existencia nunca se escribe directo: al crear una variante, su existencia inicial entra al kardex como `ENTRADA`. | Así siempre se cumple que la existencia es la suma del kardex. |
+| Eliminar o desactivar | Un producto con historial (kardex, pedidos, carritos) se desactiva y deja de verse en la tienda; uno sin historial se borra. Una categoría con productos o cupones no se borra: se desactiva. Se pueden crear productos en una categoría inactiva para prepararlos y publicarlos todos juntos al activarla. El SKU (solo letras sin acento, números, `.`, `-`, `_`) no cambia después de creado. | No se pierde la trazabilidad de lo que ya se vendió o movió. |
+| Precio en la tienda | El precio de un producto es el menor de sus variantes activas ("desde Q99.90"); los filtros de rango y el orden usan ese valor. "Disponible" = alguna variante con existencia física menos reservada mayor que cero. | Es lo que el cliente ve en el listado. |
+| Ajustes de inventario | Cantidad con signo (+ suma, − resta) y motivo obligatorio. No puede dejar la existencia negativa ni por debajo de lo reservado. Cada movimiento bloquea la fila de la variante, así que dos ajustes simultáneos nunca dejan la existencia en negativo. | Cumple RF-03 incluso con varios operadores a la vez. |
 | Administración de usuarios | Solo un administrador activo crea usuarios internos, los desactiva o les cambia el rol, y todo queda en la bitácora (sin la contraseña). Desactivar o cambiar el rol cierra las sesiones de ese usuario. Nunca se puede quedar el sistema sin un administrador activo, ni siquiera si dos administradores se desactivan entre sí al mismo tiempo. | Control y trazabilidad de quién hizo qué. |
 
 ---
@@ -379,6 +392,51 @@ Todas las rutas empiezan con `http://localhost:3000/api`.
 | `POST /usuarios` | administrador | Crea un usuario con cualquier rol |
 | `PATCH /usuarios/:id/estado` | administrador | Activa o desactiva (`{ "activo": false }`) |
 | `PATCH /usuarios/:id/rol` | administrador | Cambia el rol (`{ "rol": "OPERADOR" }`) |
+
+**Tienda (pública)**
+
+| Método y ruta | Qué hace |
+|---------------|----------|
+| `GET /catalogo/categorias` | Categorías activas |
+| `GET /catalogo/productos` | Búsqueda: `q` (nombre, descripción o SKU), `categoria`, `precioMin`, `precioMax`, `disponibles`, `page`, `pageSize`, `sort` (`nombre`, `precio`, `recientes`), `order` |
+| `GET /catalogo/productos/:id` | Detalle con variantes, atributos, imágenes y existencia disponible |
+
+**Gestión del catálogo (administrador)**: todas bajo `/admin/catalogo`
+
+| Método y ruta | Qué hace |
+|---------------|----------|
+| `GET /categorias` · `POST /categorias` | Lista todas (también las inactivas) · crea |
+| `PUT /categorias/:id` · `DELETE /categorias/:id` | Modifica o desactiva (`activa: false`) · elimina si no tiene productos ni cupones |
+| `GET /productos` · `GET /productos/:id` | Búsqueda y detalle incluyendo inactivos y existencias física y reservada |
+| `POST /productos` | Crea un producto con sus variantes en una sola operación |
+| `PUT /productos/:id` · `DELETE /productos/:id` | Modifica · elimina (o desactiva si tiene historial; la respuesta dice cuál) |
+| `POST /productos/:id/variantes` | Agrega una variante |
+| `PUT /variantes/:id` | Cambia precio y estado (`{ "precio": 175, "activa": true }`) |
+
+Ejemplo para crear un producto:
+
+```json
+{
+  "idCategoria": 1,
+  "nombre": "Camisa de lino",
+  "descripcion": "Fresca para el calor",
+  "imagenes": ["https://ejemplo.com/camisa.jpg"],
+  "variantes": [
+    { "sku": "LIN-M-BLA", "precio": 199.90, "existenciaInicial": 10, "atributos": { "Talla": "M", "Color": "Blanco" } },
+    { "sku": "LIN-L-BLA", "precio": 199.90, "existenciaInicial": 5,  "atributos": { "Talla": "L", "Color": "Blanco" } }
+  ]
+}
+```
+
+**Inventario (operador y administrador)**: todas bajo `/inventario`
+
+| Método y ruta | Qué hace |
+|---------------|----------|
+| `GET /existencias` | Existencias por variante: `busqueda`, `soloAgotados`, `page`, `pageSize` |
+| `POST /variantes/:id/entradas` | Entrada por compra (`{ "cantidad": 10, "motivo": "Factura 123" }`) |
+| `POST /variantes/:id/ajustes` | Ajuste con motivo obligatorio (`{ "cantidad": -2, "motivo": "Producto dañado" }`) |
+| `GET /variantes/:id/kardex` | Historial de movimientos, del más reciente al más antiguo |
+| `GET /verificacion` | Comprueba que cada existencia sea igual a la suma de su kardex (`{ "cuadra": true, "diferencias": [] }`) |
 
 Registro, login y renovación permiten `RATE_LIMIT_AUTH_MAX` intentos por minuto desde la misma IP
 (10 por defecto); después responden 429.
@@ -417,4 +475,5 @@ feature/usuarios-administracion  administración de usuarios y datos de ejemplo
 docs/readme-inicial              primera versión de este documento
 fix/hallazgos-revision           correcciones de la revisión de código
 docs/readme-guia-instalacion     esta guía
+feature/catalogo-inventario      catálogo, tienda pública, inventario con kardex y catálogo semilla
 ```

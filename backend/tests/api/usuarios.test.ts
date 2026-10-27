@@ -61,6 +61,13 @@ describe('GET /api/usuarios', () => {
     ]);
   });
 
+  it('una página después de la última sigue informando el total', async () => {
+    const etiqueta = `fin${sufijo()}`;
+    await crear({ correo: `${etiqueta}.1@prueba.gt` });
+    const res = await request(app).get('/api/usuarios').query({ busqueda: etiqueta, page: 3 }).set(auth);
+    expect(res.body).toMatchObject({ items: [], page: 3, total: 1 });
+  });
+
   it('rechaza un campo de orden fuera de la lista blanca', async () => {
     const res = await request(app).get('/api/usuarios').query({ sort: 'hashContrasena' }).set(auth);
     expect(res.status).toBe(400);
