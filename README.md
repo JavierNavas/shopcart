@@ -234,11 +234,41 @@ SQL Server 2022                                    ← database/
   inyección SQL y las reglas de negocio viven en un solo lugar.
 - **La identidad sale del token, nunca de lo que manda el usuario.** Un cliente no puede pedir datos de
   otro cambiando un número en la URL; si lo intenta, recibe 404 (como si no existiera).
-- **Errores claros y uniformes.** Los procedimientos lanzan `THROW 50xxx, 'CODIGO|mensaje'` y el
-  servidor los traduce al código HTTP correcto. Todas las respuestas de error tienen la forma
-  `{ "error": { "code": "...", "message": "...", "details": [...] } }`.
+- **Errores en un solo lugar.** Los procedimientos lanzan `THROW 50xxx, 'CODIGO|mensaje'` y el
+  servidor los traduce al código HTTP correcto. Un único manejador (`src/errors/errorHandler.ts`) arma
+  todas las respuestas de error y escribe el registro (ver *Registros y errores* más abajo).
 - **Pruebas primero.** Cada funcionalidad se escribió primero como prueba que fallaba (commit
   `test(...)`) y después el código que la hace pasar (commit `feat(...)`).
+
+**Registros y errores.** Cada petición recibe un identificador (`X-Request-Id`; si el cliente manda
+uno válido se respeta). Toda respuesta de error tiene la misma forma e incluye ese identificador:
+
+```json
+{ "error": { "code": "VALIDACION", "message": "Los datos enviados no son válidos",
+             "details": [{ "campo": "query.pageSize", "mensaje": "..." }], "requestId": "86143ea9-..." } }
+```
+
+Y en el registro del servidor (`docker compose logs api`) queda una línea JSON con todo lo necesario
+para investigar:
+
+```json
+{"nivel":"warn","fecha":"2026-10-27T21:07:37.908Z","servicio":"shopcart-api","requestId":"demo-001",
+ "metodo":"GET","ruta":"/api/inventario/existencias","usuario":{"idUsuario":5,"rol":"OPERADOR"},
+ "ip":"::ffff:192.168.65.1","estado":401,"codigo":"TOKEN_INVALIDO","tipo":"AUTORIZACION",
+ "mensaje":"Debe iniciar sesión","duracionMs":4,"msg":"error en la petición"}
+```
+
+| Campo | Qué dice |
+|-------|----------|
+| `nivel` | `warn` si el error es del cliente (4xx), `error` si es del servidor (5xx) |
+| `tipo` | `VALIDACION`, `AUTORIZACION`, `NEGOCIO`, `BASE_DE_DATOS` o `INTERNO` |
+| `codigo` / `estado` | Código estable del error y estado HTTP |
+| `detalles` | En validación, qué campos fallaron (nunca el valor enviado) |
+| `sqlNumero` | Número de error de SQL Server cuando falla la base |
+| `stack` | Solo en errores 5xx; al cliente nunca se le muestra |
+
+Contraseñas, tokens y cookies nunca se escriben en el registro (se reemplazan por `[OCULTO]`). Para
+seguir una petición: `docker compose logs api | grep <requestId>`.
 
 **Estructura de carpetas:**
 

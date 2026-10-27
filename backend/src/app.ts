@@ -1,7 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type Router } from 'express';
 import helmet from 'helmet';
+import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
 import { env } from './config/env.js';
 import { errorHandler, noEncontrado } from './errors/errorHandler.js';
@@ -16,7 +18,12 @@ export interface OpcionesApp {
   rutasExtra?: Router;
   /** Intentos por minuto e IP en /api/auth; por defecto RATE_LIMIT_AUTH_MAX. */
   limiteAuthPorMinuto?: number;
+  /** Logger a usar; por defecto el de la aplicación (las pruebas pasan uno que capturan). */
+  logger?: Logger;
 }
+
+// Un X-Request-Id del cliente se reutiliza solo si es corto y seguro; si no, se genera uno.
+const REQUEST_ID_VALIDO = /^[A-Za-z0-9._-]{1,64}$/;
 
 export function crearApp(opciones: OpcionesApp = {}) {
   const app = express();
@@ -31,17 +38,33 @@ export function crearApp(opciones: OpcionesApp = {}) {
       credentials: true,
     }),
   );
-  app.use(express.json({ limit: '100kb' }));
-  app.use(cookieParser());
+  app.use((_req, res, next) => {
+    res.locals.inicio = performance.now();
+    next();
+  });
   app.use(
     pinoHttp({
-      logger,
+      logger: opciones.logger ?? logger,
+      genReqId: (req, res) => {
+        const propio = req.headers['x-request-id'];
+        const id = typeof propio === 'string' && REQUEST_ID_VALIDO.test(propio) ? propio : randomUUID();
+        res.setHeader('X-Request-Id', id);
+        return id;
+      },
+      // El detalle de cada error lo escribe errorHandler; aquí queda el registro de acceso.
+      customLogLevel: (_req, res, err) => (err || res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info'),
+      quietReqLogger: true,
+      customAttributeKeys: { reqId: 'requestId' },
       serializers: {
         req: (req: { id: unknown; method: string; url: string }) => ({ id: req.id, method: req.method, url: req.url }),
         res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
       },
     }),
   );
+
+  // Después del log: un JSON mal formado también queda registrado con su requestId.
+  app.use(express.json({ limit: '100kb' }));
+  app.use(cookieParser());
 
   const api = express.Router();
   api.get('/salud', (_req, res) => {

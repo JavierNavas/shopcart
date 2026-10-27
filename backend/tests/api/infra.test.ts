@@ -27,7 +27,9 @@ describe('infraestructura del API', () => {
   it('una ruta inexistente responde 404 con el formato de error', async () => {
     const res = await request(app).get('/api/no-existe');
     expect(res.status).toBe(404);
-    expect(res.body).toEqual({ error: { code: 'NO_ENCONTRADO', message: expect.any(String), details: [] } });
+    expect(res.body).toEqual({
+      error: { code: 'NO_ENCONTRADO', message: expect.any(String), details: [], requestId: expect.any(String) },
+    });
   });
 
   it('un error de negocio usa su código y estado HTTP', async () => {
