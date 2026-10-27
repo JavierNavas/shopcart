@@ -49,9 +49,10 @@ function aPublico(fila: repo.UsuarioFila): UsuarioPublico {
   };
 }
 
+export const hashContrasena = (contrasena: string) => argon2.hash(contrasena, OPCIONES_ARGON2);
+
 export async function registrar(datos: RegistroBody): Promise<UsuarioPublico> {
-  const hashContrasena = await argon2.hash(datos.contrasena, OPCIONES_ARGON2);
-  return aPublico(await repo.registrarCliente({ ...datos, hashContrasena }));
+  return aPublico(await repo.registrarCliente({ ...datos, hashContrasena: await hashContrasena(datos.contrasena) }));
 }
 
 export async function iniciarSesion({ correo, contrasena }: LoginBody): Promise<Sesion> {
