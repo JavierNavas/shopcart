@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import sql from 'mssql';
 import { conexionAdmin, conexionApp, ejecutarSp, esperarErrorSql } from '../helpers/db.js';
 import { crearUsuarioDirecto, sufijo } from '../helpers/datos.js';
-import { crearPedido } from '../helpers/escenario.js';
+import { crearPedido, insertar } from '../helpers/escenario.js';
 
 // RF-02: catálogo con variantes, búsqueda y bitácora de cambios (RF-09).
 
@@ -199,6 +199,57 @@ describe('FR-102: categorías', () => {
   });
 });
 
+describe('revisión: casos borde de categorías', () => {
+  it('una categoría usada por un cupón no se elimina (50505)', async () => {
+    const idCategoria = await nuevaCategoria();
+    await insertar(admin, 'Cupones', {
+      Codigo: `CAT${sufijo().toUpperCase()}`,
+      Tipo: 'PORCENTAJE',
+      Valor: 10,
+      VigenteDesde: new Date(),
+      VigenteHasta: new Date(Date.now() + 86_400_000),
+      IDCategoria: idCategoria,
+    });
+    await esperarErrorSql(
+      ejecutarSp(app, 'dbo.SP_Catalogo_EliminarCategoria', {
+        IDUsuarioAccion: { type: sql.Int, value: idAdmin },
+        IDCategoria: { type: sql.Int, value: idCategoria },
+      }),
+      50505,
+      'CATEGORIA_CON_CUPONES',
+    );
+  });
+
+  it('un cambio solo de mayúsculas también queda en bitácora', async () => {
+    const nombre = `minusculas ${sufijo()}`;
+    const idCategoria = (await crearCategoria(nombre)).recordset[0]?.IDCategoria ?? 0;
+    await ejecutarSp(app, 'dbo.SP_Catalogo_ActualizarCategoria', {
+      IDUsuarioAccion: { type: sql.Int, value: idAdmin },
+      IDCategoria: { type: sql.Int, value: idCategoria },
+      Nombre: { type: sql.NVarChar(100), value: nombre.toUpperCase() },
+      Descripcion: { type: sql.NVarChar(500), value: null },
+      Activa: { type: sql.Bit, value: true },
+    });
+    expect((await bitacora('Categoria', idCategoria)).map((b) => b.Accion)).toEqual(['CREAR', 'MODIFICAR']);
+  });
+
+  it('el listado cuenta aparte los productos visibles en la tienda', async () => {
+    const idCategoria = await nuevaCategoria();
+    await crearProducto(idCategoria, [{ sku: skuUnico(), precio: 5 }]);
+    const oculto = await crearProducto(idCategoria, [{ sku: skuUnico(), precio: 5 }]);
+    await desactivarProducto(oculto.recordset[0]);
+    const { recordset } = await ejecutarSp<{ IDCategoria: number; CantidadProductos: number; CantidadProductosActivos: number }>(
+      app,
+      'dbo.SP_Catalogo_ListarCategorias',
+      { IncluirInactivas: { type: sql.Bit, value: false } },
+    );
+    expect(recordset.find((c) => c.IDCategoria === idCategoria)).toMatchObject({
+      CantidadProductos: 2,
+      CantidadProductosActivos: 1,
+    });
+  });
+});
+
 describe('FR-103 / FR-104 / FR-105: productos con variantes', () => {
   it('crea producto con variantes, atributos e imágenes en una transacción', async () => {
     const idCategoria = await nuevaCategoria();
@@ -264,6 +315,7 @@ describe('FR-103 / FR-104 / FR-105: productos con variantes', () => {
     ['JSON inválido', '{no es json'],
     ['precio cero', JSON.stringify([{ sku: 'X-CERO-1', precio: 0 }])],
     ['SKU con espacios', JSON.stringify([{ sku: 'A B', precio: 5 }])],
+    ['SKU con caracteres fuera de A-Z 0-9 . _ -', JSON.stringify([{ sku: 'CAM-Ł', precio: 5 }])],
     ['existencia negativa', JSON.stringify([{ sku: 'X-NEG-1', precio: 5, existenciaInicial: -1 }])],
     ['SKU repetido en la misma petición', JSON.stringify([{ sku: 'X-DUP-1', precio: 5 }, { sku: 'x-dup-1', precio: 6 }])],
   ])('rechaza %s → 50001', async (_caso, json) => {

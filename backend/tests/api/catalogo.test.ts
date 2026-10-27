@@ -109,6 +109,7 @@ describe('gestión de productos (ADMIN)', () => {
     ['precio negativo', { variantes: [{ sku: 'X-1', precio: -5 }] }],
     ['existencia con decimales', { variantes: [{ sku: 'X-1', precio: 5, existenciaInicial: 1.5 }] }],
     ['imagen que no es URL', { imagenes: ['ftp://x'] }],
+    ['SKU con caracteres no permitidos', { variantes: [{ sku: 'CAM-Ł', precio: 5 }] }],
   ])('valida %s → 400', async (_caso, cambios) => {
     const res = await request(app)
       .post('/api/admin/catalogo/productos')
@@ -180,10 +181,27 @@ describe('tienda pública', () => {
     });
   });
 
+  it('una página después de la última sigue informando el total', async () => {
+    const id = await categoria();
+    await producto(id);
+    const res = await request(app).get('/api/catalogo/productos').query({ categoria: id, page: 5 });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ items: [], page: 5, total: 1 });
+  });
+
+  it('filtros de precio vacíos equivalen a no filtrar', async () => {
+    const id = await categoria();
+    await producto(id);
+    const res = await request(app).get('/api/catalogo/productos').query({ categoria: id, precioMin: '', precioMax: '' });
+    expect(res.status).toBe(200);
+    expect(res.body.total).toBe(1);
+  });
+
   it.each([
     ['orden no permitido', { sort: 'hashContrasena' }],
     ['rango invertido', { precioMin: 100, precioMax: 1 }],
     ['página demasiado grande', { pageSize: 101 }],
+    ['precio fuera de rango', { precioMax: 1e20 }],
   ])('rechaza %s → 400', async (_caso, query) => {
     expect((await request(app).get('/api/catalogo/productos').query(query)).status).toBe(400);
   });
