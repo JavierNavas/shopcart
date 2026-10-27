@@ -58,9 +58,11 @@ migrar() {
 
       if [[ -z "$registrado" ]] || { es_repetible "$name" && [[ "$registrado" != "$hash" ]]; }; then
         echo ">> [$db] Aplicando $name"
-        "$SQLCMD" "${CONN[@]}" -d "$db" -i "$file" \
+        # -I: QUOTED_IDENTIFIER ON (lo exigen índices filtrados, columnas calculadas y los SP que los usan)
+        "$SQLCMD" "${CONN[@]}" -I -d "$db" -i "$file" \
           -v DbName="$db" AppUser="${DB_APP_USER:-shopcart_app}" AppPassword="${DB_APP_PASSWORD:-}"
         "$SQLCMD" "${CONN[@]}" -d "$db" -v Archivo="$name" Hash="$hash" -Q "
+        SET NOCOUNT ON;
         MERGE dbo.SchemaVersiones AS t
         USING (SELECT N'\$(Archivo)' AS Archivo) AS s ON t.Archivo = s.Archivo
         WHEN MATCHED THEN UPDATE SET Hash = '\$(Hash)', AplicadoEn = SYSUTCDATETIME()
