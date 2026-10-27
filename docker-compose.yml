@@ -1,5 +1,6 @@
 # ShopCart — entorno completo. Ver doc/05-docker-entorno.md
 # Los servicios api y web se agregan al hacer el scaffold (D4 y D9).
+# Entorno de desarrollo/pruebas: `docker compose --profile dev up -d` o abrir en Dev Container.
 name: shopcart
 
 services:
@@ -39,5 +40,30 @@ services:
     entrypoint: ["/bin/bash", "/database/migrate.sh"]
     restart: "no"
 
+  # Entorno de desarrollo y pruebas (Node 24). No necesita Node instalado en la máquina.
+  #   docker compose --profile dev run --rm dev bash
+  #   docker compose --profile dev run --rm dev npm --prefix backend test
+  dev:
+    build:
+      context: .
+      dockerfile: .devcontainer/Dockerfile
+    profiles: ["dev"]
+    depends_on:
+      db-migrate:
+        condition: service_completed_successfully
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 1433
+      DB_NAME_TEST: ${DB_NAME:-ShopCart}_Test
+    working_dir: /workspace
+    volumes:
+      - .:/workspace:cached
+      - backend-node-modules:/workspace/backend/node_modules
+      - frontend-node-modules:/workspace/frontend/node_modules
+    command: sleep infinity
+
 volumes:
   mssql-data:
+  backend-node-modules:
+  frontend-node-modules:
