@@ -1,0 +1,5 @@
+# Que GitHub cuente los scripts de SQL Server como T-SQL en la barra de lenguajes
+# (sin esto los .sql se tratan como "datos" y no aparecen).
+*.sql linguist-language=TSQL linguist-detectable=true
+# Archivos generados que no son código del proyecto.
+backend/package-lock.json linguist-generated=true
