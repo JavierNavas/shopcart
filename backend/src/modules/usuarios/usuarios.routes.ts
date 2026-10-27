@@ -1,9 +1,10 @@
 import { Router } from 'express';
+import { idParams } from '../../http/comunes.js';
 import { autenticar } from '../../middlewares/auth.js';
 import { requireRole } from '../../middlewares/requireRole.js';
 import { validate } from '../../middlewares/validate.js';
 import * as controlador from './usuarios.controller.js';
-import { crearBody, estadoBody, idParams, listarQuery, rolBody } from './usuarios.schemas.js';
+import { crearBody, estadoBody, listarQuery, rolBody } from './usuarios.schemas.js';
 
 export function crearRutasUsuarios(): Router {
   const rutas = Router();

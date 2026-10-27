@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { dinero, id, paginacion } from '../../http/comunes.js';
+import { dinero, id, numeroOpcional, paginacion } from '../../http/comunes.js';
 
 const texto = (max: number) => z.string().trim().min(1, 'Es obligatorio').max(max, `Máximo ${max} caracteres`);
 const descripcion = (max: number) => z.string().trim().max(max, `Máximo ${max} caracteres`).nullish();
@@ -9,7 +9,12 @@ export const categoriaBody = z.object({ nombre: texto(100), descripcion: descrip
 export const categoriaActualizarBody = categoriaBody.extend({ activa: z.boolean('Debe ser true o false') });
 
 export const varianteBody = z.object({
-  sku: z.string().trim().min(1, 'Es obligatorio').max(50).regex(/^\S+$/, 'El SKU no puede tener espacios'),
+  sku: z
+    .string()
+    .trim()
+    .min(1, 'Es obligatorio')
+    .max(50)
+    .regex(/^[A-Za-z0-9._-]+$/, 'El SKU solo admite letras sin acento, números, punto, guion y guion bajo'),
   precio: dinero,
   existenciaInicial: z.number().int('Debe ser un entero').min(0).max(1_000_000).optional(),
   atributos: z.record(texto(50), texto(50)).optional(),
@@ -39,9 +44,9 @@ const ORDEN = { nombre: 'Nombre', precio: 'Precio', recientes: 'Recientes' } as 
 export const busquedaQuery = z
   .object({
     q: z.string().trim().max(100).optional(),
-    categoria: id.optional(),
-    precioMin: z.coerce.number().min(0).optional(),
-    precioMax: z.coerce.number().min(0).optional(),
+    categoria: z.preprocess((v) => (v === '' ? undefined : v), id.optional()),
+    precioMin: numeroOpcional(z.number().min(0).max(1_000_000_000)),
+    precioMax: numeroOpcional(z.number().min(0).max(1_000_000_000)),
     disponibles: z.stringbool().default(false),
     ...paginacion,
     sort: z

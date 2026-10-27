@@ -1,4 +1,4 @@
-import { paginar } from '../../http/comunes.js';
+import { consultarPagina } from '../../http/comunes.js';
 import * as repo from './inventario.repository.js';
 import type { AjusteBody, EntradaBody, ExistenciasQuery } from './inventario.schemas.js';
 
@@ -20,8 +20,8 @@ export const ajustar = async (idAccion: number, idVariante: number, { cantidad, 
   existencia(await repo.ajustarExistencia(idAccion, idVariante, cantidad, motivo));
 
 export async function kardex(idAccion: number, idVariante: number, page: number, pageSize: number) {
-  const filas = await repo.listarKardex(idAccion, idVariante, page, pageSize);
-  return paginar(filas, page, pageSize, (k) => ({
+  const consulta = (pagina: number, tamano: number) => repo.listarKardex(idAccion, idVariante, pagina, tamano);
+  return consultarPagina(consulta, page, pageSize, (k) => ({
     idKardex: k.IDKardex,
     fecha: k.Fecha,
     tipo: k.CodigoTipo,
@@ -38,13 +38,9 @@ export async function kardex(idAccion: number, idVariante: number, page: number,
 }
 
 export async function existencias(idAccion: number, q: ExistenciasQuery) {
-  const filas = await repo.listarExistencias(idAccion, {
-    busqueda: q.busqueda || undefined,
-    soloAgotados: q.soloAgotados,
-    pagina: q.page,
-    tamanoPagina: q.pageSize,
-  });
-  return paginar(filas, q.page, q.pageSize, existencia);
+  const consulta = (pagina: number, tamanoPagina: number) =>
+    repo.listarExistencias(idAccion, { busqueda: q.busqueda || undefined, soloAgotados: q.soloAgotados, pagina, tamanoPagina });
+  return consultarPagina(consulta, q.page, q.pageSize, existencia);
 }
 
 export async function verificar(idAccion: number) {

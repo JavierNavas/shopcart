@@ -1,4 +1,4 @@
-import { direccionSql, paginar } from '../../http/comunes.js';
+import { consultarPagina, direccionSql } from '../../http/comunes.js';
 import * as repo from './catalogo.repository.js';
 import type {
   BusquedaQuery,
@@ -27,13 +27,21 @@ const leerJson = <T>(valor: string | null): T[] => (valor ? (JSON.parse(valor) a
 
 const atributos = (v: VarianteJson) => Object.fromEntries((v.Atributos ?? []).map((a) => [a.Atributo, a.Valor]));
 
-function categoria(fila: repo.CategoriaFila) {
+function categoriaPublica(fila: repo.CategoriaFila) {
   return {
     idCategoria: fila.IDCategoria,
     nombre: fila.Nombre,
     descripcion: fila.Descripcion,
+    cantidadProductos: fila.CantidadProductosActivos,
+  };
+}
+
+function categoria(fila: repo.CategoriaFila) {
+  return {
+    ...categoriaPublica(fila),
     activa: fila.Activa,
     cantidadProductos: fila.CantidadProductos,
+    cantidadProductosActivos: fila.CantidadProductosActivos,
     creadoEn: fila.CreadoEn,
   };
 }
@@ -85,19 +93,20 @@ function productoPublico(fila: repo.DetalleFila) {
 // ---- Tienda ----
 
 export async function buscar(q: BusquedaQuery, incluirInactivos = false) {
-  const filas = await repo.buscarProductos({
-    texto: q.q || undefined,
-    idCategoria: q.categoria,
-    precioMin: q.precioMin,
-    precioMax: q.precioMax,
-    soloDisponibles: q.disponibles,
-    incluirInactivos,
-    pagina: q.page,
-    tamanoPagina: q.pageSize,
-    ordenarPor: q.sort,
-    direccion: direccionSql(q.order),
-  });
-  return paginar(filas, q.page, q.pageSize, (f) => ({
+  const consulta = (pagina: number, tamanoPagina: number) =>
+    repo.buscarProductos({
+      texto: q.q || undefined,
+      idCategoria: q.categoria,
+      precioMin: q.precioMin,
+      precioMax: q.precioMax,
+      soloDisponibles: q.disponibles,
+      incluirInactivos,
+      pagina,
+      tamanoPagina,
+      ordenarPor: q.sort,
+      direccion: direccionSql(q.order),
+    });
+  return consultarPagina(consulta, q.page, q.pageSize, (f) => ({
     idProducto: f.IDProducto,
     nombre: f.Nombre,
     descripcion: f.Descripcion,
@@ -114,7 +123,7 @@ export async function buscar(q: BusquedaQuery, incluirInactivos = false) {
 }
 
 export const detallePublico = async (idProducto: number) => productoPublico(await repo.obtenerProducto(idProducto, true));
-export const categoriasPublicas = async () => (await repo.listarCategorias(false)).map(categoria);
+export const categoriasPublicas = async () => (await repo.listarCategorias(false)).map(categoriaPublica);
 
 // ---- Administración ----
 

@@ -1,12 +1,8 @@
 import { z } from 'zod';
+import { paginacion } from '../../http/comunes.js';
 import { contrasenaSegura, correo, nombre } from '../auth/auth.schemas.js';
 
-// Tope de INT en SQL Server: un id mayor no existe y no debe llegar al driver.
-const MAX_INT = 2_147_483_647;
-
 const rol = z.enum(['CLIENTE', 'OPERADOR', 'ADMIN'], 'Rol no válido');
-
-export const idParams = z.object({ id: z.coerce.number().int().positive('Id no válido').max(MAX_INT, 'Id no válido') });
 
 export const crearBody = z.object({
   correo,
@@ -26,8 +22,7 @@ export const listarQuery = z.object({
   busqueda: z.string().trim().max(100).optional(),
   rol: rol.optional(),
   activo: z.stringbool().optional(),
-  page: z.coerce.number().int().min(1).max(1_000_000).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+  ...paginacion,
   sort: z
     .enum(Object.keys(ORDEN) as [keyof typeof ORDEN, ...(keyof typeof ORDEN)[]])
     .default('creadoEn')

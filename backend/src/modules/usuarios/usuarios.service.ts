@@ -1,3 +1,4 @@
+import { consultarPagina, direccionSql } from '../../http/comunes.js';
 import { hashContrasena } from '../auth/auth.service.js';
 import type { CodigoRol } from '../../types/express.js';
 import * as repo from './usuarios.repository.js';
@@ -26,21 +27,17 @@ export async function crear(idAccion: number, { contrasena, ...datos }: CrearBod
 }
 
 export async function listar(idAccion: number, q: ListarQuery) {
-  const filas = await repo.listar(idAccion, {
-    busqueda: q.busqueda || undefined,
-    rol: q.rol,
-    activo: q.activo,
-    pagina: q.page,
-    tamanoPagina: q.pageSize,
-    ordenarPor: q.sort,
-    direccion: q.order === 'asc' ? 'ASC' : 'DESC',
-  });
-  return {
-    items: filas.map(aPublico),
-    page: q.page,
-    pageSize: q.pageSize,
-    total: filas[0]?.TotalFilas ?? 0,
-  };
+  const consulta = (pagina: number, tamanoPagina: number) =>
+    repo.listar(idAccion, {
+      busqueda: q.busqueda || undefined,
+      rol: q.rol,
+      activo: q.activo,
+      pagina,
+      tamanoPagina,
+      ordenarPor: q.sort,
+      direccion: direccionSql(q.order),
+    });
+  return consultarPagina(consulta, q.page, q.pageSize, aPublico);
 }
 
 export const obtener = async (idAccion: number, id: number) => aPublico(await repo.obtener(idAccion, id));

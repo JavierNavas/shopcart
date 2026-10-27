@@ -16,7 +16,7 @@ END
 
 -- Para descartar las filas que devuelven los SP (si no, sqlcmd las imprime todas).
 DECLARE @Categoria TABLE (IDCategoria INT, Nombre NVARCHAR(100), Descripcion NVARCHAR(500), Activa BIT,
-                          CreadoEn DATETIME2(3), CantidadProductos INT);
+                          CreadoEn DATETIME2(3), CantidadProductos INT, CantidadProductosActivos INT);
 DECLARE @Producto TABLE (IDProducto INT, IDCategoria INT, NombreCategoria NVARCHAR(100), CategoriaActiva BIT,
                          Nombre NVARCHAR(150), Descripcion NVARCHAR(2000), Activo BIT, CreadoEn DATETIME2(3),
                          ActualizadoEn DATETIME2(3), Imagenes NVARCHAR(MAX), Variantes NVARCHAR(MAX));

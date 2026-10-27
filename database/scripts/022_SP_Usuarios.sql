@@ -3,16 +3,24 @@
 SET NOCOUNT ON;
 GO
 
+-- Rol de un usuario activo; NULL si no existe o está desactivado. Todos los SP verifican permisos con ella.
+CREATE OR ALTER FUNCTION dbo.FU_Usuarios_RolActivo (@IDUsuario INT)
+RETURNS VARCHAR(20)
+AS
+BEGIN
+    RETURN (
+        SELECT r.Codigo
+        FROM dbo.Usuarios AS u
+        JOIN dbo.Roles AS r ON r.IDRol = u.IDRol
+        WHERE u.IDUsuario = @IDUsuario AND u.Activo = 1);
+END
+GO
+
 CREATE OR ALTER FUNCTION dbo.FU_Usuarios_EsAdminActivo (@IDUsuario INT)
 RETURNS BIT
 AS
 BEGIN
-    RETURN CASE WHEN EXISTS (
-        SELECT 1
-        FROM dbo.Usuarios AS u
-        JOIN dbo.Roles AS r ON r.IDRol = u.IDRol
-        WHERE u.IDUsuario = @IDUsuario AND u.Activo = 1 AND r.Codigo = 'ADMIN')
-    THEN 1 ELSE 0 END;
+    RETURN CASE WHEN dbo.FU_Usuarios_RolActivo(@IDUsuario) = 'ADMIN' THEN 1 ELSE 0 END;
 END
 GO
 

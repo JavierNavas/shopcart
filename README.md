@@ -368,7 +368,7 @@ en la tabla `TransicionPedidoRoles`.
 | Reserva de existencias | El detalle del checkout activo es la reserva (cantidad y precio congelados) y se refleja en `Variantes.ExistenciaReservada`. | No se duplican datos en otra tabla. |
 | Quién gestiona qué | El catálogo (categorías, productos, variantes, precios) solo lo modifica un administrador. El inventario (entradas, ajustes, kardex) lo manejan operadores y administradores. La búsqueda y el detalle de la tienda son públicos. | Separación de funciones, como en una tienda real. |
 | Existencia inicial | La existencia nunca se escribe directo: al crear una variante, su existencia inicial entra al kardex como `ENTRADA`. | Así siempre se cumple que la existencia es la suma del kardex. |
-| Eliminar o desactivar | Un producto con historial (kardex, pedidos, carritos) se desactiva y deja de verse en la tienda; uno sin historial se borra. Una categoría con productos no se borra: se desactiva. El SKU no cambia después de creado. | No se pierde la trazabilidad de lo que ya se vendió o movió. |
+| Eliminar o desactivar | Un producto con historial (kardex, pedidos, carritos) se desactiva y deja de verse en la tienda; uno sin historial se borra. Una categoría con productos o cupones no se borra: se desactiva. Se pueden crear productos en una categoría inactiva para prepararlos y publicarlos todos juntos al activarla. El SKU (solo letras sin acento, números, `.`, `-`, `_`) no cambia después de creado. | No se pierde la trazabilidad de lo que ya se vendió o movió. |
 | Precio en la tienda | El precio de un producto es el menor de sus variantes activas ("desde Q99.90"); los filtros de rango y el orden usan ese valor. "Disponible" = alguna variante con existencia física menos reservada mayor que cero. | Es lo que el cliente ve en el listado. |
 | Ajustes de inventario | Cantidad con signo (+ suma, − resta) y motivo obligatorio. No puede dejar la existencia negativa ni por debajo de lo reservado. Cada movimiento bloquea la fila de la variante, así que dos ajustes simultáneos nunca dejan la existencia en negativo. | Cumple RF-03 incluso con varios operadores a la vez. |
 | Administración de usuarios | Solo un administrador activo crea usuarios internos, los desactiva o les cambia el rol, y todo queda en la bitácora (sin la contraseña). Desactivar o cambiar el rol cierra las sesiones de ese usuario. Nunca se puede quedar el sistema sin un administrador activo, ni siquiera si dos administradores se desactivan entre sí al mismo tiempo. | Control y trazabilidad de quién hizo qué. |
@@ -406,7 +406,7 @@ Todas las rutas empiezan con `http://localhost:3000/api`.
 | Método y ruta | Qué hace |
 |---------------|----------|
 | `GET /categorias` · `POST /categorias` | Lista todas (también las inactivas) · crea |
-| `PUT /categorias/:id` · `DELETE /categorias/:id` | Modifica o desactiva (`activa: false`) · elimina si no tiene productos |
+| `PUT /categorias/:id` · `DELETE /categorias/:id` | Modifica o desactiva (`activa: false`) · elimina si no tiene productos ni cupones |
 | `GET /productos` · `GET /productos/:id` | Búsqueda y detalle incluyendo inactivos y existencias física y reservada |
 | `POST /productos` | Crea un producto con sus variantes en una sola operación |
 | `PUT /productos/:id` · `DELETE /productos/:id` | Modifica · elimina (o desactiva si tiene historial; la respuesta dice cuál) |

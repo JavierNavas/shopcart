@@ -10,6 +10,7 @@ export interface CategoriaFila {
   Activa: boolean;
   CreadoEn: Date;
   CantidadProductos: number;
+  CantidadProductosActivos: number;
 }
 
 /** Fila de FU_Catalogo_DetalleProducto: imágenes y variantes vienen como JSON. */

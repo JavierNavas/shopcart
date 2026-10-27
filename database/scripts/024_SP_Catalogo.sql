@@ -13,7 +13,11 @@ SELECT
     c.Descripcion,
     c.Activa,
     c.CreadoEn,
-    (SELECT COUNT(*) FROM dbo.Productos AS p WHERE p.IDCategoria = c.IDCategoria) AS CantidadProductos
+    (SELECT COUNT(*) FROM dbo.Productos AS p WHERE p.IDCategoria = c.IDCategoria) AS CantidadProductos,
+    -- Lo que ve la tienda: productos activos con al menos una variante activa.
+    (SELECT COUNT(*) FROM dbo.Productos AS p
+     WHERE p.IDCategoria = c.IDCategoria AND p.Activo = 1
+       AND EXISTS (SELECT 1 FROM dbo.Variantes AS v WHERE v.IDProducto = p.IDProducto AND v.Activa = 1)) AS CantidadProductosActivos
 FROM dbo.Categorias AS c;
 GO
 
@@ -157,7 +161,8 @@ BEGIN
         SET @Nuevo = (SELECT Nombre, Descripcion, Activa FROM dbo.Categorias WHERE IDCategoria = @IDCategoria
                       FOR JSON PATH, WITHOUT_ARRAY_WRAPPER);
 
-        IF @Nuevo <> @Anterior
+        -- Comparación binaria: un cambio solo de mayúsculas también se registra.
+        IF @Nuevo COLLATE Latin1_General_BIN2 <> @Anterior COLLATE Latin1_General_BIN2
         BEGIN
             SET @Accion = CASE
                 WHEN @ActivaAnterior = 1 AND @Activa = 0 THEN 'DESACTIVAR'
@@ -204,6 +209,8 @@ BEGIN
             THROW 50004, 'NO_ENCONTRADO|La categoría no existe', 1;
         IF EXISTS (SELECT 1 FROM dbo.Productos WITH (UPDLOCK, HOLDLOCK) WHERE IDCategoria = @IDCategoria)
             THROW 50502, 'CATEGORIA_CON_PRODUCTOS|La categoría tiene productos; desactívela en lugar de eliminarla', 1;
+        IF EXISTS (SELECT 1 FROM dbo.Cupones WITH (UPDLOCK, HOLDLOCK) WHERE IDCategoria = @IDCategoria)
+            THROW 50505, 'CATEGORIA_CON_CUPONES|La categoría está asociada a cupones; desactívela en lugar de eliminarla', 1;
 
         DELETE FROM dbo.Categorias WHERE IDCategoria = @IDCategoria;
 
@@ -228,7 +235,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT IDCategoria, Nombre, Descripcion, Activa, CreadoEn, CantidadProductos
+    SELECT IDCategoria, Nombre, Descripcion, Activa, CreadoEn, CantidadProductos, CantidadProductosActivos
     FROM dbo.VW_Catalogo_Categorias
     WHERE @IncluirInactivas = 1 OR Activa = 1
     ORDER BY Nombre;
@@ -257,7 +264,7 @@ BEGIN
     DECLARE @Lista TABLE (
         Fila               INT PRIMARY KEY,
         EsObjeto           BIT,
-        SKU                VARCHAR(100),
+        SKU                NVARCHAR(100),
         PrecioTexto        NVARCHAR(50),
         Precio             DECIMAL(18,2),
         ExistenciaTexto    NVARCHAR(50),
@@ -281,8 +288,11 @@ BEGIN
         THROW 50001, 'VALIDACION|El producto necesita al menos una variante', 1;
     IF EXISTS (SELECT 1 FROM @Lista WHERE EsObjeto = 0)
         THROW 50001, 'VALIDACION|Cada variante debe ser un objeto', 1;
-    IF EXISTS (SELECT 1 FROM @Lista WHERE LEN(ISNULL(SKU, '')) = 0 OR LEN(SKU) > 50 OR CHARINDEX(' ', SKU) > 0)
-        THROW 50001, 'VALIDACION|El SKU es obligatorio, de máximo 50 caracteres y sin espacios', 1;
+    -- Solo A-Z, 0-9, punto, guion y guion bajo (comparación binaria: "Ł" no pasa como "L").
+    IF EXISTS (SELECT 1 FROM @Lista
+               WHERE LEN(ISNULL(SKU, N'')) = 0 OR LEN(SKU) > 50
+                  OR SKU COLLATE Latin1_General_BIN2 LIKE N'%[^-A-Z0-9._]%')
+        THROW 50001, 'VALIDACION|El SKU es obligatorio, de máximo 50 caracteres, con solo letras, números, punto, guion o guion bajo', 1;
     -- El precio debe ser positivo y tener a lo sumo 2 decimales (no se redondea en silencio).
     IF EXISTS (SELECT 1 FROM @Lista
                WHERE Precio IS NULL OR Precio <= 0
@@ -504,7 +514,8 @@ BEGIN
             FROM dbo.Productos AS p WHERE p.IDProducto = @IDProducto
             FOR JSON PATH, WITHOUT_ARRAY_WRAPPER);
 
-        IF @Nuevo <> @Anterior
+        -- Comparación binaria: un cambio solo de mayúsculas también se registra.
+        IF @Nuevo COLLATE Latin1_General_BIN2 <> @Anterior COLLATE Latin1_General_BIN2
         BEGIN
             SET @Accion = CASE
                 WHEN @ActivoAnterior = 1 AND @Activo = 0 THEN 'DESACTIVAR'
@@ -559,10 +570,11 @@ BEGIN
             SELECT 1
             FROM dbo.Variantes AS v
             WHERE v.IDProducto = @IDProducto
-              AND (   EXISTS (SELECT 1 FROM dbo.Kardex AS k WHERE k.IDVariante = v.IDVariante)
-                   OR EXISTS (SELECT 1 FROM dbo.PedidoDetalle AS pd WHERE pd.IDVariante = v.IDVariante)
-                   OR EXISTS (SELECT 1 FROM dbo.CarritoDetalle AS cd WHERE cd.IDVariante = v.IDVariante)
-                   OR EXISTS (SELECT 1 FROM dbo.CheckoutDetalle AS ck WHERE ck.IDVariante = v.IDVariante)))
+              -- HOLDLOCK: nadie puede agregar la variante a un carrito o pedido entre esta revisión y el borrado.
+              AND (   EXISTS (SELECT 1 FROM dbo.Kardex AS k WITH (UPDLOCK, HOLDLOCK) WHERE k.IDVariante = v.IDVariante)
+                   OR EXISTS (SELECT 1 FROM dbo.PedidoDetalle AS pd WITH (UPDLOCK, HOLDLOCK) WHERE pd.IDVariante = v.IDVariante)
+                   OR EXISTS (SELECT 1 FROM dbo.CarritoDetalle AS cd WITH (UPDLOCK, HOLDLOCK) WHERE cd.IDVariante = v.IDVariante)
+                   OR EXISTS (SELECT 1 FROM dbo.CheckoutDetalle AS ck WITH (UPDLOCK, HOLDLOCK) WHERE ck.IDVariante = v.IDVariante)))
         BEGIN
             SET @Resultado = 'DESACTIVADO';
             IF @ActivoAnterior = 1

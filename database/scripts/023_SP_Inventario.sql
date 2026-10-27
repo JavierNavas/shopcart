@@ -3,19 +3,6 @@
 SET NOCOUNT ON;
 GO
 
--- Rol de un usuario activo; NULL si no existe o está desactivado.
-CREATE OR ALTER FUNCTION dbo.FU_Usuarios_RolActivo (@IDUsuario INT)
-RETURNS VARCHAR(20)
-AS
-BEGIN
-    RETURN (
-        SELECT r.Codigo
-        FROM dbo.Usuarios AS u
-        JOIN dbo.Roles AS r ON r.IDRol = u.IDRol
-        WHERE u.IDUsuario = @IDUsuario AND u.Activo = 1);
-END
-GO
-
 -- Existencia de cada variante con su disponible (física - reservada).
 CREATE OR ALTER VIEW dbo.VW_Inventario_Existencias
 AS
