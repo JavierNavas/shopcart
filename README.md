@@ -112,7 +112,19 @@ Está listo cuando `docker compose ps` muestra `api` como **healthy**.
 
 ## 3. Probar que funciona
 
-Abre en el navegador <http://localhost:3000/api/salud>. Debes ver:
+**La forma más fácil: la documentación interactiva.** Abre <http://localhost:3000/api/docs>. Ahí está
+cada endpoint con sus campos, reglas, errores posibles y ejemplos, y puedes probarlo con el botón
+**Test Request**:
+
+1. Busca *Autenticación → Iniciar sesión*, pulsa **Test Request** y luego **Send** (el ejemplo ya trae el
+   usuario `admin@shopcart.gt`).
+2. Copia el `accessToken` de la respuesta.
+3. Pégalo en *Authentication → Bearer Token* y prueba cualquier otro endpoint.
+
+El documento OpenAPI 3.1 que usa la página está en <http://localhost:3000/api/openapi.json> (sirve para
+importarlo en Postman o Insomnia).
+
+**Desde el navegador o la terminal:** abre <http://localhost:3000/api/salud>. Debes ver:
 
 ```json
 {"estado":"ok"}
@@ -278,6 +290,7 @@ backend/
   src/db/            conexión y execSp, la única puerta hacia la base
   src/middlewares/   validación, autenticación, roles y límite de intentos
   src/http/          esquemas y helpers comunes (id, paginación, montos)
+  src/docs/          genera el OpenAPI desde los esquemas y sirve Scalar en /api/docs
   src/modules/       auth/, usuarios/, catalogo/, inventario/ (luego carrito, pedidos...)
   tests/             pruebas de base de datos (db/) y de endpoints (api/)
 database/
@@ -408,10 +421,12 @@ en la tabla `TransicionPedidoRoles`.
 ## 10. Endpoints disponibles
 
 Todas las rutas empiezan con `http://localhost:3000/api`.
+La lista completa, con campos y ejemplos para probar, está en <http://localhost:3000/api/docs>.
 
 | Método y ruta | Quién | Qué hace |
 |---------------|-------|----------|
 | `GET /salud` | cualquiera | Comprueba que el servidor está vivo |
+| `GET /docs` · `GET /openapi.json` | cualquiera | Documentación interactiva (Scalar) · documento OpenAPI 3.1 |
 | `POST /auth/registro` | cualquiera | Crea una cuenta de cliente |
 | `POST /auth/login` | cualquiera | Inicia sesión: devuelve el access token y deja la cookie de renovación |
 | `POST /auth/refresh` | con cookie | Renueva la sesión (entrega un token nuevo) |
@@ -506,4 +521,6 @@ docs/readme-inicial              primera versión de este documento
 fix/hallazgos-revision           correcciones de la revisión de código
 docs/readme-guia-instalacion     esta guía
 feature/catalogo-inventario      catálogo, tienda pública, inventario con kardex y catálogo semilla
+feature/manejo-errores-logs      errores en un solo lugar, log detallado e identificador de petición
+feature/documentacion-api-scalar documentación OpenAPI y Scalar para probar el API
 ```
