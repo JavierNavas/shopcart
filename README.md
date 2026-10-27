@@ -291,7 +291,7 @@ backend/
   src/middlewares/   validación, autenticación, roles y límite de intentos
   src/http/          esquemas y helpers comunes (id, paginación, montos)
   src/docs/          genera el OpenAPI desde los esquemas y sirve Scalar en /api/docs
-  src/modules/       auth/, usuarios/, catalogo/, inventario/, carrito/ (luego cupones, pedidos...)
+  src/modules/       auth/, usuarios/, catalogo/, inventario/, carrito/, cupones/ (luego checkout, pedidos...)
   tests/             pruebas de base de datos (db/) y de endpoints (api/)
 database/
   migrate.sh         aplica los scripts en orden y recuerda cuáles ya aplicó
@@ -415,6 +415,7 @@ en la tabla `TransicionPedidoRoles`.
 | Precio en la tienda | El precio de un producto es el menor de sus variantes activas ("desde Q99.90"); los filtros de rango y el orden usan ese valor. "Disponible" = alguna variante con existencia física menos reservada mayor que cero. | Es lo que el cliente ve en el listado. |
 | Ajustes de inventario | Cantidad con signo (+ suma, − resta) y motivo obligatorio. No puede dejar la existencia negativa ni por debajo de lo reservado. Cada movimiento bloquea la fila de la variante, así que dos ajustes simultáneos nunca dejan la existencia en negativo. | Cumple RF-03 incluso con varios operadores a la vez. |
 | Carrito | Invitado identificado por un token que genera la base (cabecera `X-Carrito-Token`); el cliente, por su sesión. Al iniciar sesión se fusiona: se suman cantidades sin pasar de lo disponible. Nunca se agrega más de lo disponible (física − reservada). El precio es el actual de la variante; el pedido lo congela. Lo que deja de venderse queda marcado y no suma al total. Operadores y administradores no tienen carrito. | Cumple RF-04 sin poder ver el carrito de otro (no hay id en la URL) y con montos exactos. |
+| Cupones | Un cupón por carrito (aplicar otro lo reemplaza). El de categoría descuenta solo esos productos y su mínimo se mide contra ellos. El descuento lo calcula la base y nunca pasa del subtotal, así el total no queda negativo. Cada rechazo tiene su código (`CUPON_VENCIDO`, `CUPON_AGOTADO`, `CUPON_MONTO_MINIMO`...). El uso se cuenta al crear el pedido, bloqueando la fila del cupón: con 3 usos disponibles y 8 pedidos a la vez, solo 3 lo consiguen (probado). Si el pedido se cancela, el uso se devuelve. | Cumple RF-05, incluido el límite con concurrencia. |
 | Administración de usuarios | Solo un administrador activo crea usuarios internos, los desactiva o les cambia el rol, y todo queda en la bitácora (sin la contraseña). Desactivar o cambiar el rol cierra las sesiones de ese usuario. Nunca se puede quedar el sistema sin un administrador activo, ni siquiera si dos administradores se desactivan entre sí al mismo tiempo. | Control y trazabilidad de quién hizo qué. |
 
 ---
@@ -497,6 +498,20 @@ de carrito en la URL, así nadie puede ver el carrito de otro.
 | `PUT /items/:idVariante` | Cambiar la cantidad (`{ "cantidad": 3 }`) |
 | `DELETE /items/:idVariante` · `DELETE /` | Quitar un producto · vaciar |
 | `POST /fusionar` | Con sesión de cliente y `X-Carrito-Token`: pasa el carrito de invitado al cliente |
+| `POST /cupon` · `DELETE /cupon` | Con sesión de cliente: aplica un cupón (`{ "codigo": "BIENVENIDA10" }`) · lo quita |
+
+**Cupones (administrador)**: todas bajo `/admin/cupones`
+
+| Método y ruta | Qué hace |
+|---------------|----------|
+| `GET /` | Lista con `q` (código o descripción), `activo`, `page`, `pageSize`; cada cupón trae su `estado` (VIGENTE, PROGRAMADO, VENCIDO, AGOTADO, INACTIVO) |
+| `POST /` · `GET /:id` | Crea (porcentaje o monto fijo, vigencia, mínimo, límites, categoría opcional) · detalle |
+| `PUT /:id` · `DELETE /:id` | Modifica o desactiva (el código no cambia) · elimina si nunca se usó, si no lo desactiva |
+
+Cupones de ejemplo en la base de demo: `BIENVENIDA10` (10 %, una vez por cliente), `AHORRA50` (Q50 desde
+Q300), `ROPA20` (20 % solo en ropa), `VENCIDO5` (ya venció) y `PROXIMAMENTE` (empieza en una semana).
+Sirven para ver cada respuesta: el cupón vencido responde `CUPON_VENCIDO` con la fecha en que venció.
+
 
 Registro, login y renovación permiten `RATE_LIMIT_AUTH_MAX` intentos por minuto desde la misma IP
 (10 por defecto); después responden 429.
@@ -539,4 +554,6 @@ feature/catalogo-inventario      catálogo, tienda pública, inventario con kard
 feature/manejo-errores-logs      errores en un solo lugar, log detallado e identificador de petición
 feature/documentacion-api-scalar documentación OpenAPI y Scalar para probar el API
 feature/carrito                  carrito de cliente e invitado con fusión al iniciar sesión
+chore/lenguajes-github           GitHub cuenta los .sql como T-SQL
+feature/cupones                  cupones con rechazos específicos y límite de usos con concurrencia
 ```

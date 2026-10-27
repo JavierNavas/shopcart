@@ -33,6 +33,15 @@ export async function vaciar(req: Request, res: Response) {
   res.json({ carrito: await servicio.vaciar(duenoDe(req)) });
 }
 
+export async function aplicarCupon(req: Request, res: Response) {
+  const { codigo } = req.validado?.body as { codigo: string };
+  res.json({ carrito: await servicio.aplicarCupon(usuarioDe(req).idUsuario, codigo) });
+}
+
+export async function quitarCupon(req: Request, res: Response) {
+  res.json({ carrito: await servicio.quitarCupon(usuarioDe(req).idUsuario) });
+}
+
 export async function fusionar(req: Request, res: Response) {
   const token = (req.validado?.headers as { 'x-carrito-token': string })['x-carrito-token'];
   res.json({ carrito: await servicio.fusionar(usuarioDe(req).idUsuario, token) });

@@ -16,6 +16,8 @@ export interface CarritoFila {
   Subtotal: number;
   Descuento: number;
   Total: number;
+  CodigoCupon: string | null;
+  ProblemaCupon: string | null;
   Lineas: string | null;
 }
 
@@ -38,6 +40,15 @@ export const quitar = (d: Dueno, idVariante: number) =>
   execSpFila<CarritoFila>('dbo.SP_Carrito_QuitarItem', { ...dueno(d), ...variante(idVariante) });
 
 export const vaciar = (d: Dueno) => execSpFila<CarritoFila>('dbo.SP_Carrito_Vaciar', dueno(d));
+
+export const aplicarCupon = (idUsuario: number, codigo: string) =>
+  execSpFila<CarritoFila>('dbo.SP_Carrito_AplicarCupon', {
+    IDUsuario: { type: sql.Int, value: idUsuario },
+    Codigo: { type: sql.VarChar(30), value: codigo },
+  });
+
+export const quitarCupon = (idUsuario: number) =>
+  execSpFila<CarritoFila>('dbo.SP_Carrito_QuitarCupon', { IDUsuario: { type: sql.Int, value: idUsuario } });
 
 export const fusionar = (idUsuario: number, token: string) =>
   execSpFila<CarritoFila>('dbo.SP_Carrito_Fusionar', {
