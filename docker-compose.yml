@@ -35,6 +35,7 @@ services:
       DB_NAME: ${DB_NAME:-ShopCart}
       DB_APP_USER: ${DB_APP_USER}
       DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+      RESET_DB: ${RESET_DB:-no}
     volumes:
       - ./database:/database:ro
     entrypoint: ["/bin/bash", "/database/migrate.sh"]
