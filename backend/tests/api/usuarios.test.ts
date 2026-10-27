@@ -74,6 +74,12 @@ describe('GET /api/usuarios', () => {
     expect(res.body.usuario).toMatchObject({ idUsuario: body.usuario.idUsuario, intentosFallidos: 0 });
     expect((await request(app).get('/api/usuarios/2000000000').set(auth)).status).toBe(404);
     expect((await request(app).get('/api/usuarios/abc').set(auth)).status).toBe(400);
+    expect((await request(app).get('/api/usuarios/99999999999').set(auth)).status).toBe(400);
+  });
+
+  it('una página fuera de rango es 400, no 500', async () => {
+    const res = await request(app).get('/api/usuarios').query({ page: 2147483647 }).set(auth);
+    expect(res.status).toBe(400);
   });
 });
 

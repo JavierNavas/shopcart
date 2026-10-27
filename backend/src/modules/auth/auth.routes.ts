@@ -7,11 +7,10 @@ import { loginBody, registroBody } from './auth.schemas.js';
 
 export function crearRutasAuth(limitePorMinuto: number): Router {
   const rutas = Router();
-  const limitar = limitarAutenticacion(limitePorMinuto);
-
-  rutas.post('/registro', limitar, validate({ body: registroBody }), controlador.registro);
-  rutas.post('/login', limitar, validate({ body: loginBody }), controlador.login);
-  rutas.post('/refresh', limitar, controlador.refresh);
+  // Un contador por ruta: los refresh silenciosos no consumen los intentos de login.
+  rutas.post('/registro', limitarAutenticacion(limitePorMinuto), validate({ body: registroBody }), controlador.registro);
+  rutas.post('/login', limitarAutenticacion(limitePorMinuto), validate({ body: loginBody }), controlador.login);
+  rutas.post('/refresh', limitarAutenticacion(limitePorMinuto), controlador.refresh);
   rutas.post('/logout', controlador.logout);
   rutas.get('/yo', autenticar, controlador.yo);
 

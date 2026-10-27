@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const correo = z
+export const correo = z
   .string()
   .trim()
   .toLowerCase()
@@ -15,7 +15,7 @@ export const contrasenaSegura = z
   .regex(/[a-záéíóúñ]/, 'La contraseña debe incluir al menos una letra minúscula')
   .regex(/[0-9]/, 'La contraseña debe incluir al menos un número');
 
-const nombre = z.string().trim().min(1, 'Es obligatorio').max(100, 'Máximo 100 caracteres');
+export const nombre = z.string().trim().min(1, 'Es obligatorio').max(100, 'Máximo 100 caracteres');
 
 export const registroBody = z.object({
   correo,
