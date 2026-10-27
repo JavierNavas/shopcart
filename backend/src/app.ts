@@ -6,10 +6,13 @@ import { pinoHttp } from 'pino-http';
 import { env } from './config/env.js';
 import { errorHandler, noEncontrado } from './errors/errorHandler.js';
 import { logger } from './logger.js';
+import { crearRutasAuth } from './modules/auth/auth.routes.js';
 
 export interface OpcionesApp {
   /** Rutas adicionales bajo /api (solo para pruebas). */
   rutasExtra?: Router;
+  /** Intentos por minuto e IP en /api/auth; por defecto RATE_LIMIT_AUTH_MAX. */
+  limiteAuthPorMinuto?: number;
 }
 
 export function crearApp(opciones: OpcionesApp = {}) {
@@ -41,6 +44,7 @@ export function crearApp(opciones: OpcionesApp = {}) {
   api.get('/salud', (_req, res) => {
     res.json({ estado: 'ok' });
   });
+  api.use('/auth', crearRutasAuth(opciones.limiteAuthPorMinuto ?? env.RATE_LIMIT_AUTH_MAX));
   if (opciones.rutasExtra) api.use(opciones.rutasExtra);
 
   app.use('/api', api);
