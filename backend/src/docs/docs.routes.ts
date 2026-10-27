@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { apiReference } from '@scalar/express-api-reference';
 import { Router, type RequestHandler } from 'express';
 import { operaciones as auth } from '../modules/auth/auth.docs.js';
+import { operaciones as carrito } from '../modules/carrito/carrito.docs.js';
 import { operaciones as catalogo } from '../modules/catalogo/catalogo.docs.js';
 import { operaciones as inventario } from '../modules/inventario/inventario.docs.js';
 import { operaciones as usuarios } from '../modules/usuarios/usuarios.docs.js';
@@ -23,11 +24,12 @@ const ETIQUETAS = [
   { name: 'Tienda', description: 'Catálogo público: categorías, búsqueda y detalle (RF-02).' },
   { name: 'Administración del catálogo', description: 'Categorías, productos, variantes y precios (RF-02).' },
   { name: 'Inventario', description: 'Entradas, ajustes, kardex y verificación de existencias (RF-03).' },
+  { name: 'Carrito', description: 'Carrito de cliente o de invitado, con totales calculados en la base (RF-04).' },
   { name: 'Sistema', description: 'Salud del servidor y documentación.' },
 ];
 
 let documento: ReturnType<typeof generarOpenApi> | undefined;
-const openApi = () => (documento ??= generarOpenApi([...auth, ...usuarios, ...catalogo, ...inventario, ...sistema], ETIQUETAS));
+const openApi = () => (documento ??= generarOpenApi([...auth, ...usuarios, ...catalogo, ...inventario, ...carrito, ...sistema], ETIQUETAS));
 
 export function crearRutasDocs(): Router {
   const rutas = Router();

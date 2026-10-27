@@ -5,4 +5,5 @@ GO
 
 DENY EXECUTE ON OBJECT::dbo.SP_Inventario_RegistrarMovimiento TO [$(AppUser)];
 DENY EXECUTE ON OBJECT::dbo.SP_Catalogo_InsertarVariantes TO [$(AppUser)];
+DENY EXECUTE ON OBJECT::dbo.SP_Carrito_Resolver TO [$(AppUser)];
 GO

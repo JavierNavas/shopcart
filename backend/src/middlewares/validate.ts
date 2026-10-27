@@ -6,10 +6,12 @@ interface Esquemas {
   body?: z.ZodType;
   query?: z.ZodType;
   params?: z.ZodType;
+  /** Cabeceras (en minúsculas, como las entrega Node). */
+  headers?: z.ZodType;
 }
 
 /**
- * Valida body, query y params con zod antes de llegar al controlador.
+ * Valida body, query, params y cabeceras con zod antes de llegar al controlador.
  * Los datos ya validados quedan en req.validado (el controlador nunca lee req.body crudo).
  */
 export function validate(esquemas: Esquemas): RequestHandler {
@@ -17,7 +19,7 @@ export function validate(esquemas: Esquemas): RequestHandler {
     const validado: Record<string, unknown> = {};
     const detalles: { campo: string; mensaje: string }[] = [];
 
-    for (const parte of ['body', 'query', 'params'] as const) {
+    for (const parte of ['body', 'query', 'params', 'headers'] as const) {
       const esquema = esquemas[parte];
       if (!esquema) continue;
       const resultado = esquema.safeParse(req[parte] ?? {});

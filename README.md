@@ -291,7 +291,7 @@ backend/
   src/middlewares/   validación, autenticación, roles y límite de intentos
   src/http/          esquemas y helpers comunes (id, paginación, montos)
   src/docs/          genera el OpenAPI desde los esquemas y sirve Scalar en /api/docs
-  src/modules/       auth/, usuarios/, catalogo/, inventario/ (luego carrito, pedidos...)
+  src/modules/       auth/, usuarios/, catalogo/, inventario/, carrito/ (luego cupones, pedidos...)
   tests/             pruebas de base de datos (db/) y de endpoints (api/)
 database/
   migrate.sh         aplica los scripts en orden y recuerda cuáles ya aplicó
@@ -414,6 +414,7 @@ en la tabla `TransicionPedidoRoles`.
 | Eliminar o desactivar | Un producto con historial (kardex, pedidos, carritos) se desactiva y deja de verse en la tienda; uno sin historial se borra. Una categoría con productos o cupones no se borra: se desactiva. Se pueden crear productos en una categoría inactiva para prepararlos y publicarlos todos juntos al activarla. El SKU (solo letras sin acento, números, `.`, `-`, `_`) no cambia después de creado. | No se pierde la trazabilidad de lo que ya se vendió o movió. |
 | Precio en la tienda | El precio de un producto es el menor de sus variantes activas ("desde Q99.90"); los filtros de rango y el orden usan ese valor. "Disponible" = alguna variante con existencia física menos reservada mayor que cero. | Es lo que el cliente ve en el listado. |
 | Ajustes de inventario | Cantidad con signo (+ suma, − resta) y motivo obligatorio. No puede dejar la existencia negativa ni por debajo de lo reservado. Cada movimiento bloquea la fila de la variante, así que dos ajustes simultáneos nunca dejan la existencia en negativo. | Cumple RF-03 incluso con varios operadores a la vez. |
+| Carrito | Invitado identificado por un token que genera la base (cabecera `X-Carrito-Token`); el cliente, por su sesión. Al iniciar sesión se fusiona: se suman cantidades sin pasar de lo disponible. Nunca se agrega más de lo disponible (física − reservada). El precio es el actual de la variante; el pedido lo congela. Lo que deja de venderse queda marcado y no suma al total. Operadores y administradores no tienen carrito. | Cumple RF-04 sin poder ver el carrito de otro (no hay id en la URL) y con montos exactos. |
 | Administración de usuarios | Solo un administrador activo crea usuarios internos, los desactiva o les cambia el rol, y todo queda en la bitácora (sin la contraseña). Desactivar o cambiar el rol cierra las sesiones de ese usuario. Nunca se puede quedar el sistema sin un administrador activo, ni siquiera si dos administradores se desactivan entre sí al mismo tiempo. | Control y trazabilidad de quién hizo qué. |
 
 ---
@@ -483,6 +484,20 @@ Ejemplo para crear un producto:
 | `GET /variantes/:id/kardex` | Historial de movimientos, del más reciente al más antiguo |
 | `GET /verificacion` | Comprueba que cada existencia sea igual a la suma de su kardex (`{ "cuadra": true, "diferencias": [] }`) |
 
+**Carrito (invitado o cliente)**: todas bajo `/carrito`
+
+Con sesión de cliente se usa su carrito. Sin sesión, el primer `POST /carrito/items` devuelve un
+`tokenInvitado`; el frontend lo guarda y lo envía en la cabecera `X-Carrito-Token`. Nunca hay un número
+de carrito en la URL, así nadie puede ver el carrito de otro.
+
+| Método y ruta | Qué hace |
+|---------------|----------|
+| `GET /` | Ver el carrito: líneas, `subtotal`, `descuento` y `total` (calculados en la base) |
+| `POST /items` | Agregar (`{ "idVariante": 5, "cantidad": 2 }`); si ya estaba, suma |
+| `PUT /items/:idVariante` | Cambiar la cantidad (`{ "cantidad": 3 }`) |
+| `DELETE /items/:idVariante` · `DELETE /` | Quitar un producto · vaciar |
+| `POST /fusionar` | Con sesión de cliente y `X-Carrito-Token`: pasa el carrito de invitado al cliente |
+
 Registro, login y renovación permiten `RATE_LIMIT_AUTH_MAX` intentos por minuto desde la misma IP
 (10 por defecto); después responden 429.
 
@@ -523,4 +538,5 @@ docs/readme-guia-instalacion     esta guía
 feature/catalogo-inventario      catálogo, tienda pública, inventario con kardex y catálogo semilla
 feature/manejo-errores-logs      errores en un solo lugar, log detallado e identificador de petición
 feature/documentacion-api-scalar documentación OpenAPI y Scalar para probar el API
+feature/carrito                  carrito de cliente e invitado con fusión al iniciar sesión
 ```
