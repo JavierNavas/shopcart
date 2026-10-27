@@ -4,4 +4,5 @@ SET NOCOUNT ON;
 GO
 
 DENY EXECUTE ON OBJECT::dbo.SP_Inventario_RegistrarMovimiento TO [$(AppUser)];
+DENY EXECUTE ON OBJECT::dbo.SP_Catalogo_InsertarVariantes TO [$(AppUser)];
 GO
