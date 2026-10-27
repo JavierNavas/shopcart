@@ -13,11 +13,15 @@ export interface Operacion {
   etiqueta: string;
   resumen: string;
   descripcion?: string;
-  /** Quién puede llamarla: cualquiera, cualquier usuario con sesión o solo ciertos roles. */
-  acceso: 'publico' | 'sesion' | CodigoRol[];
+  /**
+   * Quién puede llamarla: cualquiera, cualquiera con sesión opcional (invitado o usuario), cualquier
+   * usuario con sesión o solo ciertos roles.
+   */
+  acceso: 'publico' | 'opcional' | 'sesion' | CodigoRol[];
   body?: z.ZodType;
   query?: z.ZodType;
   params?: z.ZodType;
+  headers?: z.ZodType;
   /** Respuesta correcta y errores propios de la operación; 400, 401 y 403 se agregan solos. */
   respuestas: Record<number, string>;
   /** Ejemplo del cuerpo para "probar" desde Scalar. */
@@ -38,11 +42,12 @@ const aJsonSchema = (esquema: z.ZodType): EsquemaJson => {
   return json;
 };
 
-function parametros(esquema: z.ZodType | undefined, ubicacion: 'query' | 'path') {
+function parametros(esquema: z.ZodType | undefined, ubicacion: 'query' | 'path' | 'header') {
   if (!esquema) return [];
   const { properties = {}, required = [] } = aJsonSchema(esquema);
   return Object.entries(properties).map(([name, schema]) => ({
-    name,
+    // Node entrega las cabeceras en minúsculas; se documentan con su forma habitual.
+    name: ubicacion === 'header' ? name.replace(/(^|-)(\w)/g, (_, guion: string, letra: string) => guion + letra.toUpperCase()) : name,
     in: ubicacion,
     required: ubicacion === 'path' || required.includes(name),
     schema,
@@ -59,22 +64,30 @@ function respuestas(o: Operacion) {
   const agregar = (estado: number, descripcion: string) => {
     todas[estado] ??= { description: descripcion, content: ERROR };
   };
-  if (o.body || o.query || o.params) agregar(400, 'Datos no válidos (`VALIDACION`, con el detalle por campo)');
-  if (o.acceso !== 'publico') agregar(401, 'Falta el token o expiró (`TOKEN_INVALIDO`)');
+  if (o.body || o.query || o.params || o.headers) agregar(400, 'Datos no válidos (`VALIDACION`, con el detalle por campo)');
+  if (o.acceso === 'opcional') agregar(401, 'Se envió un token de sesión inválido o vencido (`TOKEN_INVALIDO`, `TOKEN_EXPIRADO`)');
+  else if (o.acceso !== 'publico') agregar(401, 'Falta el token o expiró (`TOKEN_INVALIDO`)');
   if (Array.isArray(o.acceso)) agregar(403, `Solo ${o.acceso.join(' o ')} (\`PERMISO_DENEGADO\`)`);
   return todas;
 }
 
 function operacion(o: Operacion) {
   const acceso =
-    o.acceso === 'publico' ? 'Público.' : o.acceso === 'sesion' ? 'Requiere sesión.' : `Rol: ${o.acceso.join(', ')}.`;
+    o.acceso === 'publico'
+      ? 'Público.'
+      : o.acceso === 'opcional'
+        ? 'Invitado (sin sesión) o con sesión.'
+        : o.acceso === 'sesion'
+          ? 'Requiere sesión.'
+          : `Rol: ${o.acceso.join(', ')}.`;
+  const seguridad = { publico: [], opcional: [{}, { bearerAuth: [] }], sesion: [{ bearerAuth: [] }] };
   return {
     operationId: `${o.metodo}${o.ruta.replace(/[/:](\w)/g, (_, letra: string) => letra.toUpperCase())}`,
     summary: o.resumen,
     description: [acceso, o.descripcion].filter(Boolean).join('\n\n'),
     tags: [o.etiqueta],
-    security: o.acceso === 'publico' ? [] : [{ bearerAuth: [] }],
-    parameters: [...parametros(o.params, 'path'), ...parametros(o.query, 'query')],
+    security: Array.isArray(o.acceso) ? [{ bearerAuth: [] }] : seguridad[o.acceso],
+    parameters: [...parametros(o.params, 'path'), ...parametros(o.query, 'query'), ...parametros(o.headers, 'header')],
     ...(o.body && {
       requestBody: {
         required: true,

@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import sql from 'mssql';
 import { conexionAdmin, conexionApp, ejecutarSp, esperarErrorSql } from '../helpers/db.js';
 import { crearUsuarioDirecto } from '../helpers/datos.js';
-import { actualizar, crearVariante } from '../helpers/escenario.js';
+import { actualizar, crearVariante, type Valores } from '../helpers/escenario.js';
 
 // RF-04: carrito de cliente e invitado, totales en la BD y fusión al iniciar sesión.
 
@@ -124,7 +124,7 @@ describe('FR-304 / FR-305: existencia y variantes no vendibles', () => {
     ['variante inactiva', { variante: { Activa: false } }],
     ['producto inactivo', { producto: { Activo: false } }],
     ['categoría inactiva', { categoria: { Activa: false } }],
-  ])('%s → 50004', async (_caso, cambios: { variante?: object; producto?: object; categoria?: object }) => {
+  ])('%s → 50004', async (_caso, cambios: { variante?: Valores; producto?: Valores; categoria?: Valores }) => {
     const v = await crearVariante(admin);
     if (cambios.variante) await actualizar(admin, 'Variantes', 'IDVariante', v.idVariante, cambios.variante);
     if (cambios.producto) await actualizar(admin, 'Productos', 'IDProducto', v.idProducto, cambios.producto);

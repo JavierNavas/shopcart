@@ -1,4 +1,4 @@
-import { consultarPagina, direccionSql } from '../../http/comunes.js';
+import { atributosComoObjeto, consultarPagina, direccionSql } from '../../http/comunes.js';
 import * as repo from './catalogo.repository.js';
 import type {
   BusquedaQuery,
@@ -25,7 +25,7 @@ interface VarianteJson {
 
 const leerJson = <T>(valor: string | null): T[] => (valor ? (JSON.parse(valor) as T[]) : []);
 
-const atributos = (v: VarianteJson) => Object.fromEntries((v.Atributos ?? []).map((a) => [a.Atributo, a.Valor]));
+const atributos = (v: VarianteJson) => atributosComoObjeto(v.Atributos);
 
 function categoriaPublica(fila: repo.CategoriaFila) {
   return {

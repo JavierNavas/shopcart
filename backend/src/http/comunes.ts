@@ -48,3 +48,7 @@ export async function consultarPagina<F extends { TotalFilas: number }, T>(
 }
 
 export const direccionSql = (order: 'asc' | 'desc') => (order === 'asc' ? 'ASC' : 'DESC');
+
+/** Atributos de una variante tal como los arma la BD (`[{ Atributo, Valor }]`) → `{ Talla: 'M' }`. */
+export const atributosComoObjeto = (lista: { Atributo: string; Valor: string }[] | null | undefined) =>
+  Object.fromEntries((lista ?? []).map((a) => [a.Atributo, a.Valor]));
