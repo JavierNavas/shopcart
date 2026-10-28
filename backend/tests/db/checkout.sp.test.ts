@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import sql from 'mssql';
 import { conexionAdmin, conexionApp, ejecutarSp, esperarErrorSql, type ParametroSp } from '../helpers/db.js';
 import { crearUsuarioDirecto, sufijo } from '../helpers/datos.js';
+import { comprar } from '../helpers/compra.js';
 import { actualizar, crearVariante, insertar, type Valores } from '../helpers/escenario.js';
 
 // RF-06: direcciones, checkout con reserva de 15 min y pago idempotente que crea el pedido en una sola transacción.
@@ -353,6 +354,11 @@ describe('FR-506..507: pagar crea el pedido en una sola transacción', () => {
     expect(await contar('Kardex', 'IDVariante', perdedor.idVariante)).toBe(0);
     expect(await existencias(perdedor.idVariante)).toEqual({ Fisica: 10, Reservada: 1 });
     expect((await obtener(perdedor.idUsuario, perdedor.checkout.IDCheckout)).Estado).toBe('Activo');
+  });
+  it('clientes distintos pagando a la vez no se bloquean entre sí', async () => {
+    // Cada pago valida la FK de su detalle contra su propio pedido, no contra los pedidos aún sin confirmar de otros.
+    const compras = await Promise.allSettled(Array.from({ length: 8 }, () => comprar(app, admin, { lineas: [{ precio: 40, cantidad: 1 }] })));
+    expect(compras.filter((c) => c.status === 'rejected').map((c) => String((c as PromiseRejectedResult).reason))).toEqual([]);
   });
 });
 
