@@ -537,7 +537,10 @@ BEGIN
         SET @IDDevolucion = SCOPE_IDENTITY();
 
         INSERT INTO dbo.DevolucionDetalle (IDDevolucion, IDPedidoDetalle, Cantidad, MontoReintegro)
-        SELECT @IDDevolucion, IDPedidoDetalle, Cantidad, MontoReintegro FROM @Devolver;
+        SELECT @IDDevolucion, IDPedidoDetalle, Cantidad, MontoReintegro FROM @Devolver
+        -- Solo nested loops: la FK se valida con un seek de su propia fila (ADR-39); un merge join recorría la tabla padre
+        -- y dos transacciones simultáneas se bloqueaban esperando cada una la fila sin confirmar de la otra.
+        OPTION (LOOP JOIN);
 
         UPDATE d SET CantidadDevuelta = d.CantidadDevuelta + l.Cantidad
         FROM dbo.PedidoDetalle AS d
