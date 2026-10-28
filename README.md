@@ -8,8 +8,8 @@ no hace falta instalar Node.js ni SQL Server en tu computadora.
 
 > **Estado actual:** está lista la base de datos completa, las cuentas de usuario (registro, inicio de
 > sesión, roles y administración), el catálogo con su tienda pública, el inventario con kardex, el
-> carrito, los cupones, el checkout con pago y la gestión de pedidos con devoluciones. Los reportes y la
-> consulta de la bitácora se construyen sobre esta base.
+> carrito, los cupones, el checkout con pago, la gestión de pedidos con devoluciones y los reportes del
+> dashboard. La consulta de la bitácora se construye sobre esta base.
 
 ---
 
@@ -411,6 +411,9 @@ nuevo y un comentario opcional. *DevueltoParcial* y *Devuelto* solo se alcanzan 
 |------|----------|---------|
 | Cancelación de pedidos | El cliente cancela en *PendientePago* o *Pagado*; operador y administrador también en *EnPreparacion*. Desde *Despachado* nadie cancela. Cancelar devuelve cada unidad al inventario (kardex `CANCELACION`) y libera el uso del cupón. | Igual que la ventana de cancelación de tiendas en línea de la región: se puede cancelar hasta que el paquete sale. |
 | Devoluciones | Las registra el operador o el administrador (quien recibe la mercadería), desde *Entregado* o *DevueltoParcial*, por línea y con motivo. Nunca más de lo vendido menos lo ya devuelto, ni con dos devoluciones simultáneas (probado). El reintegro de cada línea es su total (ya con su parte del descuento) repartido por unidad; al completar la línea se ajusta el redondeo, así la suma cuadra al centavo. El envío no se reintegra y el uso del cupón no se devuelve. Cada unidad vuelve al inventario (kardex `DEVOLUCION`). | Cumple RF-07: devoluciones parciales por línea sin pasarse de lo vendido, reflejadas en inventario y reportes. |
+| Periodo de los reportes | Las fechas `desde` y `hasta` son días de Guatemala (UTC−6, sin horario de verano), ambos incluidos; sin fechas son los últimos 30 días y como máximo 10 años. Un pedido cuenta en el día en que se creó, y lo devuelto se resta en ese mismo día, así un periodo cerrado no cambia aunque luego haya devoluciones de otros días. Los periodos sin ventas aparecen en cero y la semana empieza el lunes. Las ventas por categoría y por producto no incluyen el envío. | Los totales cuadran con lo que ve el negocio en su hora local, la gráfica no salta días y los filtros usan el índice por fecha del pedido. |
+| Carritos abandonados | Un carrito activo con productos cuya última actividad pasó hace más de `HorasCarritoAbandonado` horas (24, en la tabla `Parametros`; el reporte acepta otro valor). Incluye los de invitados. | El enunciado pide el reporte sin fijar el plazo; dejarlo como parámetro permite ajustarlo sin tocar código. |
+| Pagos simultáneos | Al guardar el detalle del pedido, la base valida que su pedido exista buscando solo esa fila (plan con *nested loops*). Un plan por estimado podía recorrer todos los pedidos y dos clientes pagando a la vez se bloqueaban; hay una prueba con 8 pagos simultáneos. | Pagar nunca debe fallar porque otro cliente esté pagando en el mismo momento. |
 | Pedido completado (reportes) | Para los reportes y el dashboard cuenta como venta todo pedido **pagado en adelante** (pagado, en preparación, despachado, entregado y devuelto parcial o total). No cuentan los cancelados ni los pendientes de pago, y a las ventas se les resta lo reintegrado en devoluciones. | El dinero ya se cobró desde que el pedido se paga; esperar a la entrega dejaría fuera ventas reales. Así se cumple "solo pedidos completados, sin cancelados, descontando devoluciones". |
 | Contraseñas | Se guardan con **argon2id** (m=19456, t=2, p=1), nunca en texto. Deben tener 8+ caracteres con mayúscula, minúscula y número. | argon2id es el algoritmo recomendado por OWASP. |
 | Bloqueo por intentos | 4 intentos fallidos bloquean la cuenta 1 hora (configurable en la tabla `Parametros`). El login responde igual si el correo no existe o si la contraseña es incorrecta. | Frena a quien intenta adivinar contraseñas sin revelar qué correos existen. |
@@ -555,6 +558,17 @@ una dirección, inicia el checkout y paga con una clave cualquiera (por ejemplo
 | `POST /:id/estado` | Según el rol | `{ "estado": "EnPreparacion", "comentario": "..." }`; la base valida la transición y el rol |
 | `POST /:id/devoluciones` | Operador y administrador | `{ "motivo": "Talla incorrecta", "lineas": [{ "idPedidoDetalle": 1, "cantidad": 1 }] }` |
 
+**Reportes (solo administrador)**: todas bajo `/admin/reportes`, con `desde` y `hasta` en formato
+`YYYY-MM-DD` (días de Guatemala, ambos incluidos; sin fechas, los últimos 30 días)
+
+| Método y ruta | Qué hace |
+|---------------|----------|
+| `GET /resumen` | Pedidos, ventas brutas, devoluciones, ventas netas, ticket promedio, unidades, cancelados y carritos abandonados del periodo |
+| `GET /ventas` | Ventas por `agrupacion` = `DIA`, `SEMANA` (desde el lunes) o `MES`, con los periodos sin ventas en cero |
+| `GET /ventas-por-categoria` | Pedidos, unidades, ventas netas y porcentaje del total por categoría |
+| `GET /top-productos` | Los más vendidos por unidades netas; `limite` de 1 a 50 (10 por defecto) |
+| `GET /carritos-abandonados` | Carritos con productos sin actividad desde hace `horas` (24 por defecto), de clientes e invitados, paginado |
+
 
 Registro, login y renovación permiten `RATE_LIMIT_AUTH_MAX` intentos por minuto desde la misma IP
 (10 por defecto); después responden 429.
@@ -601,4 +615,6 @@ chore/lenguajes-github           GitHub cuenta los .sql como T-SQL
 feature/cupones                  cupones con rechazos específicos y límite de usos con concurrencia
 feature/checkout                 direcciones, checkout con reserva y pago idempotente que crea el pedido
 feature/pedidos                  ciclo de vida del pedido, cancelación con reintegro y devoluciones
+docs/pedido-completado           definición de pedido completado para los reportes
+feature/reportes                 reportes del dashboard y pagos simultáneos sin bloqueos
 ```
