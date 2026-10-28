@@ -214,7 +214,8 @@ Todo queda muy por debajo del límite de 1 segundo.
 docker compose --profile dev run --rm dev npm --prefix backend test
 ```
 
-Corren unas 230 pruebas contra la base `ShopCart_Test`. Revisan que las tablas rechacen datos
+La primera vez instala las dependencias del backend dentro del contenedor (tarda un par de minutos).
+Corren unas 370 pruebas contra la base `ShopCart_Test`. Revisan que las tablas rechacen datos
 inválidos, que cada procedimiento almacenado haga lo correcto, que nadie pueda ver datos de otro
 usuario y que cada endpoint responda lo esperado. Al final debe decir **Tests ... passed**.
 
