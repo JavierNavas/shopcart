@@ -23,10 +23,10 @@ const DIA = 86_400_000;
 const entero = (value: number | null) => ({ type: sql.Int, value });
 const fecha = (d: Date) => ({ type: sql.Date, value: d });
 
-/** Un lunes al azar entre los años 1100 y 1999 (fechas en UTC, medianoche). */
+/** Un lunes al azar entre 1800 y 1998 (medianoche UTC); el driver manda las fechas como datetime, que empieza en 1753. */
 function lunesAlAzar(): Date {
-  const base = Date.UTC(1100, 0, 4); // 4 de enero de 1100: lunes
-  return new Date(base + 7 * DIA * Math.floor(Math.random() * 46_000));
+  const base = Date.UTC(1800, 0, 6); // 6 de enero de 1800: lunes
+  return new Date(base + 7 * DIA * Math.floor(Math.random() * 10_380));
 }
 const mas = (d: Date, dias: number, horasUtc = 0) => new Date(d.getTime() + dias * DIA + horasUtc * 3_600_000);
 

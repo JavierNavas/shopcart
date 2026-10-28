@@ -13,3 +13,5 @@ GO
 DENY EXECUTE ON OBJECT::dbo.SP_Clientes_ValidarDireccion TO [$(AppUser)];
 DENY EXECUTE ON OBJECT::dbo.SP_Checkout_LiberarReserva TO [$(AppUser)];
 GO
+DENY EXECUTE ON OBJECT::dbo.SP_Reportes_ValidarPeriodo TO [$(AppUser)];
+GO
