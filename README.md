@@ -167,8 +167,44 @@ Existen solo en la base `ShopCart` y sirven para probar cada rol.
 | Cliente | Comprar y ver sus propios pedidos | cliente1@shopcart.gt | Cliente1234 |
 | Cliente | (segundo cliente, para comprobar que uno no ve lo del otro) | cliente2@shopcart.gt | Cliente1234 |
 
+Además hay 38 clientes más, `cliente3@shopcart.gt` a `cliente40@shopcart.gt`, todos con la contraseña
+`Cliente1234`.
+
 Si te equivocas de contraseña 4 veces, la cuenta se bloquea 1 hora (es una medida de seguridad).
 Para desbloquearla de inmediato, reinicia la base como se explica en la sección 6.
+
+### Datos de demostración
+
+Para que el dashboard y los listados tengan algo que mostrar, la base `ShopCart` se carga con:
+
+- **240 pedidos de los últimos 6 meses**, hechos con los mismos procedimientos que usa el API
+  (carrito → checkout → pago → cambios de estado), así cada uno trae su kardex, su pago, su historial y
+  su bitácora reales. Hay pedidos entregados, cancelados, con devoluciones parciales y totales, algunos
+  con el cupón `BIENVENIDA10`, y unos cuantos de la última semana todavía en *Pagado*, *EnPreparacion* o
+  *Despachado* para que el operador tenga trabajo.
+- **14 carritos abandonados** (10 de clientes y 4 de invitados) de 1 a 12 días sin actividad.
+
+Las fechas de cada pedido (creación, pago, historial y devoluciones) se reparten en esos 6 meses; el
+kardex y la bitácora conservan la fecha en que se cargaron los datos, porque nunca se modifican. La
+carga es reproducible: siempre salen los mismos pedidos.
+
+### Tiempos medidos
+
+Con esos datos, en una Mac con Apple Silicon (SQL Server emulado), peor tiempo de 5 llamadas al API:
+
+| Consulta | Tiempo |
+|----------|--------|
+| Listado de pedidos (100 por página) | 64 ms |
+| Pedidos filtrados por estado, página 3 | 25 ms |
+| Resumen del dashboard (6 meses) | 42 ms |
+| Ventas por día (6 meses, 181 días) | 48 ms |
+| Ventas por categoría · top de productos | 27 ms · 29 ms |
+| Carritos abandonados | 24 ms |
+| Bitácora por módulo (100 por página) | 48 ms |
+| Catálogo de la tienda (50 por página) | 26 ms |
+| Existencias del inventario (100 por página) | 17 ms |
+
+Todo queda muy por debajo del límite de 1 segundo.
 
 ---
 
@@ -413,7 +449,7 @@ nuevo y un comentario opcional. *DevueltoParcial* y *Devuelto* solo se alcanzan 
 | Devoluciones | Las registra el operador o el administrador (quien recibe la mercadería), desde *Entregado* o *DevueltoParcial*, por línea y con motivo. Nunca más de lo vendido menos lo ya devuelto, ni con dos devoluciones simultáneas (probado). El reintegro de cada línea es su total (ya con su parte del descuento) repartido por unidad; al completar la línea se ajusta el redondeo, así la suma cuadra al centavo. El envío no se reintegra y el uso del cupón no se devuelve. Cada unidad vuelve al inventario (kardex `DEVOLUCION`). | Cumple RF-07: devoluciones parciales por línea sin pasarse de lo vendido, reflejadas en inventario y reportes. |
 | Periodo de los reportes | Las fechas `desde` y `hasta` son días de Guatemala (UTC−6, sin horario de verano), ambos incluidos; sin fechas son los últimos 30 días y como máximo 10 años. Un pedido cuenta en el día en que se creó, y lo devuelto se resta en ese mismo día, así un periodo cerrado no cambia aunque luego haya devoluciones de otros días. Los periodos sin ventas aparecen en cero y la semana empieza el lunes. Las ventas por categoría y por producto no incluyen el envío. | Los totales cuadran con lo que ve el negocio en su hora local, la gráfica no salta días y los filtros usan el índice por fecha del pedido. |
 | Carritos abandonados | Un carrito activo con productos cuya última actividad pasó hace más de `HorasCarritoAbandonado` horas (24, en la tabla `Parametros`; el reporte acepta otro valor). Incluye los de invitados. | El enunciado pide el reporte sin fijar el plazo; dejarlo como parámetro permite ajustarlo sin tocar código. |
-| Pagos simultáneos | Al guardar el detalle del pedido, la base valida que su pedido exista buscando solo esa fila (plan con *nested loops*). Un plan por estimado podía recorrer todos los pedidos y dos clientes pagando a la vez se bloqueaban; hay una prueba con 8 pagos simultáneos. | Pagar nunca debe fallar porque otro cliente esté pagando en el mismo momento. |
+| Clientes simultáneos sin bloqueos | Cuando un procedimiento guarda varias filas hijas de una vez (detalle del checkout, del pedido, de la devolución, la fusión del carrito), la base valida la llave foránea buscando solo la fila padre de esa operación (plan con *nested loops* fijo). Con otro plan recorría toda la tabla padre y dos clientes a la vez quedaban esperando cada uno la fila sin confirmar del otro (*deadlock*). Se encontró leyendo los grafos de bloqueo de SQL Server y hay una prueba con 8 compras simultáneas. | Pagar o iniciar un checkout nunca debe fallar porque otro cliente lo esté haciendo en el mismo momento. |
 | Pedido completado (reportes) | Para los reportes y el dashboard cuenta como venta todo pedido **pagado en adelante** (pagado, en preparación, despachado, entregado y devuelto parcial o total). No cuentan los cancelados ni los pendientes de pago, y a las ventas se les resta lo reintegrado en devoluciones. | El dinero ya se cobró desde que el pedido se paga; esperar a la entrega dejaría fuera ventas reales. Así se cumple "solo pedidos completados, sin cancelados, descontando devoluciones". |
 | Contraseñas | Se guardan con **argon2id** (m=19456, t=2, p=1), nunca en texto. Deben tener 8+ caracteres con mayúscula, minúscula y número. | argon2id es el algoritmo recomendado por OWASP. |
 | Bloqueo por intentos | 4 intentos fallidos bloquean la cuenta 1 hora (configurable en la tabla `Parametros`). El login responde igual si el correo no existe o si la contraseña es incorrecta. | Frena a quien intenta adivinar contraseñas sin revelar qué correos existen. |
@@ -624,4 +660,5 @@ feature/pedidos                  ciclo de vida del pedido, cancelación con rein
 docs/pedido-completado           definición de pedido completado para los reportes
 feature/reportes                 reportes del dashboard y pagos simultáneos sin bloqueos
 feature/bitacora                 consulta de la bitácora para el administrador
+feature/seed-pedidos             240 pedidos de demostración, tiempos medidos y clientes simultáneos sin bloqueos
 ```
