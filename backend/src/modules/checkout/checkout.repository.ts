@@ -1,5 +1,6 @@
 import sql from 'mssql';
 import { execSpFila, execSpUno, type Parametros } from '../../db/execSp.js';
+import type { PedidoFila } from '../pedidos/pedidos.repository.js';
 
 // Una función por stored procedure del checkout (028_SP_Checkout.sql) y del pago (029_SP_Pedidos.sql).
 
@@ -19,19 +20,7 @@ export interface CheckoutFila {
 }
 
 /** Fila de FU_Pedidos_Resumen más la marca de repetición de la clave de idempotencia. */
-export interface PedidoFila {
-  IDPedido: number;
-  NumeroPedido: string;
-  Estado: string;
-  Subtotal: number;
-  Descuento: number;
-  CostoEnvio: number;
-  Total: number;
-  IVA: number;
-  CodigoCupon: string | null;
-  CreadoEn: Date;
-  Direccion: string;
-  Lineas: string;
+export interface PagoFila extends PedidoFila {
   Repetido: boolean;
 }
 
@@ -53,7 +42,7 @@ export const cancelar = (idUsuario: number, idCheckout: number) =>
   execSpFila<CheckoutFila>('dbo.SP_Checkout_Cancelar', checkout(idUsuario, idCheckout));
 
 export const pagar = (idUsuario: number, idCheckout: number, clave: string, totalEsperado: number, ultimosDigitos: string) =>
-  execSpFila<PedidoFila>('dbo.SP_Pedidos_CrearPedido', {
+  execSpFila<PagoFila>('dbo.SP_Pedidos_CrearPedido', {
     ...checkout(idUsuario, idCheckout),
     Clave: { type: sql.UniqueIdentifier, value: clave },
     TotalEsperado: { type: sql.Decimal(18, 2), value: totalEsperado },

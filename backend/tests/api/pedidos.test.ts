@@ -23,7 +23,7 @@ beforeAll(async () => {
   comoOperador = bearer((await crearUsuarioDirecto(admin, { rol: 'OPERADOR' })).idUsuario, 'OPERADOR');
 });
 
-const estado = (auth: object, idPedido: number, nuevo: string) =>
+const estado = (auth: Record<string, string>, idPedido: number, nuevo: string) =>
   request(app).post(`/api/pedidos/${idPedido}/estado`).set(auth).send({ estado: nuevo });
 
 describe('pedidos del cliente', () => {
