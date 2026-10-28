@@ -8,8 +8,8 @@ no hace falta instalar Node.js ni SQL Server en tu computadora.
 
 > **Estado actual:** está lista la base de datos completa, las cuentas de usuario (registro, inicio de
 > sesión, roles y administración), el catálogo con su tienda pública, el inventario con kardex, el
-> carrito, los cupones, el checkout con pago, la gestión de pedidos con devoluciones y los reportes del
-> dashboard. La consulta de la bitácora se construye sobre esta base.
+> carrito, los cupones, el checkout con pago, la gestión de pedidos con devoluciones, los reportes del
+> dashboard y la bitácora de auditoría. Es la Fase 1 completa (base de datos y API).
 
 ---
 
@@ -433,6 +433,7 @@ nuevo y un comentario opcional. *DevueltoParcial* y *Devuelto* solo se alcanzan 
 | Envío, descuento por línea e IVA | Envío Q35, gratis cuando subtotal − descuento llega a Q250 (tabla `Parametros`). El descuento del cupón se reparte entre las líneas en proporción a su total y la mayor absorbe el redondeo, así la suma cuadra al centavo (sirve para devoluciones parciales). IVA informativo = total − total / 1.12, ya incluido en los precios. | Montos exactos con `DECIMAL(18,2)`, calculados en la base. |
 | Pago simulado | La pasarela es simulada dentro del API: aprueba cualquier tarjeta salvo la terminada en `0000`, que se rechaza para poder ver el flujo. Solo se reciben y guardan los últimos 4 dígitos. Un rechazo no crea pedido: la reserva sigue hasta vencer y se puede reintentar con otra clave. | El enunciado no pide una pasarela real; nunca se manejan números de tarjeta completos. |
 | Lecturas sin bloqueo | Las bases usan `READ_COMMITTED_SNAPSHOT`: una lectura ve la última versión confirmada en lugar de esperar a que otra transacción termine de escribir. Lo que necesita exclusión (reservas, cupones, claves de idempotencia, último administrador) toma su candado explícito. Se activó al observar deadlocks entre lecturas de carritos y checkouts de clientes distintos; con esto la suite completa pasa 5 de 5 veces. | Menos bloqueos y ningún deadlock, sin perder las garantías de concurrencia. |
+| Bitácora | Cada procedimiento que crea, modifica, desactiva, elimina o cambia de estado algo en usuarios, catálogo y precios, inventario (todo movimiento del kardex), cupones o pedidos escribe en la bitácora **en la misma transacción**: si el cambio se deshace, su registro también. Guarda quién, cuándo, la entidad y los valores anterior y nuevo en JSON. La aplicación no puede escribir registros sueltos ni leer la tabla directo, y nadie puede modificarlos ni borrarlos (ni siquiera `sa`). Las lecturas y los cambios del carrito no se registran. | Trazabilidad confiable: no hay cambio sin registro ni registro sin cambio. El carrito cambia a cada momento y no aporta a la auditoría. |
 | Administración de usuarios | Solo un administrador activo crea usuarios internos, los desactiva o les cambia el rol, y todo queda en la bitácora (sin la contraseña). Desactivar o cambiar el rol cierra las sesiones de ese usuario. Nunca se puede quedar el sistema sin un administrador activo, ni siquiera si dos administradores se desactivan entre sí al mismo tiempo. | Control y trazabilidad de quién hizo qué. |
 
 ---
@@ -558,6 +559,11 @@ una dirección, inicia el checkout y paga con una clave cualquiera (por ejemplo
 | `POST /:id/estado` | Según el rol | `{ "estado": "EnPreparacion", "comentario": "..." }`; la base valida la transición y el rol |
 | `POST /:id/devoluciones` | Operador y administrador | `{ "motivo": "Talla incorrecta", "lineas": [{ "idPedidoDetalle": 1, "cantidad": 1 }] }` |
 
+**Bitácora (solo administrador)**: `GET /admin/bitacora` con filtros `modulo` (Usuarios, Catalogo,
+Inventario, Cupones, Pedidos), `entidad` e `idEntidad` (por ejemplo `Pedido` y `1`), `idUsuario`,
+`accion`, `desde` y `hasta` (con zona horaria), `page` y `pageSize`. Del más reciente al más antiguo,
+con quién lo hizo (`usuario: null` = el sistema) y los valores anterior y nuevo.
+
 **Reportes (solo administrador)**: todas bajo `/admin/reportes`, con `desde` y `hasta` en formato
 `YYYY-MM-DD` (días de Guatemala, ambos incluidos; sin fechas, los últimos 30 días)
 
@@ -617,4 +623,5 @@ feature/checkout                 direcciones, checkout con reserva y pago idempo
 feature/pedidos                  ciclo de vida del pedido, cancelación con reintegro y devoluciones
 docs/pedido-completado           definición de pedido completado para los reportes
 feature/reportes                 reportes del dashboard y pagos simultáneos sin bloqueos
+feature/bitacora                 consulta de la bitácora para el administrador
 ```
