@@ -418,7 +418,10 @@ BEGIN
             INSERT INTO dbo.CarritoDetalle (IDCarrito, IDVariante, Cantidad)
             SELECT @IDCarrito, e.IDVariante, LEAST(e.Cantidad, e.Disponible, 1000)
             FROM @Entrantes AS e
-            WHERE NOT EXISTS (SELECT 1 FROM dbo.CarritoDetalle AS d WHERE d.IDCarrito = @IDCarrito AND d.IDVariante = e.IDVariante);
+            WHERE NOT EXISTS (SELECT 1 FROM dbo.CarritoDetalle AS d WHERE d.IDCarrito = @IDCarrito AND d.IDVariante = e.IDVariante)
+            -- Solo nested loops: la FK se valida con un seek de su propia fila (ADR-39); un merge join recorría la tabla padre
+            -- y dos transacciones simultáneas se bloqueaban esperando cada una la fila sin confirmar de la otra.
+            OPTION (LOOP JOIN);
 
             UPDATE dbo.Carritos SET Estado = 'Fusionado', UltimaActividadEn = SYSUTCDATETIME() WHERE IDCarrito = @IDInvitado;
             UPDATE dbo.Carritos SET UltimaActividadEn = SYSUTCDATETIME() WHERE IDCarrito = @IDCarrito;

@@ -172,7 +172,10 @@ BEGIN
             FROM proporcion)
         INSERT INTO dbo.CheckoutDetalle (IDCheckout, IDVariante, Cantidad, PrecioUnitario, DescuentoLinea, TotalLinea)
         SELECT @IDCheckout, IDVariante, Cantidad, PrecioUnitario, DescuentoLinea, TotalLinea - DescuentoLinea
-        FROM repartido;
+        FROM repartido
+        -- Solo nested loops: la FK se valida con un seek de su propia fila (ADR-39); un merge join recorría la tabla padre
+        -- y dos transacciones simultáneas se bloqueaban esperando cada una la fila sin confirmar de la otra.
+        OPTION (LOOP JOIN);
 
         DECLARE reservas CURSOR LOCAL FAST_FORWARD FOR
             SELECT IDVariante, Cantidad FROM dbo.CheckoutDetalle WHERE IDCheckout = @IDCheckout ORDER BY IDVariante;

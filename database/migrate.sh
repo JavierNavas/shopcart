@@ -65,8 +65,14 @@ migrar() {
       if [[ -z "$registrado" ]] || { es_repetible "$name" && [[ "$registrado" != "$hash" ]]; }; then
         echo ">> [$db] Aplicando $name"
         # -I: QUOTED_IDENTIFIER ON (lo exigen índices filtrados, columnas calculadas y los SP que los usan)
-        "$SQLCMD" "${CONN[@]}" -I -d "$db" -i "$file" \
-          -v DbName="$db" AppUser="${DB_APP_USER:-shopcart_app}" AppPassword="${DB_APP_PASSWORD:-}"
+        if [[ "$dir" == seeds ]]; then
+          # Las semillas llaman a los mismos SP que el API y cada uno devuelve filas: se descartan y solo se
+          # ven los mensajes (-r1 manda errores y PRINT a stderr).
+          "$SQLCMD" "${CONN[@]}" -I -r1 -d "$db" -i "$file" > /dev/null
+        else
+          "$SQLCMD" "${CONN[@]}" -I -d "$db" -i "$file" \
+            -v DbName="$db" AppUser="${DB_APP_USER:-shopcart_app}" AppPassword="${DB_APP_PASSWORD:-}"
+        fi
         "$SQLCMD" "${CONN[@]}" -d "$db" -v Archivo="$name" Hash="$hash" -Q "
         SET NOCOUNT ON;
         MERGE dbo.SchemaVersiones AS t
