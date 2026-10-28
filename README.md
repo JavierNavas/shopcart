@@ -282,7 +282,9 @@ SQL Server 2022                                    ← database/
   ejecutar procedimientos; leer o modificar tablas directamente le está prohibido. Así se evita la
   inyección SQL y las reglas de negocio viven en un solo lugar.
 - **La identidad sale del token, nunca de lo que manda el usuario.** Un cliente no puede pedir datos de
-  otro cambiando un número en la URL; si lo intenta, recibe 404 (como si no existiera).
+  otro cambiando un número en la URL; si lo intenta, recibe 404 (como si no existiera). Una prueba
+  recorre cada recurso de cliente (direcciones, checkout, pago, pedidos y carrito) intentándolo con otro
+  cliente y comprueba que responde 404 y que nada cambió (`tests/api/idor.test.ts`).
 - **Errores en un solo lugar.** Los procedimientos lanzan `THROW 50xxx, 'CODIGO|mensaje'` y el
   servidor los traduce al código HTTP correcto. Un único manejador (`src/errors/errorHandler.ts`) arma
   todas las respuestas de error y escribe el registro (ver *Registros y errores* más abajo).
@@ -661,4 +663,5 @@ docs/pedido-completado           definición de pedido completado para los repor
 feature/reportes                 reportes del dashboard y pagos simultáneos sin bloqueos
 feature/bitacora                 consulta de la bitácora para el administrador
 feature/seed-pedidos             240 pedidos de demostración, tiempos medidos y clientes simultáneos sin bloqueos
+test/idor-transversal            un cliente nunca alcanza los recursos de otro
 ```
