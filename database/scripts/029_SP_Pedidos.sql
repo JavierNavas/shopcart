@@ -148,7 +148,11 @@ BEGIN
             FROM dbo.CheckoutDetalle AS l
             JOIN dbo.Variantes AS v ON v.IDVariante = l.IDVariante
             JOIN dbo.Productos AS p ON p.IDProducto = v.IDProducto
-            WHERE l.IDCheckout = @IDCheckout;
+            WHERE l.IDCheckout = @IDCheckout
+            -- Solo nested loops: la FK hacia Pedidos se valida con un seek de su propia fila. Con un estimado alto
+            -- (checkouts nuevos fuera del histograma) el optimizador elegía un merge join que recorría PK_Pedidos
+            -- y dos pagos simultáneos se bloqueaban esperando cada uno el pedido sin confirmar del otro.
+            OPTION (LOOP JOIN);
 
             -- La reserva se convierte en venta: baja la reservada y el kardex registra la salida física.
             DECLARE ventas CURSOR LOCAL FAST_FORWARD FOR
