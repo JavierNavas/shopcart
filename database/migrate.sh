@@ -36,6 +36,12 @@ migrar() {
   echo ">> Creando base de datos ${db} si no existe"
   "$SQLCMD" "${CONN[@]}" -v DbName="$db" -Q "IF DB_ID(N'\$(DbName)') IS NULL CREATE DATABASE [\$(DbName)];"
 
+  # Lecturas sin bloqueos (ADR-35): leen la última versión confirmada en lugar de esperar a las escrituras
+  # de otras transacciones. Lo que exige exclusión (reservas, cupones, claves) usa UPDLOCK o UPDATE condicional.
+  "$SQLCMD" "${CONN[@]}" -v DbName="$db" -Q "
+  IF EXISTS (SELECT 1 FROM sys.databases WHERE name = N'\$(DbName)' AND is_read_committed_snapshot_on = 0)
+      ALTER DATABASE [\$(DbName)] SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE;"
+
   "$SQLCMD" "${CONN[@]}" -d "$db" -Q "
   IF OBJECT_ID(N'dbo.SchemaVersiones', N'U') IS NULL
   CREATE TABLE dbo.SchemaVersiones (
