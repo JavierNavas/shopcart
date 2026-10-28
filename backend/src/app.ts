@@ -17,6 +17,7 @@ import { crearRutasDirecciones } from './modules/direcciones/direcciones.routes.
 import { crearRutasAdminCatalogo, crearRutasTienda } from './modules/catalogo/catalogo.routes.js';
 import { crearRutasInventario } from './modules/inventario/inventario.routes.js';
 import { crearRutasPedidos } from './modules/pedidos/pedidos.routes.js';
+import { crearRutasReportes } from './modules/reportes/reportes.routes.js';
 import { crearRutasUsuarios } from './modules/usuarios/usuarios.routes.js';
 
 export interface OpcionesApp {
@@ -89,6 +90,7 @@ export function crearApp(opciones: OpcionesApp = {}) {
   api.use('/direcciones', crearRutasDirecciones());
   api.use('/checkout', crearRutasCheckout());
   api.use('/pedidos', crearRutasPedidos());
+  api.use('/admin/reportes', crearRutasReportes());
   if (opciones.rutasExtra) api.use(opciones.rutasExtra);
 
   app.use('/api', api);

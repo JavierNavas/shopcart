@@ -9,6 +9,7 @@ import { operaciones as direcciones } from '../modules/direcciones/direcciones.d
 import { operaciones as catalogo } from '../modules/catalogo/catalogo.docs.js';
 import { operaciones as inventario } from '../modules/inventario/inventario.docs.js';
 import { operaciones as pedidos } from '../modules/pedidos/pedidos.docs.js';
+import { operaciones as reportes } from '../modules/reportes/reportes.docs.js';
 import { operaciones as usuarios } from '../modules/usuarios/usuarios.docs.js';
 import { generarOpenApi, type Operacion } from './openapi.js';
 
@@ -33,11 +34,12 @@ const ETIQUETAS = [
   { name: 'Direcciones', description: 'Direcciones de entrega del cliente (RF-06).' },
   { name: 'Checkout', description: 'Reserva de 15 minutos y pago idempotente que crea el pedido (RF-06).' },
   { name: 'Pedidos', description: 'Seguimiento, cambios de estado con historial, cancelación y devoluciones (RF-07).' },
+  { name: 'Reportes', description: 'Ventas, categorías, productos más vendidos y carritos abandonados para el dashboard (RF-08).' },
   { name: 'Sistema', description: 'Salud del servidor y documentación.' },
 ];
 
 let documento: ReturnType<typeof generarOpenApi> | undefined;
-const openApi = () => (documento ??= generarOpenApi([...auth, ...usuarios, ...catalogo, ...inventario, ...carrito, ...cupones, ...direcciones, ...checkout, ...pedidos, ...sistema], ETIQUETAS));
+const openApi = () => (documento ??= generarOpenApi([...auth, ...usuarios, ...catalogo, ...inventario, ...carrito, ...cupones, ...direcciones, ...checkout, ...pedidos, ...reportes, ...sistema], ETIQUETAS));
 
 export function crearRutasDocs(): Router {
   const rutas = Router();
