@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { apiReference } from '@scalar/express-api-reference';
 import { Router, type RequestHandler } from 'express';
 import { operaciones as auth } from '../modules/auth/auth.docs.js';
+import { operaciones as bitacora } from '../modules/bitacora/bitacora.docs.js';
 import { operaciones as carrito } from '../modules/carrito/carrito.docs.js';
 import { operaciones as checkout } from '../modules/checkout/checkout.docs.js';
 import { operaciones as cupones } from '../modules/cupones/cupones.docs.js';
@@ -35,11 +36,12 @@ const ETIQUETAS = [
   { name: 'Checkout', description: 'Reserva de 15 minutos y pago idempotente que crea el pedido (RF-06).' },
   { name: 'Pedidos', description: 'Seguimiento, cambios de estado con historial, cancelación y devoluciones (RF-07).' },
   { name: 'Reportes', description: 'Ventas, categorías, productos más vendidos y carritos abandonados para el dashboard (RF-08).' },
+  { name: 'Bitácora', description: 'Auditoría inmutable de los cambios, consultable por el administrador (RF-09).' },
   { name: 'Sistema', description: 'Salud del servidor y documentación.' },
 ];
 
 let documento: ReturnType<typeof generarOpenApi> | undefined;
-const openApi = () => (documento ??= generarOpenApi([...auth, ...usuarios, ...catalogo, ...inventario, ...carrito, ...cupones, ...direcciones, ...checkout, ...pedidos, ...reportes, ...sistema], ETIQUETAS));
+const openApi = () => (documento ??= generarOpenApi([...auth, ...usuarios, ...catalogo, ...inventario, ...carrito, ...cupones, ...direcciones, ...checkout, ...pedidos, ...reportes, ...bitacora, ...sistema], ETIQUETAS));
 
 export function crearRutasDocs(): Router {
   const rutas = Router();

@@ -43,7 +43,8 @@ function listar(filtros: Record<string, ParametroSp> = {}, quien = idAdmin) {
     Pagina: entero(1),
     TamanoPagina: entero(20),
     ...filtros,
-  }).then((r) => r.recordset);
+    // BIGINT llega como texto desde mssql.
+  }).then((r) => r.recordset.map((f) => ({ ...f, IDBitacora: Number(f.IDBitacora), IDEntidad: Number(f.IDEntidad) })));
 }
 
 const registro = (entidad: string, valores: Record<string, unknown>) =>

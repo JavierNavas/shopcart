@@ -10,6 +10,7 @@ import { crearRutasDocs } from './docs/docs.routes.js';
 import { errorHandler, noEncontrado } from './errors/errorHandler.js';
 import { logger } from './logger.js';
 import { crearRutasAuth } from './modules/auth/auth.routes.js';
+import { crearRutasBitacora } from './modules/bitacora/bitacora.routes.js';
 import { crearRutasCarrito } from './modules/carrito/carrito.routes.js';
 import { crearRutasCheckout } from './modules/checkout/checkout.routes.js';
 import { crearRutasCupones } from './modules/cupones/cupones.routes.js';
@@ -91,6 +92,7 @@ export function crearApp(opciones: OpcionesApp = {}) {
   api.use('/checkout', crearRutasCheckout());
   api.use('/pedidos', crearRutasPedidos());
   api.use('/admin/reportes', crearRutasReportes());
+  api.use('/admin/bitacora', crearRutasBitacora());
   if (opciones.rutasExtra) api.use(opciones.rutasExtra);
 
   app.use('/api', api);
