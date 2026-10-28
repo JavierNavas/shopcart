@@ -1,5 +1,6 @@
 import { direccion } from '../direcciones/direcciones.service.js';
 import type { DireccionFila } from '../direcciones/direcciones.repository.js';
+import { pedido } from '../pedidos/pedidos.service.js';
 import * as repo from './checkout.repository.js';
 import type { PagarBody } from './checkout.schemas.js';
 
@@ -11,11 +12,6 @@ interface LineaCheckoutJson {
   PrecioUnitario: number;
   DescuentoLinea: number;
   TotalLinea: number;
-}
-interface LineaPedidoJson extends LineaCheckoutJson {
-  IDPedidoDetalle: number;
-  DescripcionVariante: string;
-  CantidadDevuelta: number;
 }
 
 const linea = (l: LineaCheckoutJson) => ({
@@ -39,24 +35,6 @@ function checkout(f: repo.CheckoutFila) {
     cupon: f.CodigoCupon,
     lineas: (JSON.parse(f.Lineas) as LineaCheckoutJson[]).map(linea),
     resumen: { subtotal: f.Subtotal, descuento: f.Descuento, costoEnvio: f.CostoEnvio, total: f.Total },
-  };
-}
-
-function pedido(f: repo.PedidoFila) {
-  return {
-    idPedido: f.IDPedido,
-    numeroPedido: f.NumeroPedido,
-    estado: f.Estado,
-    creadoEn: f.CreadoEn,
-    cupon: f.CodigoCupon,
-    direccion: direccion(JSON.parse(f.Direccion) as DireccionFila),
-    lineas: (JSON.parse(f.Lineas) as LineaPedidoJson[]).map((l) => ({
-      idPedidoDetalle: l.IDPedidoDetalle,
-      ...linea(l),
-      descripcionVariante: l.DescripcionVariante,
-      cantidadDevuelta: l.CantidadDevuelta,
-    })),
-    resumen: { subtotal: f.Subtotal, descuento: f.Descuento, costoEnvio: f.CostoEnvio, total: f.Total, iva: f.IVA },
   };
 }
 

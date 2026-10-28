@@ -242,3 +242,349 @@ BEGIN
     SELECT r.*, CAST(0 AS BIT) AS Repetido FROM dbo.FU_Pedidos_Resumen(@IDPedido) AS r;
 END
 GO
+
+-- RF-07: historial de estados con quién hizo cada cambio (NULL = el sistema, por ejemplo el pago aprobado).
+CREATE OR ALTER VIEW dbo.VW_Pedidos_Historial
+AS
+SELECT
+    h.IDPedidoHistorialEstado,
+    h.IDPedido,
+    a.Codigo AS EstadoAnterior,
+    n.Codigo AS EstadoNuevo,
+    h.IDUsuario,
+    CONCAT_WS(N' ', u.Nombres, u.Apellidos) AS NombreUsuario,
+    r.Codigo AS RolUsuario,
+    h.Comentario,
+    h.Fecha
+FROM dbo.PedidoHistorialEstados AS h
+LEFT JOIN dbo.EstadosPedido AS a ON a.IDEstadoPedido = h.IDEstadoAnterior
+JOIN dbo.EstadosPedido AS n ON n.IDEstadoPedido = h.IDEstadoNuevo
+LEFT JOIN dbo.Usuarios AS u ON u.IDUsuario = h.IDUsuario
+LEFT JOIN dbo.Roles AS r ON r.IDRol = u.IDRol;
+GO
+
+-- Detalle completo: resumen, cliente, historial y devoluciones (con sus líneas).
+CREATE OR ALTER FUNCTION dbo.FU_Pedidos_Detalle (@IDPedido INT)
+RETURNS TABLE
+AS
+RETURN
+SELECT
+    r.*,
+    (SELECT u.IDUsuario, CONCAT_WS(N' ', u.Nombres, u.Apellidos) AS Nombre, u.Correo
+     FROM dbo.Usuarios AS u
+     WHERE u.IDUsuario = pe.IDUsuario
+     FOR JSON PATH, WITHOUT_ARRAY_WRAPPER) AS Cliente,
+    (SELECT h.EstadoAnterior, h.EstadoNuevo, h.IDUsuario, h.NombreUsuario, h.RolUsuario, h.Comentario, h.Fecha
+     FROM dbo.VW_Pedidos_Historial AS h
+     WHERE h.IDPedido = pe.IDPedido
+     ORDER BY h.Fecha, h.IDPedidoHistorialEstado
+     FOR JSON PATH, INCLUDE_NULL_VALUES) AS Historial,
+    (SELECT dv.IDDevolucion, dv.Motivo, dv.MontoReintegro, dv.IDUsuario, dv.CreadoEn,
+            (SELECT dd.IDPedidoDetalle, dd.Cantidad, dd.MontoReintegro
+             FROM dbo.DevolucionDetalle AS dd
+             WHERE dd.IDDevolucion = dv.IDDevolucion
+             ORDER BY dd.IDPedidoDetalle
+             FOR JSON PATH) AS Lineas
+     FROM dbo.Devoluciones AS dv
+     WHERE dv.IDPedido = pe.IDPedido
+     ORDER BY dv.IDDevolucion
+     FOR JSON PATH) AS Devoluciones
+FROM dbo.FU_Pedidos_Resumen(@IDPedido) AS r
+JOIN dbo.Pedidos AS pe ON pe.IDPedido = r.IDPedido;
+GO
+
+-- Un cliente solo ve los suyos (el filtro está aquí, no en el API); operador y administrador ven todos.
+CREATE OR ALTER PROCEDURE dbo.SP_Pedidos_Listar
+    @IDUsuarioAccion INT,
+    @Estado          VARCHAR(20) = NULL,
+    @IDCliente       INT = NULL,
+    @Desde           DATETIME2(3) = NULL,
+    @Hasta           DATETIME2(3) = NULL,
+    @Pagina          INT = 1,
+    @TamanoPagina    INT = 20
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @Rol VARCHAR(20) = dbo.FU_Usuarios_RolActivo(@IDUsuarioAccion);
+    IF @Rol IS NULL
+        THROW 50003, 'PERMISO_DENEGADO|Usuario inactivo', 1;
+    IF @Pagina < 1 OR @TamanoPagina NOT BETWEEN 1 AND 100
+        THROW 50001, 'VALIDACION|Paginación no válida', 1;
+    IF @Rol = 'CLIENTE'
+        SET @IDCliente = @IDUsuarioAccion;
+
+    SELECT
+        pe.IDPedido,
+        pe.NumeroPedido,
+        e.Codigo AS Estado,
+        pe.Total,
+        (SELECT SUM(d.Cantidad) FROM dbo.PedidoDetalle AS d WHERE d.IDPedido = pe.IDPedido) AS CantidadArticulos,
+        pe.CreadoEn,
+        pe.IDUsuario AS IDCliente,
+        CONCAT_WS(N' ', u.Nombres, u.Apellidos) AS NombreCliente,
+        u.Correo AS CorreoCliente,
+        COUNT(*) OVER () AS TotalFilas
+    FROM dbo.Pedidos AS pe
+    JOIN dbo.EstadosPedido AS e ON e.IDEstadoPedido = pe.IDEstadoPedido
+    JOIN dbo.Usuarios AS u ON u.IDUsuario = pe.IDUsuario
+    WHERE (@IDCliente IS NULL OR pe.IDUsuario = @IDCliente)
+      AND (@Estado IS NULL OR e.Codigo = @Estado)
+      AND (@Desde IS NULL OR pe.CreadoEn >= @Desde)
+      AND (@Hasta IS NULL OR pe.CreadoEn < @Hasta)
+    ORDER BY pe.CreadoEn DESC, pe.IDPedido DESC
+    OFFSET (@Pagina - 1) * @TamanoPagina ROWS FETCH NEXT @TamanoPagina ROWS ONLY
+    OPTION (RECOMPILE);
+END
+GO
+
+CREATE OR ALTER PROCEDURE dbo.SP_Pedidos_Obtener
+    @IDUsuarioAccion INT,
+    @IDPedido        INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @Rol VARCHAR(20) = dbo.FU_Usuarios_RolActivo(@IDUsuarioAccion);
+    IF @Rol IS NULL
+        THROW 50003, 'PERMISO_DENEGADO|Usuario inactivo', 1;
+    -- El pedido de otro cliente responde igual que uno que no existe (ADR-17).
+    IF NOT EXISTS (SELECT 1 FROM dbo.Pedidos WHERE IDPedido = @IDPedido AND (@Rol <> 'CLIENTE' OR IDUsuario = @IDUsuarioAccion))
+        THROW 50004, 'NO_ENCONTRADO|El pedido no existe', 1;
+
+    SELECT * FROM dbo.FU_Pedidos_Detalle(@IDPedido);
+END
+GO
+
+-- RF-07: cambio de estado validado dos veces (aquí contra TransicionesPedido y el rol, y en el trigger de
+-- Pedidos). Cancelar devuelve la existencia con kardex CANCELACION y libera el uso del cupón (ADR-10).
+-- Orden de bloqueo: pedido → variantes por IDVariante → cupón.
+CREATE OR ALTER PROCEDURE dbo.SP_Pedidos_CambiarEstado
+    @IDUsuarioAccion INT,
+    @IDPedido        INT,
+    @Estado          VARCHAR(20),
+    @Comentario      NVARCHAR(250) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    DECLARE @Rol VARCHAR(20) = dbo.FU_Usuarios_RolActivo(@IDUsuarioAccion);
+    DECLARE @IDNuevo INT, @NombreNuevo NVARCHAR(50), @CodigoNuevo VARCHAR(20);
+    SELECT @IDNuevo = IDEstadoPedido, @NombreNuevo = Nombre, @CodigoNuevo = Codigo FROM dbo.EstadosPedido WHERE Codigo = @Estado;
+
+    IF @Rol IS NULL
+        THROW 50003, 'PERMISO_DENEGADO|Usuario inactivo', 1;
+    IF @IDNuevo IS NULL
+        THROW 50001, 'VALIDACION|Estado de pedido desconocido', 1;
+
+    DECLARE @IDActual INT, @CodigoActual VARCHAR(20), @NombreActual NVARCHAR(50), @IDTransicion INT;
+    DECLARE @IDVariante INT, @Cantidad INT, @Mensaje NVARCHAR(400), @Anterior NVARCHAR(MAX), @Nuevo NVARCHAR(MAX);
+    SET @Comentario = NULLIF(TRIM(@Comentario), N'');
+
+    BEGIN TRY
+        BEGIN TRAN;
+        -- UPDLOCK: dos cambios del mismo pedido (por ejemplo, cancelar y despachar a la vez) van en fila.
+        SELECT @IDActual = pe.IDEstadoPedido, @CodigoActual = e.Codigo, @NombreActual = e.Nombre
+        FROM dbo.Pedidos AS pe WITH (UPDLOCK, ROWLOCK)
+        JOIN dbo.EstadosPedido AS e ON e.IDEstadoPedido = pe.IDEstadoPedido
+        WHERE pe.IDPedido = @IDPedido AND (@Rol <> 'CLIENTE' OR pe.IDUsuario = @IDUsuarioAccion);
+        IF @IDActual IS NULL
+            THROW 50004, 'NO_ENCONTRADO|El pedido no existe', 1;
+
+        IF @CodigoNuevo IN ('DevueltoParcial', 'Devuelto')
+            THROW 50301, 'TRANSICION_INVALIDA|Las devoluciones se registran con su detalle (POST /pedidos/{id}/devoluciones)', 1;
+
+        SELECT @IDTransicion = IDTransicionPedido FROM dbo.TransicionesPedido
+        WHERE IDEstadoOrigen = @IDActual AND IDEstadoDestino = @IDNuevo;
+        IF @IDTransicion IS NULL
+        BEGIN
+            SET @Mensaje = CASE
+                WHEN @CodigoNuevo = 'Cancelado' AND @CodigoActual IN ('Despachado', 'Entregado', 'DevueltoParcial', 'Devuelto')
+                    THEN N'TRANSICION_INVALIDA|El pedido ya fue despachado; ya no se puede cancelar'
+                ELSE CONCAT(N'TRANSICION_INVALIDA|Un pedido "', @NombreActual, N'" no puede pasar a "', @NombreNuevo, N'"') END;
+            THROW 50301, @Mensaje, 1;
+        END
+        IF NOT EXISTS (
+            SELECT 1 FROM dbo.TransicionPedidoRoles AS tr JOIN dbo.Roles AS r ON r.IDRol = tr.IDRol
+            WHERE tr.IDTransicionPedido = @IDTransicion AND r.Codigo = @Rol)
+        BEGIN
+            SET @Mensaje = CONCAT(N'PERMISO_DENEGADO|Su rol no puede pasar un pedido de "', @NombreActual, N'" a "', @NombreNuevo, N'"');
+            THROW 50003, @Mensaje, 1;
+        END
+
+        UPDATE dbo.Pedidos SET IDEstadoPedido = @IDNuevo, ActualizadoEn = SYSUTCDATETIME() WHERE IDPedido = @IDPedido;
+        INSERT INTO dbo.PedidoHistorialEstados (IDPedido, IDEstadoAnterior, IDEstadoNuevo, IDUsuario, Comentario)
+        VALUES (@IDPedido, @IDActual, @IDNuevo, @IDUsuarioAccion, @Comentario);
+
+        IF @CodigoNuevo = 'Cancelado'
+        BEGIN
+            DECLARE lineas CURSOR LOCAL FAST_FORWARD FOR
+                SELECT IDVariante, Cantidad - CantidadDevuelta FROM dbo.PedidoDetalle
+                WHERE IDPedido = @IDPedido AND Cantidad > CantidadDevuelta
+                ORDER BY IDVariante;
+            OPEN lineas;
+            FETCH NEXT FROM lineas INTO @IDVariante, @Cantidad;
+            WHILE @@FETCH_STATUS = 0
+            BEGIN
+                EXEC dbo.SP_Inventario_RegistrarMovimiento
+                    @IDUsuario = @IDUsuarioAccion, @IDVariante = @IDVariante, @CodigoTipo = 'CANCELACION',
+                    @Cantidad = @Cantidad, @Motivo = @Comentario, @IDPedido = @IDPedido;
+                FETCH NEXT FROM lineas INTO @IDVariante, @Cantidad;
+            END
+            CLOSE lineas;
+            DEALLOCATE lineas;
+
+            EXEC dbo.SP_Cupones_LiberarUso @IDPedido;
+        END
+
+        SET @Anterior = (SELECT @CodigoActual AS Estado FOR JSON PATH, WITHOUT_ARRAY_WRAPPER);
+        SET @Nuevo = (SELECT @CodigoNuevo AS Estado, @Comentario AS Comentario FOR JSON PATH, WITHOUT_ARRAY_WRAPPER);
+        EXEC dbo.SP_Bitacora_Registrar
+            @Modulo = 'Pedidos', @Entidad = 'Pedido', @IDEntidad = @IDPedido, @Accion = 'CAMBIAR_ESTADO',
+            @ValorAnterior = @Anterior, @ValorNuevo = @Nuevo, @IDUsuario = @IDUsuarioAccion;
+
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK;
+        THROW;
+    END CATCH
+
+    SELECT * FROM dbo.FU_Pedidos_Detalle(@IDPedido);
+END
+GO
+
+-- RF-07: devolución total o parcial por línea (la registra quien recibe la mercadería: OPERADOR o ADMIN).
+-- @Lineas = JSON [{ "IDPedidoDetalle": 1, "Cantidad": 2 }]. Nunca más de lo vendido menos lo ya devuelto:
+-- el UPDLOCK del pedido serializa dos devoluciones simultáneas y el CHECK de PedidoDetalle es la última defensa.
+-- Reintegro: TotalLinea (ya con su parte del descuento) prorrateado por unidad; al completar la línea se
+-- reintegra lo que falte, así la suma cuadra al centavo. El envío no se reintegra y el uso del cupón no se
+-- devuelve (ADR-10).
+CREATE OR ALTER PROCEDURE dbo.SP_Pedidos_RegistrarDevolucion
+    @IDUsuarioAccion INT,
+    @IDPedido        INT,
+    @Motivo          NVARCHAR(250),
+    @Lineas          NVARCHAR(MAX)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    IF ISNULL(dbo.FU_Usuarios_RolActivo(@IDUsuarioAccion), '') NOT IN ('OPERADOR', 'ADMIN')
+        THROW 50003, 'PERMISO_DENEGADO|Solo un operador o administrador registra devoluciones', 1;
+    IF LEN(TRIM(ISNULL(@Motivo, N''))) = 0
+        THROW 50001, 'VALIDACION|Indique el motivo de la devolución', 1;
+    IF ISJSON(@Lineas) <> 1
+        THROW 50001, 'VALIDACION|Las líneas a devolver no son válidas', 1;
+
+    DECLARE @Devolver TABLE (
+        IDPedidoDetalle INT PRIMARY KEY, IDVariante INT NULL, Cantidad INT NOT NULL, MontoReintegro DECIMAL(18,2) NULL);
+    -- La misma línea repetida en la lista se suma.
+    INSERT INTO @Devolver (IDPedidoDetalle, Cantidad)
+    SELECT IDPedidoDetalle, SUM(Cantidad)
+    FROM OPENJSON(@Lineas) WITH (IDPedidoDetalle INT, Cantidad INT)
+    GROUP BY IDPedidoDetalle;
+
+    IF NOT EXISTS (SELECT 1 FROM @Devolver)
+       OR EXISTS (SELECT 1 FROM @Devolver WHERE IDPedidoDetalle IS NULL OR Cantidad IS NULL OR Cantidad < 1)
+        THROW 50001, 'VALIDACION|Indique al menos una línea con cantidad mayor que cero', 1;
+
+    DECLARE @CodigoActual VARCHAR(20), @IDActual INT, @IDDevolucion INT, @IDNuevo INT, @Mensaje NVARCHAR(400);
+    DECLARE @IDVariante INT, @Cantidad INT, @Anterior NVARCHAR(MAX), @Nuevo NVARCHAR(MAX);
+    SET @Motivo = TRIM(@Motivo);
+
+    BEGIN TRY
+        BEGIN TRAN;
+        SELECT @IDActual = pe.IDEstadoPedido, @CodigoActual = e.Codigo
+        FROM dbo.Pedidos AS pe WITH (UPDLOCK, ROWLOCK)
+        JOIN dbo.EstadosPedido AS e ON e.IDEstadoPedido = pe.IDEstadoPedido
+        WHERE pe.IDPedido = @IDPedido;
+        IF @IDActual IS NULL
+            THROW 50004, 'NO_ENCONTRADO|El pedido no existe', 1;
+        IF @CodigoActual NOT IN ('Entregado', 'DevueltoParcial')
+            THROW 50901, 'PEDIDO_NO_DEVOLVIBLE|Solo se pueden devolver pedidos entregados', 1;
+
+        IF EXISTS (SELECT 1 FROM @Devolver AS l
+                   WHERE NOT EXISTS (SELECT 1 FROM dbo.PedidoDetalle AS d
+                                     WHERE d.IDPedidoDetalle = l.IDPedidoDetalle AND d.IDPedido = @IDPedido))
+            THROW 50004, 'NO_ENCONTRADO|Una de las líneas no pertenece a este pedido', 1;
+
+        SELECT TOP (1) @Mensaje = CONCAT(N'DEVOLUCION_EXCEDIDA|Solo quedan ', d.Cantidad - d.CantidadDevuelta,
+            N' unidades por devolver de "', d.NombreProducto, N'"')
+        FROM @Devolver AS l
+        JOIN dbo.PedidoDetalle AS d ON d.IDPedidoDetalle = l.IDPedidoDetalle
+        WHERE l.Cantidad > d.Cantidad - d.CantidadDevuelta;
+        IF @Mensaje IS NOT NULL
+            THROW 50902, @Mensaje, 1;
+
+        UPDATE l
+        SET IDVariante = d.IDVariante,
+            MontoReintegro = CASE
+                WHEN d.CantidadDevuelta + l.Cantidad = d.Cantidad
+                    THEN d.TotalLinea - ISNULL((SELECT SUM(dd.MontoReintegro) FROM dbo.DevolucionDetalle AS dd
+                                                WHERE dd.IDPedidoDetalle = d.IDPedidoDetalle), 0)
+                ELSE ROUND(d.TotalLinea * l.Cantidad / d.Cantidad, 2) END
+        FROM @Devolver AS l
+        JOIN dbo.PedidoDetalle AS d ON d.IDPedidoDetalle = l.IDPedidoDetalle;
+
+        INSERT INTO dbo.Devoluciones (IDPedido, IDUsuario, Motivo, MontoReintegro)
+        SELECT @IDPedido, @IDUsuarioAccion, @Motivo, SUM(MontoReintegro) FROM @Devolver;
+        SET @IDDevolucion = SCOPE_IDENTITY();
+
+        INSERT INTO dbo.DevolucionDetalle (IDDevolucion, IDPedidoDetalle, Cantidad, MontoReintegro)
+        SELECT @IDDevolucion, IDPedidoDetalle, Cantidad, MontoReintegro FROM @Devolver;
+
+        UPDATE d SET CantidadDevuelta = d.CantidadDevuelta + l.Cantidad
+        FROM dbo.PedidoDetalle AS d
+        JOIN @Devolver AS l ON l.IDPedidoDetalle = d.IDPedidoDetalle;
+
+        DECLARE lineas CURSOR LOCAL FAST_FORWARD FOR
+            SELECT IDVariante, Cantidad FROM @Devolver ORDER BY IDVariante;
+        OPEN lineas;
+        FETCH NEXT FROM lineas INTO @IDVariante, @Cantidad;
+        WHILE @@FETCH_STATUS = 0
+        BEGIN
+            EXEC dbo.SP_Inventario_RegistrarMovimiento
+                @IDUsuario = @IDUsuarioAccion, @IDVariante = @IDVariante, @CodigoTipo = 'DEVOLUCION',
+                @Cantidad = @Cantidad, @Motivo = @Motivo, @IDPedido = @IDPedido, @IDDevolucion = @IDDevolucion;
+            FETCH NEXT FROM lineas INTO @IDVariante, @Cantidad;
+        END
+        CLOSE lineas;
+        DEALLOCATE lineas;
+
+        SET @Nuevo = (SELECT @IDDevolucion AS IDDevolucion, @Motivo AS Motivo,
+                             (SELECT SUM(MontoReintegro) FROM @Devolver) AS MontoReintegro,
+                             (SELECT IDPedidoDetalle, Cantidad, MontoReintegro FROM @Devolver FOR JSON PATH) AS Lineas
+                      FOR JSON PATH, WITHOUT_ARRAY_WRAPPER);
+        EXEC dbo.SP_Bitacora_Registrar
+            @Modulo = 'Pedidos', @Entidad = 'Devolucion', @IDEntidad = @IDDevolucion, @Accion = 'CREAR',
+            @ValorNuevo = @Nuevo, @IDUsuario = @IDUsuarioAccion;
+
+        -- Devuelto cuando ya no queda nada por devolver; si no, DevueltoParcial (que no cambia en devoluciones siguientes).
+        SET @IDNuevo = (SELECT IDEstadoPedido FROM dbo.EstadosPedido
+                        WHERE Codigo = IIF(EXISTS (SELECT 1 FROM dbo.PedidoDetalle WHERE IDPedido = @IDPedido AND CantidadDevuelta < Cantidad),
+                                           'DevueltoParcial', 'Devuelto'));
+        IF @IDNuevo <> @IDActual
+        BEGIN
+            UPDATE dbo.Pedidos SET IDEstadoPedido = @IDNuevo, ActualizadoEn = SYSUTCDATETIME() WHERE IDPedido = @IDPedido;
+            INSERT INTO dbo.PedidoHistorialEstados (IDPedido, IDEstadoAnterior, IDEstadoNuevo, IDUsuario, Comentario)
+            VALUES (@IDPedido, @IDActual, @IDNuevo, @IDUsuarioAccion, LEFT(CONCAT(N'Devolución #', @IDDevolucion, N': ', @Motivo), 250));
+
+            SET @Anterior = (SELECT @CodigoActual AS Estado FOR JSON PATH, WITHOUT_ARRAY_WRAPPER);
+            SET @Nuevo = (SELECT Codigo AS Estado FROM dbo.EstadosPedido WHERE IDEstadoPedido = @IDNuevo FOR JSON PATH, WITHOUT_ARRAY_WRAPPER);
+            EXEC dbo.SP_Bitacora_Registrar
+                @Modulo = 'Pedidos', @Entidad = 'Pedido', @IDEntidad = @IDPedido, @Accion = 'CAMBIAR_ESTADO',
+                @ValorAnterior = @Anterior, @ValorNuevo = @Nuevo, @IDUsuario = @IDUsuarioAccion;
+        END
+
+        COMMIT;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK;
+        THROW;
+    END CATCH
+
+    SELECT * FROM dbo.FU_Pedidos_Detalle(@IDPedido);
+END
+GO

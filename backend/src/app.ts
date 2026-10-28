@@ -16,6 +16,7 @@ import { crearRutasCupones } from './modules/cupones/cupones.routes.js';
 import { crearRutasDirecciones } from './modules/direcciones/direcciones.routes.js';
 import { crearRutasAdminCatalogo, crearRutasTienda } from './modules/catalogo/catalogo.routes.js';
 import { crearRutasInventario } from './modules/inventario/inventario.routes.js';
+import { crearRutasPedidos } from './modules/pedidos/pedidos.routes.js';
 import { crearRutasUsuarios } from './modules/usuarios/usuarios.routes.js';
 
 export interface OpcionesApp {
@@ -87,6 +88,7 @@ export function crearApp(opciones: OpcionesApp = {}) {
   api.use('/admin/cupones', crearRutasCupones());
   api.use('/direcciones', crearRutasDirecciones());
   api.use('/checkout', crearRutasCheckout());
+  api.use('/pedidos', crearRutasPedidos());
   if (opciones.rutasExtra) api.use(opciones.rutasExtra);
 
   app.use('/api', api);
