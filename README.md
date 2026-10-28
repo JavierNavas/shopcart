@@ -7,8 +7,9 @@ Este repositorio contiene **el servidor (API) y la base de datos**. Todo corre d
 no hace falta instalar Node.js ni SQL Server en tu computadora.
 
 > **Estado actual:** está lista la base de datos completa, las cuentas de usuario (registro, inicio de
-> sesión, roles y administración), el catálogo con su tienda pública y el inventario con kardex.
-> Carrito, checkout, pedidos y reportes se construyen sobre esta base.
+> sesión, roles y administración), el catálogo con su tienda pública, el inventario con kardex, el
+> carrito, los cupones y el checkout con pago. Gestión de pedidos, devoluciones y reportes se construyen
+> sobre esta base.
 
 ---
 
@@ -291,7 +292,7 @@ backend/
   src/middlewares/   validación, autenticación, roles y límite de intentos
   src/http/          esquemas y helpers comunes (id, paginación, montos)
   src/docs/          genera el OpenAPI desde los esquemas y sirve Scalar en /api/docs
-  src/modules/       auth/, usuarios/, catalogo/, inventario/, carrito/, cupones/ (luego checkout, pedidos...)
+  src/modules/       auth/, usuarios/, catalogo/, inventario/, carrito/, cupones/, direcciones/, checkout/ (luego pedidos, reportes...)
   tests/             pruebas de base de datos (db/) y de endpoints (api/)
 database/
   migrate.sh         aplica los scripts en orden y recuerda cuáles ya aplicó
@@ -380,7 +381,7 @@ Reglas importantes que la propia base hace cumplir (aunque alguien se salte el s
 stateDiagram-v2
     [*] --> PendientePago
     PendientePago --> Pagado: pago aprobado (sistema)
-    PendientePago --> Cancelado: pago rechazado / cliente
+    PendientePago --> Cancelado: cliente
     Pagado --> EnPreparacion: operador
     Pagado --> Cancelado: cliente u operador
     EnPreparacion --> Despachado: operador
@@ -394,7 +395,8 @@ stateDiagram-v2
 ```
 
 Qué rol puede hacer cada cambio (cliente, operador, administrador o el sistema automáticamente) está
-en la tabla `TransicionPedidoRoles`.
+en la tabla `TransicionPedidoRoles`. Al pagar, el pedido se crea en *PendientePago* y pasa a *Pagado* en
+la misma transacción (las dos líneas quedan en el historial). Un pago rechazado no crea pedido.
 
 ---
 
@@ -406,7 +408,7 @@ en la tabla `TransicionPedidoRoles`.
 | Contraseñas | Se guardan con **argon2id** (m=19456, t=2, p=1), nunca en texto. Deben tener 8+ caracteres con mayúscula, minúscula y número. | argon2id es el algoritmo recomendado por OWASP. |
 | Bloqueo por intentos | 4 intentos fallidos bloquean la cuenta 1 hora (configurable en la tabla `Parametros`). El login responde igual si el correo no existe o si la contraseña es incorrecta. | Frena a quien intenta adivinar contraseñas sin revelar qué correos existen. |
 | Sesión | *Access token* JWT de 15 minutos. *Refresh token* de 7 días en una cookie `HttpOnly; Secure; SameSite=Strict` limitada a `/api/auth`; en la base solo se guarda su huella SHA-256. Cada renovación entrega un token nuevo, y si alguien reusa uno viejo se cierran todas las sesiones de esa cadena. | Un token robado sirve poco tiempo, y el robo se detecta. |
-| Pedidos repetidos (idempotencia) | Checkout, pedido y pago reciben una **clave única** (UUID) desde el front. Si llega la misma petición dos veces (doble clic, red lenta), se devuelve el mismo resultado sin duplicar ni cobrar dos veces. Misma clave con contenido distinto → 422. Dos peticiones simultáneas → la segunda espera o recibe 409. | Evita pedidos duplicados y cobros dobles. |
+| Pagos repetidos (idempotencia) | Cada intento de pago lleva una **clave única** (UUID) en la cabecera `Idempotency-Key`. Si llega la misma petición dos veces (doble clic, red lenta), se devuelve el mismo pedido con `200` e `Idempotent-Replayed: true`, sin otro pedido ni otro cobro. Misma clave con otros datos → 422. Dos peticiones simultáneas con la misma clave → la segunda espera a la primera (o recibe 409 si tarda más de 5 s). La huella de la petición la calcula la base. Probado con 5 peticiones a la vez: un solo pedido. | Evita pedidos duplicados y cobros dobles. |
 | Reintento tras un fallo | Si un pago falla, esa clave queda con ese resultado; para reintentar se usa una clave nueva. | La misma clave siempre da la misma respuesta. |
 | Reserva de existencias | El detalle del checkout activo es la reserva (cantidad y precio congelados) y se refleja en `Variantes.ExistenciaReservada`. | No se duplican datos en otra tabla. |
 | Quién gestiona qué | El catálogo (categorías, productos, variantes, precios) solo lo modifica un administrador. El inventario (entradas, ajustes, kardex) lo manejan operadores y administradores. La búsqueda y el detalle de la tienda son públicos. | Separación de funciones, como en una tienda real. |
@@ -416,6 +418,11 @@ en la tabla `TransicionPedidoRoles`.
 | Ajustes de inventario | Cantidad con signo (+ suma, − resta) y motivo obligatorio. No puede dejar la existencia negativa ni por debajo de lo reservado. Cada movimiento bloquea la fila de la variante, así que dos ajustes simultáneos nunca dejan la existencia en negativo. | Cumple RF-03 incluso con varios operadores a la vez. |
 | Carrito | Invitado identificado por un token que genera la base (cabecera `X-Carrito-Token`); el cliente, por su sesión. Al iniciar sesión se fusiona: se suman cantidades sin pasar de lo disponible. Nunca se agrega más de lo disponible (física − reservada). El precio es el actual de la variante; el pedido lo congela. Lo que deja de venderse queda marcado y no suma al total. Operadores y administradores no tienen carrito. | Cumple RF-04 sin poder ver el carrito de otro (no hay id en la URL) y con montos exactos. |
 | Cupones | Un cupón por carrito (aplicar otro lo reemplaza). El de categoría descuenta solo esos productos y su mínimo se mide contra ellos. El descuento lo calcula la base y nunca pasa del subtotal, así el total no queda negativo. Cada rechazo tiene su código (`CUPON_VENCIDO`, `CUPON_AGOTADO`, `CUPON_MONTO_MINIMO`...). El uso se cuenta al crear el pedido, bloqueando la fila del cupón: con 3 usos disponibles y 8 pedidos a la vez, solo 3 lo consiguen (probado). Si el pedido se cancela, el uso se devuelve. | Cumple RF-05, incluido el límite con concurrencia. |
+| Checkout y reserva | Iniciar el pago congela precios, descuento y envío y **reserva la existencia 15 minutos** (configurable). Cada variante se reserva con un `UPDATE` condicional ("solo si alcanza"), en orden de variante para evitar deadlocks: con la última unidad y dos clientes a la vez, uno la reserva y el otro recibe `EXISTENCIA_INSUFICIENTE` con el nombre del producto (probado). Un checkout activo por cliente: iniciar otro cancela el anterior y devuelve su reserva. Si el carrito cambia después de iniciar, pagar responde `CHECKOUT_DESACTUALIZADO`. Cada minuto un proceso libera las reservas vencidas, y el pago revisa el vencimiento por su cuenta. | Cumple RF-06 sin sobreventa y con la reserva que se libera sola (RF-07). |
+| Pedido atómico | Pagar guarda en **una sola transacción**: pedido (con copia de la dirección), detalle congelado (SKU, nombre, variante, precio, descuento), salida de inventario en el kardex, uso del cupón, pago, historial de estados, checkout pagado y carrito convertido. Si algo falla (por ejemplo, el cupón se agotó un instante antes), no queda nada guardado y la reserva sigue (probado). | Cumple el criterio "se guardan juntos o no se guarda nada". |
+| Envío, descuento por línea e IVA | Envío Q35, gratis cuando subtotal − descuento llega a Q250 (tabla `Parametros`). El descuento del cupón se reparte entre las líneas en proporción a su total y la mayor absorbe el redondeo, así la suma cuadra al centavo (sirve para devoluciones parciales). IVA informativo = total − total / 1.12, ya incluido en los precios. | Montos exactos con `DECIMAL(18,2)`, calculados en la base. |
+| Pago simulado | La pasarela es simulada dentro del API: aprueba cualquier tarjeta salvo la terminada en `0000`, que se rechaza para poder ver el flujo. Solo se reciben y guardan los últimos 4 dígitos. Un rechazo no crea pedido: la reserva sigue hasta vencer y se puede reintentar con otra clave. | El enunciado no pide una pasarela real; nunca se manejan números de tarjeta completos. |
+| Lecturas sin bloqueo | Las bases usan `READ_COMMITTED_SNAPSHOT`: una lectura ve la última versión confirmada en lugar de esperar a que otra transacción termine de escribir. Lo que necesita exclusión (reservas, cupones, claves de idempotencia, último administrador) toma su candado explícito. Se activó al observar deadlocks entre lecturas de carritos y checkouts de clientes distintos; con esto la suite completa pasa 5 de 5 veces. | Menos bloqueos y ningún deadlock, sin perder las garantías de concurrencia. |
 | Administración de usuarios | Solo un administrador activo crea usuarios internos, los desactiva o les cambia el rol, y todo queda en la bitácora (sin la contraseña). Desactivar o cambiar el rol cierra las sesiones de ese usuario. Nunca se puede quedar el sistema sin un administrador activo, ni siquiera si dos administradores se desactivan entre sí al mismo tiempo. | Control y trazabilidad de quién hizo qué. |
 
 ---
@@ -512,13 +519,33 @@ Cupones de ejemplo en la base de demo: `BIENVENIDA10` (10 %, una vez por cliente
 Q300), `ROPA20` (20 % solo en ropa), `VENCIDO5` (ya venció) y `PROXIMAMENTE` (empieza en una semana).
 Sirven para ver cada respuesta: el cupón vencido responde `CUPON_VENCIDO` con la fecha en que venció.
 
+**Direcciones (cliente)**: todas bajo `/direcciones`
+
+| Método y ruta | Qué hace |
+|---------------|----------|
+| `GET /` · `POST /` | Mis direcciones · registrar una (quién recibe, dirección, zona, municipio, departamento, teléfono) |
+| `PUT /:id` · `DELETE /:id` | Modificar · eliminar (los pedidos conservan su copia de la dirección) |
+
+**Checkout y pago (cliente)**: todas bajo `/checkout`
+
+| Método y ruta | Qué hace |
+|---------------|----------|
+| `POST /` | Inicia el pago con `{ "idDireccion": 1 }`: congela el carrito y reserva la existencia 15 minutos |
+| `GET /:id` · `DELETE /:id` | Ver el checkout (con `segundosRestantes` para el temporizador) · cancelarlo y liberar la reserva |
+| `POST /:id/pagar` | Paga con la cabecera `Idempotency-Key: <uuid>` y `{ "totalEsperado": 155, "tarjeta": { "ultimosDigitos": "4242" } }`; devuelve el pedido (`SC-00000001`) |
+
+Para probarlo en Scalar: inicia sesión como `cliente1@shopcart.gt`, agrega un producto al carrito, registra
+una dirección, inicia el checkout y paga con una clave cualquiera (por ejemplo
+`3f1c2a9e-5b7d-4c8e-9a01-2b3c4d5e6f70`). Repite el mismo pago: verás el mismo pedido y la cabecera
+`Idempotent-Replayed: true`. Con `"ultimosDigitos": "0000"` el pago se rechaza.
+
 
 Registro, login y renovación permiten `RATE_LIMIT_AUTH_MAX` intentos por minuto desde la misma IP
 (10 por defecto); después responden 429.
 
 Códigos de respuesta más comunes: `400` datos inválidos · `401` sin sesión o sesión vencida ·
 `403` tu rol no tiene permiso · `404` no existe (o no es tuyo) · `409` conflicto (por ejemplo, correo
-ya registrado) · `422` regla de negocio (por ejemplo, último administrador) · `423` cuenta bloqueada ·
+ya registrado) · `402` pago rechazado · `422` regla de negocio (por ejemplo, último administrador) · `423` cuenta bloqueada ·
 `429` demasiados intentos.
 
 ---
@@ -556,4 +583,5 @@ feature/documentacion-api-scalar documentación OpenAPI y Scalar para probar el 
 feature/carrito                  carrito de cliente e invitado con fusión al iniciar sesión
 chore/lenguajes-github           GitHub cuenta los .sql como T-SQL
 feature/cupones                  cupones con rechazos específicos y límite de usos con concurrencia
+feature/checkout                 direcciones, checkout con reserva y pago idempotente que crea el pedido
 ```

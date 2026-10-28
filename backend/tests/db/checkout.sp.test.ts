@@ -347,7 +347,8 @@ describe('FR-506..507: pagar crea el pedido en una sola transacción', () => {
     const i = resultados.findIndex((r) => r.status === 'rejected');
     expect((resultados[i] as PromiseRejectedResult).reason.message).toMatch(/^CUPON_AGOTADO\|/);
 
-    const perdedor = clientes[i]!;
+    const perdedor = clientes[i];
+    if (!perdedor) throw new Error('Se esperaba un pago rechazado');
     expect(await contar('Pedidos', 'IDCheckout', perdedor.checkout.IDCheckout)).toBe(0);
     expect(await contar('Kardex', 'IDVariante', perdedor.idVariante)).toBe(0);
     expect(await existencias(perdedor.idVariante)).toEqual({ Fisica: 10, Reservada: 1 });
