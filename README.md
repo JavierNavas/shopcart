@@ -211,7 +211,7 @@ Todo queda muy por debajo del límite de 1 segundo.
 ## 5. Correr las pruebas automáticas
 
 ```bash
-docker compose --profile dev run --rm dev npm --prefix backend test
+docker compose --profile dev run --build --rm dev npm --prefix backend test
 ```
 
 La primera vez instala las dependencias del backend dentro del contenedor (tarda un par de minutos).
