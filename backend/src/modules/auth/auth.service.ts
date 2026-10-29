@@ -77,12 +77,20 @@ export async function iniciarSesion({ correo, contrasena }: LoginBody): Promise<
 
   const refresh = nuevoRefreshToken();
   const usuario = aPublico(
-    await repo.registrarAccesoExitoso({
-      idUsuario: credenciales.IDUsuario,
-      hashToken: refresh.hash,
-      familia: nuevaFamilia(),
-      expiraEn: refresh.expiraEn,
-    }),
+    await repo
+      .registrarAccesoExitoso({
+        idUsuario: credenciales.IDUsuario,
+        hashToken: refresh.hash,
+        familia: nuevaFamilia(),
+        expiraEn: refresh.expiraEn,
+      })
+      .catch(async (err: unknown) => {
+        // Otra petición simultánea bloqueó la cuenta: la respuesta debe ser idéntica a la de un intento fallido
+        // para no revelar que esta contraseña era la correcta.
+        if (!(err instanceof AppError) || err.codigo !== 'CUENTA_BLOQUEADA') throw err;
+        const actual = await repo.obtenerCredenciales(correo);
+        throw cuentaBloqueada(actual?.BloqueadoHasta ?? new Date());
+      }),
   );
   return { ...firmarAccessToken(usuario.idUsuario, usuario.rol), usuario, refreshToken: refresh.token };
 }
