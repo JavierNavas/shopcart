@@ -5,7 +5,7 @@ formato, para luego revisar sus zonas de alto riesgo.
 
 **Integración:** rama `docs/adopcion-odd` (desde `develop`).
 
-**Estado:** en curso.
+**Estado:** cerrado el 2026-10-29.
 
 ## Especificaciones
 
@@ -17,9 +17,9 @@ formato, para luego revisar sus zonas de alto riesgo.
 
 | ID | Specs | Ruta | Estado | Commits |
 |----|-------|------|--------|---------|
-| T1 | S1, S2 | directo | hecho | este commit |
-| T2 | S1, S2 | directo | hecho | este commit |
-| T3 | S3 | TDD | pendiente | — |
+| T1 | S1, S2 | directo | hecho | `b39294c` |
+| T2 | S1, S2 | directo | hecho | `b39294c`, `ce1dc39` |
+| T3 | S3 | TDD | hecho | ver documentos de cada módulo |
 
 - **T1:** `odd/README.md` con fases, formato, riesgos y el índice de documentos.
 - **T2:** un documento por funcionalidad de la Fase 1, con requisitos citados, commits reales y evidencia.
@@ -37,5 +37,16 @@ formato, para luego revisar sus zonas de alto riesgo.
 - L3 · T2 · Commits que superan ~400 líneas escritas (sin lockfile ni imágenes generadas): `ab5163d`,
   `1b8df6d`, `ad2e406`, `768bbed`, `77bcc39`, `362ca9a`, `4a78e65`, `59d2709`, `8b2d1ce`, `59ec3be`,
   `0ccb2fd`, `2c874e5`, `eb8663f`. No se reescribe la historia entregada.
+- L4 · T3 · Revisión de autenticación, carrito, checkout y pago, pedidos, IDOR y permisos SQL: 10 hallazgos,
+  4 confirmados y corregidos con prueba en rojo primero: bloqueo de cuenta uniforme
+  ([001](001-modelo-datos-auth.md) T10), `ERROR_INTERNO` → 503 ([errores-logs](errores-logs.md) T2), total cero
+  y dirección eliminada o sin referencias ([005](005-checkout.md) T3–T4).
+- L5 · T3 · Decisiones, no defectos, anotadas en el README: el bloqueo indica que la cuenta existe (costo de
+  frenar la fuerza bruta) y dos renovaciones simultáneas con la misma cookie cuentan como reuso (el frontend
+  de la Fase 2 renovará una sola vez). Para la Fase 2: el carrito muestra la reserva propia como falta de
+  existencia mientras el checkout está abierto.
+- L6 · T3 · Descartados: espera entre pagos de clientes distintos (no observada; la prueba de 8 pagos
+  simultáneos pasa), validación de id duplicada y candado exclusivo al leer el carrito (limpieza, sin impacto).
+- L7 · T3 · Suite completa 387/387 en verde el 2026-10-29; lint y typecheck sin errores.
 
-**Siguiente paso:** T3, revisión de riesgos.
+**Siguiente paso:** ninguno; la Fase 2 se trabaja con ODD desde su primer cambio.
