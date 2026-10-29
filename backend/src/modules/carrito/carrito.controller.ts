@@ -1,48 +1,46 @@
-import type { Request, Response } from 'express';
-import { usuarioDe } from '../../middlewares/auth.js';
+import type { Request } from 'express';
+import { manejador } from '../../http/manejador.js';
+import { aplicarCuponBody } from '../cupones/cupones.schemas.js';
 import type { Dueno } from './carrito.repository.js';
-import type { AgregarBody } from './carrito.schemas.js';
+import { agregarBody, cantidadBody, carritoHeaders, tokenObligatorio, varianteParams } from './carrito.schemas.js';
 import * as servicio from './carrito.service.js';
 
 // El dueño sale de la sesión; solo sin sesión se usa el token de invitado (nunca un id de carrito).
-function duenoDe(req: Request): Dueno {
-  if (req.usuario) return { idUsuario: req.usuario.idUsuario };
-  return { token: (req.validado?.headers as { 'x-carrito-token'?: string } | undefined)?.['x-carrito-token'] };
-}
-const varianteDe = (req: Request) => (req.validado?.params as { idVariante: number }).idVariante;
-const cantidadDe = (req: Request) => (req.validado?.body as { cantidad: number }).cantidad;
+const duenoDe = (req: Request, token: string | undefined): Dueno =>
+  req.usuario ? { idUsuario: req.usuario.idUsuario } : { token };
 
-export async function obtener(req: Request, res: Response) {
-  res.json({ carrito: await servicio.obtener(duenoDe(req)) });
-}
+export const obtener = manejador({ headers: carritoHeaders }, async ({ req, headers }, res) => {
+  res.json({ carrito: await servicio.obtener(duenoDe(req, headers['x-carrito-token'])) });
+});
 
-export async function agregar(req: Request, res: Response) {
-  const { idVariante, cantidad } = req.validado?.body as AgregarBody;
-  res.json({ carrito: await servicio.agregar(duenoDe(req), idVariante, cantidad) });
-}
+export const agregar = manejador({ headers: carritoHeaders, body: agregarBody }, async ({ req, headers, body }, res) => {
+  res.json({ carrito: await servicio.agregar(duenoDe(req, headers['x-carrito-token']), body.idVariante, body.cantidad) });
+});
 
-export async function cambiarCantidad(req: Request, res: Response) {
-  res.json({ carrito: await servicio.cambiarCantidad(duenoDe(req), varianteDe(req), cantidadDe(req)) });
-}
+export const cambiarCantidad = manejador(
+  { headers: carritoHeaders, params: varianteParams, body: cantidadBody },
+  async ({ req, headers, params, body }, res) => {
+    const dueno = duenoDe(req, headers['x-carrito-token']);
+    res.json({ carrito: await servicio.cambiarCantidad(dueno, params.idVariante, body.cantidad) });
+  },
+);
 
-export async function quitar(req: Request, res: Response) {
-  res.json({ carrito: await servicio.quitar(duenoDe(req), varianteDe(req)) });
-}
+export const quitar = manejador({ headers: carritoHeaders, params: varianteParams }, async ({ req, headers, params }, res) => {
+  res.json({ carrito: await servicio.quitar(duenoDe(req, headers['x-carrito-token']), params.idVariante) });
+});
 
-export async function vaciar(req: Request, res: Response) {
-  res.json({ carrito: await servicio.vaciar(duenoDe(req)) });
-}
+export const vaciar = manejador({ headers: carritoHeaders }, async ({ req, headers }, res) => {
+  res.json({ carrito: await servicio.vaciar(duenoDe(req, headers['x-carrito-token'])) });
+});
 
-export async function aplicarCupon(req: Request, res: Response) {
-  const { codigo } = req.validado?.body as { codigo: string };
-  res.json({ carrito: await servicio.aplicarCupon(usuarioDe(req).idUsuario, codigo) });
-}
+export const aplicarCupon = manejador({ body: aplicarCuponBody }, async ({ body, sesion }, res) => {
+  res.json({ carrito: await servicio.aplicarCupon(sesion.idUsuario, body.codigo) });
+});
 
-export async function quitarCupon(req: Request, res: Response) {
-  res.json({ carrito: await servicio.quitarCupon(usuarioDe(req).idUsuario) });
-}
+export const quitarCupon = manejador({}, async ({ sesion }, res) => {
+  res.json({ carrito: await servicio.quitarCupon(sesion.idUsuario) });
+});
 
-export async function fusionar(req: Request, res: Response) {
-  const token = (req.validado?.headers as { 'x-carrito-token': string })['x-carrito-token'];
-  res.json({ carrito: await servicio.fusionar(usuarioDe(req).idUsuario, token) });
-}
+export const fusionar = manejador({ headers: tokenObligatorio }, async ({ headers, sesion }, res) => {
+  res.json({ carrito: await servicio.fusionar(sesion.idUsuario, headers['x-carrito-token']) });
+});

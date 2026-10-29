@@ -1,31 +1,26 @@
-import type { Request, Response } from 'express';
-import { usuarioDe } from '../../middlewares/auth.js';
-import type { CodigoRol } from '../../types/express.js';
-import type { CrearBody, ListarQuery } from './usuarios.schemas.js';
+import { idParams } from '../../http/comunes.js';
+import { manejador } from '../../http/manejador.js';
+import { crearBody, estadoBody, listarQuery, rolBody } from './usuarios.schemas.js';
 import * as servicio from './usuarios.service.js';
 
 // @IDUsuarioAccion siempre es el admin del token, nunca un dato del request.
 
-const idDe = (req: Request) => (req.validado?.params as { id: number }).id;
+export const listar = manejador({ query: listarQuery }, async ({ query, sesion }, res) => {
+  res.json(await servicio.listar(sesion.idUsuario, query));
+});
 
-export async function listar(req: Request, res: Response) {
-  res.json(await servicio.listar(usuarioDe(req).idUsuario, req.validado?.query as ListarQuery));
-}
+export const obtener = manejador({ params: idParams }, async ({ params, sesion }, res) => {
+  res.json({ usuario: await servicio.obtener(sesion.idUsuario, params.id) });
+});
 
-export async function obtener(req: Request, res: Response) {
-  res.json({ usuario: await servicio.obtener(usuarioDe(req).idUsuario, idDe(req)) });
-}
+export const crear = manejador({ body: crearBody }, async ({ body, sesion }, res) => {
+  res.status(201).json({ usuario: await servicio.crear(sesion.idUsuario, body) });
+});
 
-export async function crear(req: Request, res: Response) {
-  res.status(201).json({ usuario: await servicio.crear(usuarioDe(req).idUsuario, req.validado?.body as CrearBody) });
-}
+export const cambiarEstado = manejador({ params: idParams, body: estadoBody }, async ({ params, body, sesion }, res) => {
+  res.json({ usuario: await servicio.cambiarEstado(sesion.idUsuario, params.id, body.activo) });
+});
 
-export async function cambiarEstado(req: Request, res: Response) {
-  const { activo } = req.validado?.body as { activo: boolean };
-  res.json({ usuario: await servicio.cambiarEstado(usuarioDe(req).idUsuario, idDe(req), activo) });
-}
-
-export async function cambiarRol(req: Request, res: Response) {
-  const { rol } = req.validado?.body as { rol: CodigoRol };
-  res.json({ usuario: await servicio.cambiarRol(usuarioDe(req).idUsuario, idDe(req), rol) });
-}
+export const cambiarRol = manejador({ params: idParams, body: rolBody }, async ({ params, body, sesion }, res) => {
+  res.json({ usuario: await servicio.cambiarRol(sesion.idUsuario, params.id, body.rol) });
+});

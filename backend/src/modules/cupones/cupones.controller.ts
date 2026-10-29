@@ -1,27 +1,24 @@
-import type { Request, Response } from 'express';
-import { usuarioDe } from '../../middlewares/auth.js';
-import type { CuponActualizarBody, CuponBody, CuponesQuery } from './cupones.schemas.js';
+import { idParams } from '../../http/comunes.js';
+import { manejador } from '../../http/manejador.js';
+import { cuponActualizarBody, cuponBody, cuponesQuery } from './cupones.schemas.js';
 import * as servicio from './cupones.service.js';
 
-const idDe = (req: Request) => (req.validado?.params as { id: number }).id;
-const accionDe = (req: Request) => usuarioDe(req).idUsuario;
+export const listar = manejador({ query: cuponesQuery }, async ({ query, sesion }, res) => {
+  res.json(await servicio.listar(sesion.idUsuario, query));
+});
 
-export async function listar(req: Request, res: Response) {
-  res.json(await servicio.listar(accionDe(req), req.validado?.query as CuponesQuery));
-}
+export const obtener = manejador({ params: idParams }, async ({ params, sesion }, res) => {
+  res.json({ cupon: await servicio.obtener(sesion.idUsuario, params.id) });
+});
 
-export async function obtener(req: Request, res: Response) {
-  res.json({ cupon: await servicio.obtener(accionDe(req), idDe(req)) });
-}
+export const crear = manejador({ body: cuponBody }, async ({ body, sesion }, res) => {
+  res.status(201).json({ cupon: await servicio.crear(sesion.idUsuario, body) });
+});
 
-export async function crear(req: Request, res: Response) {
-  res.status(201).json({ cupon: await servicio.crear(accionDe(req), req.validado?.body as CuponBody) });
-}
+export const actualizar = manejador({ params: idParams, body: cuponActualizarBody }, async ({ params, body, sesion }, res) => {
+  res.json({ cupon: await servicio.actualizar(sesion.idUsuario, params.id, body) });
+});
 
-export async function actualizar(req: Request, res: Response) {
-  res.json({ cupon: await servicio.actualizar(accionDe(req), idDe(req), req.validado?.body as CuponActualizarBody) });
-}
-
-export async function eliminar(req: Request, res: Response) {
-  res.json(await servicio.eliminar(accionDe(req), idDe(req)));
-}
+export const eliminar = manejador({ params: idParams }, async ({ params, sesion }, res) => {
+  res.json(await servicio.eliminar(sesion.idUsuario, params.id));
+});
