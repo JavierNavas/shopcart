@@ -1,27 +1,25 @@
-import type { Request, Response } from 'express';
-import { usuarioDe } from '../../middlewares/auth.js';
-import type { CarritosQuery, PeriodoQuery, TopProductosQuery, VentasQuery } from './reportes.schemas.js';
+import { manejador } from '../../http/manejador.js';
+import { carritosQuery, periodoQuery, topProductosQuery, ventasQuery } from './reportes.schemas.js';
 import * as servicio from './reportes.service.js';
 
 // La base vuelve a comprobar que quien consulta es un administrador activo.
-const accionDe = (req: Request) => usuarioDe(req).idUsuario;
 
-export async function resumen(req: Request, res: Response) {
-  res.json(await servicio.resumen(accionDe(req), req.validado?.query as PeriodoQuery));
-}
+export const resumen = manejador({ query: periodoQuery }, async ({ query, sesion }, res) => {
+  res.json(await servicio.resumen(sesion.idUsuario, query));
+});
 
-export async function ventas(req: Request, res: Response) {
-  res.json(await servicio.ventas(accionDe(req), req.validado?.query as VentasQuery));
-}
+export const ventas = manejador({ query: ventasQuery }, async ({ query, sesion }, res) => {
+  res.json(await servicio.ventas(sesion.idUsuario, query));
+});
 
-export async function ventasPorCategoria(req: Request, res: Response) {
-  res.json(await servicio.ventasPorCategoria(accionDe(req), req.validado?.query as PeriodoQuery));
-}
+export const ventasPorCategoria = manejador({ query: periodoQuery }, async ({ query, sesion }, res) => {
+  res.json(await servicio.ventasPorCategoria(sesion.idUsuario, query));
+});
 
-export async function topProductos(req: Request, res: Response) {
-  res.json(await servicio.topProductos(accionDe(req), req.validado?.query as TopProductosQuery));
-}
+export const topProductos = manejador({ query: topProductosQuery }, async ({ query, sesion }, res) => {
+  res.json(await servicio.topProductos(sesion.idUsuario, query));
+});
 
-export async function carritosAbandonados(req: Request, res: Response) {
-  res.json(await servicio.carritosAbandonados(accionDe(req), req.validado?.query as CarritosQuery));
-}
+export const carritosAbandonados = manejador({ query: carritosQuery }, async ({ query, sesion }, res) => {
+  res.json(await servicio.carritosAbandonados(sesion.idUsuario, query));
+});

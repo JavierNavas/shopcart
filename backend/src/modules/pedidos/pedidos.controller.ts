@@ -1,24 +1,28 @@
-import type { Request, Response } from 'express';
-import { usuarioDe } from '../../middlewares/auth.js';
-import type { CambiarEstadoBody, DevolucionBody, PedidosQuery } from './pedidos.schemas.js';
+import { idParams } from '../../http/esquemas.js';
+import { manejador } from '../../http/manejador.js';
+import { cambiarEstadoBody, devolucionBody, pedidosQuery } from './pedidos.schemas.js';
 import * as servicio from './pedidos.service.js';
 
 // Quién actúa sale de la sesión; la base decide qué puede ver y hacer según su rol.
-const accionDe = (req: Request) => usuarioDe(req).idUsuario;
-const idDe = (req: Request) => (req.validado?.params as { id: number }).id;
 
-export async function listar(req: Request, res: Response) {
-  res.json(await servicio.listar(accionDe(req), req.validado?.query as PedidosQuery));
-}
+export const listar = manejador({ query: pedidosQuery }, async ({ query, sesion }, res) => {
+  res.json(await servicio.listar(sesion.idUsuario, query));
+});
 
-export async function obtener(req: Request, res: Response) {
-  res.json({ pedido: await servicio.obtener(accionDe(req), idDe(req)) });
-}
+export const obtener = manejador({ params: idParams }, async ({ params, sesion }, res) => {
+  res.json({ pedido: await servicio.obtener(sesion.idUsuario, params.id) });
+});
 
-export async function cambiarEstado(req: Request, res: Response) {
-  res.json({ pedido: await servicio.cambiarEstado(accionDe(req), idDe(req), req.validado?.body as CambiarEstadoBody) });
-}
+export const cambiarEstado = manejador(
+  { params: idParams, body: cambiarEstadoBody },
+  async ({ params, body, sesion }, res) => {
+    res.json({ pedido: await servicio.cambiarEstado(sesion.idUsuario, params.id, body) });
+  },
+);
 
-export async function registrarDevolucion(req: Request, res: Response) {
-  res.status(201).json({ pedido: await servicio.registrarDevolucion(accionDe(req), idDe(req), req.validado?.body as DevolucionBody) });
-}
+export const registrarDevolucion = manejador(
+  { params: idParams, body: devolucionBody },
+  async ({ params, body, sesion }, res) => {
+    res.status(201).json({ pedido: await servicio.registrarDevolucion(sesion.idUsuario, params.id, body) });
+  },
+);

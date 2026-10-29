@@ -1,4 +1,5 @@
-import { atributosComoObjeto, consultarPagina, direccionSql } from '../../http/comunes.js';
+import { atributosComoObjeto, leerLista } from '../../db/json.js';
+import { consultarPagina, direccionSql } from '../../http/paginacion.js';
 import * as repo from './catalogo.repository.js';
 import type {
   BusquedaQuery,
@@ -22,8 +23,6 @@ interface VarianteJson {
   ExistenciaDisponible: number;
   Atributos?: { Atributo: string; Valor: string }[];
 }
-
-const leerJson = <T>(valor: string | null): T[] => (valor ? (JSON.parse(valor) as T[]) : []);
 
 const atributos = (v: VarianteJson) => atributosComoObjeto(v.Atributos);
 
@@ -53,7 +52,7 @@ function productoBase(fila: repo.DetalleFila) {
     categoria: fila.NombreCategoria,
     nombre: fila.Nombre,
     descripcion: fila.Descripcion,
-    imagenes: leerJson<{ Url: string }>(fila.Imagenes).map((i) => i.Url),
+    imagenes: leerLista<{ Url: string }>(fila.Imagenes).map((i) => i.Url),
   };
 }
 
@@ -63,7 +62,7 @@ function productoAdmin(fila: repo.DetalleFila) {
     activo: fila.Activo,
     creadoEn: fila.CreadoEn,
     actualizadoEn: fila.ActualizadoEn,
-    variantes: leerJson<VarianteJson>(fila.Variantes).map((v) => ({
+    variantes: leerLista<VarianteJson>(fila.Variantes).map((v) => ({
       idVariante: v.IDVariante,
       sku: v.SKU,
       precio: v.Precio,
@@ -79,7 +78,7 @@ function productoAdmin(fila: repo.DetalleFila) {
 function productoPublico(fila: repo.DetalleFila) {
   return {
     ...productoBase(fila),
-    variantes: leerJson<VarianteJson>(fila.Variantes).map((v) => ({
+    variantes: leerLista<VarianteJson>(fila.Variantes).map((v) => ({
       idVariante: v.IDVariante,
       sku: v.SKU,
       precio: v.Precio,
@@ -122,7 +121,8 @@ export async function buscar(q: BusquedaQuery, incluirInactivos = false) {
   }));
 }
 
-export const detallePublico = async (idProducto: number) => productoPublico(await repo.obtenerProducto(idProducto, true));
+export const detallePublico = async (idProducto: number) =>
+  productoPublico(await repo.obtenerProducto(idProducto, true));
 export const categoriasPublicas = async () => (await repo.listarCategorias(false)).map(categoriaPublica);
 
 // ---- Administración ----
@@ -134,15 +134,20 @@ export const crearCategoria = async (idAccion: number, datos: CategoriaBody) =>
   categoria(await repo.crearCategoria(idAccion, datos.nombre, datos.descripcion ?? null));
 
 export const actualizarCategoria = async (idAccion: number, idCategoria: number, datos: CategoriaActualizarBody) =>
-  categoria(await repo.actualizarCategoria(idAccion, idCategoria, { ...datos, descripcion: datos.descripcion ?? null }));
+  categoria(
+    await repo.actualizarCategoria(idAccion, idCategoria, { ...datos, descripcion: datos.descripcion ?? null }),
+  );
 
-export const eliminarCategoria = (idAccion: number, idCategoria: number) => repo.eliminarCategoria(idAccion, idCategoria);
+export const eliminarCategoria = (idAccion: number, idCategoria: number) =>
+  repo.eliminarCategoria(idAccion, idCategoria);
 
 export const crearProducto = async (idAccion: number, datos: ProductoBody) =>
   productoAdmin(await repo.crearProducto(idAccion, { ...datos, descripcion: datos.descripcion ?? null }));
 
 export const actualizarProducto = async (idAccion: number, idProducto: number, datos: ProductoActualizarBody) =>
-  productoAdmin(await repo.actualizarProducto(idAccion, idProducto, { ...datos, descripcion: datos.descripcion ?? null }));
+  productoAdmin(
+    await repo.actualizarProducto(idAccion, idProducto, { ...datos, descripcion: datos.descripcion ?? null }),
+  );
 
 export const eliminarProducto = async (idAccion: number, idProducto: number) => ({
   accion: (await repo.eliminarProducto(idAccion, idProducto)).Accion,

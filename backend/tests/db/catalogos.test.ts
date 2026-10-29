@@ -22,7 +22,9 @@ describe('catálogos fijos', () => {
   });
 
   it('FR-028: estados de pedido con sus IDs y si son finales', async () => {
-    expect(await filas('SELECT IDEstadoPedido, Codigo, EsFinal FROM dbo.EstadosPedido ORDER BY IDEstadoPedido')).toEqual([
+    expect(
+      await filas('SELECT IDEstadoPedido, Codigo, EsFinal FROM dbo.EstadosPedido ORDER BY IDEstadoPedido'),
+    ).toEqual([
       { IDEstadoPedido: 1, Codigo: 'PendientePago', EsFinal: false },
       { IDEstadoPedido: 2, Codigo: 'Pagado', EsFinal: false },
       { IDEstadoPedido: 3, Codigo: 'EnPreparacion', EsFinal: false },
@@ -60,7 +62,9 @@ describe('catálogos fijos', () => {
   });
 
   it('FR-028: tipos de movimiento de inventario con signo y si exigen motivo', async () => {
-    expect(await filas('SELECT Codigo, Signo, RequiereMotivo FROM dbo.TiposMovimiento ORDER BY IDTipoMovimiento')).toEqual([
+    expect(
+      await filas('SELECT Codigo, Signo, RequiereMotivo FROM dbo.TiposMovimiento ORDER BY IDTipoMovimiento'),
+    ).toEqual([
       { Codigo: 'ENTRADA', Signo: 1, RequiereMotivo: false },
       { Codigo: 'VENTA', Signo: -1, RequiereMotivo: false },
       { Codigo: 'AJUSTE_POSITIVO', Signo: 1, RequiereMotivo: true },

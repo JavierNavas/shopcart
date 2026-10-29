@@ -54,12 +54,18 @@ export const actualizar = (idAccion: number, idCupon: number, d: CuponActualizar
   });
 
 export const eliminar = (idAccion: number, idCupon: number) =>
-  execSpFila<{ Accion: 'ELIMINADO' | 'DESACTIVADO' }>('dbo.SP_Cupones_Eliminar', { ...accion(idAccion), ...cupon(idCupon) });
+  execSpFila<{ Accion: 'ELIMINADO' | 'DESACTIVADO' }>('dbo.SP_Cupones_Eliminar', {
+    ...accion(idAccion),
+    ...cupon(idCupon),
+  });
 
 export const obtener = (idAccion: number, idCupon: number) =>
   execSpFila<CuponFila>('dbo.SP_Cupones_Obtener', { ...accion(idAccion), ...cupon(idCupon) });
 
-export const listar = (idAccion: number, f: { texto?: string; activo?: boolean; pagina: number; tamanoPagina: number }) =>
+export const listar = (
+  idAccion: number,
+  f: { texto?: string; activo?: boolean; pagina: number; tamanoPagina: number },
+) =>
   execSp<CuponFila & { TotalFilas: number }>('dbo.SP_Cupones_Listar', {
     ...accion(idAccion),
     Texto: { type: sql.NVarChar(100), value: f.texto ?? null },

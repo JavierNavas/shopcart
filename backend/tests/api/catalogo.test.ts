@@ -74,7 +74,13 @@ describe('gestión de categorías (ADMIN)', () => {
     const res = await request(app).delete(`/api/admin/catalogo/categorias/${conProductos}`).set(comoAdmin);
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('CATEGORIA_CON_PRODUCTOS');
-    expect((await request(app).delete(`/api/admin/catalogo/categorias/${await categoria()}`).set(comoAdmin)).status).toBe(204);
+    expect(
+      (
+        await request(app)
+          .delete(`/api/admin/catalogo/categorias/${await categoria()}`)
+          .set(comoAdmin)
+      ).status,
+    ).toBe(204);
   });
 
   it('FR-101: un OPERADOR recibe 403 y sin sesión 401', async () => {
@@ -137,7 +143,9 @@ describe('gestión de productos (ADMIN)', () => {
       .set(comoAdmin)
       .send({ precio: 175, activa: false });
     expect(res.status).toBe(200);
-    expect(res.body.producto.variantes.find((v: { idVariante: number }) => v.idVariante === variante?.idVariante)).toMatchObject({
+    expect(
+      res.body.producto.variantes.find((v: { idVariante: number }) => v.idVariante === variante?.idVariante),
+    ).toMatchObject({
       precio: 175,
       activa: false,
     });
@@ -149,16 +157,21 @@ describe('gestión de productos (ADMIN)', () => {
       .post('/api/admin/catalogo/productos')
       .set(comoAdmin)
       .send({ idCategoria: id, nombre: 'Temporal', variantes: [{ sku: sku(), precio: 5 }] });
-    const borrado = await request(app).delete(`/api/admin/catalogo/productos/${sinHistorial.body.producto.idProducto}`).set(comoAdmin);
+    const borrado = await request(app)
+      .delete(`/api/admin/catalogo/productos/${sinHistorial.body.producto.idProducto}`)
+      .set(comoAdmin);
     expect(borrado.body).toEqual({ accion: 'ELIMINADO' });
 
     const conKardex = await producto(id);
-    const desactivado = await request(app).delete(`/api/admin/catalogo/productos/${conKardex.idProducto}`).set(comoAdmin);
+    const desactivado = await request(app)
+      .delete(`/api/admin/catalogo/productos/${conKardex.idProducto}`)
+      .set(comoAdmin);
     expect(desactivado.body).toEqual({ accion: 'DESACTIVADO' });
     expect((await request(app).get(`/api/catalogo/productos/${conKardex.idProducto}`)).status).toBe(404);
-    expect((await request(app).get(`/api/admin/catalogo/productos/${conKardex.idProducto}`).set(comoAdmin)).body.producto.activo).toBe(
-      false,
-    );
+    expect(
+      (await request(app).get(`/api/admin/catalogo/productos/${conKardex.idProducto}`).set(comoAdmin)).body.producto
+        .activo,
+    ).toBe(false);
   });
 });
 
@@ -192,7 +205,9 @@ describe('tienda pública', () => {
   it('filtros de precio vacíos equivalen a no filtrar', async () => {
     const id = await categoria();
     await producto(id);
-    const res = await request(app).get('/api/catalogo/productos').query({ categoria: id, precioMin: '', precioMax: '' });
+    const res = await request(app)
+      .get('/api/catalogo/productos')
+      .query({ categoria: id, precioMin: '', precioMax: '' });
     expect(res.status).toBe(200);
     expect(res.body.total).toBe(1);
   });

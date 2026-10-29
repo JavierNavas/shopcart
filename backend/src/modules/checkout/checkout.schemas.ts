@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { id, montoNoNegativo } from '../../http/comunes.js';
+import { id, montoNoNegativo } from '../../http/esquemas.js';
 
 export const iniciarBody = z.object({ idDireccion: id });
 

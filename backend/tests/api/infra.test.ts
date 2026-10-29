@@ -1,8 +1,10 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { Router } from 'express';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { crearApp } from '../../src/app.js';
 import { traducirErrorSql } from '../../src/db/sqlErrors.js';
+import { DEFENSAS_DE_LA_BASE, ESTADO_POR_CODIGO } from '../../src/errors/codigos.js';
 import { AppError } from '../../src/errors/AppError.js';
 
 // Rutas solo de prueba para provocar errores y ver cómo responde el manejador central.
@@ -88,5 +90,27 @@ describe('traducción de errores de SQL Server', () => {
 
   it('un error de SQL que no es de negocio no se traduce', () => {
     expect(traducirErrorSql({ number: 208, message: "Invalid object name 'x'" })).toBeUndefined();
+  });
+
+  it('las defensas de la base (triggers) se tratan como error del servidor, sin publicar su mensaje', () => {
+    expect(traducirErrorSql({ number: 50401, message: 'MOVIMIENTO_INVALIDO|El signo no coincide' })).toBeUndefined();
+    expect(traducirErrorSql({ number: 50901, message: 'BITACORA_INMUTABLE|No se modifica' })).toBeUndefined();
+  });
+
+  it('un código de negocio que el API no conoce no se adivina: queda como error del servidor', () => {
+    expect(traducirErrorSql({ number: 50999, message: 'CODIGO_DESCONOCIDO|Algo' })).toBeUndefined();
+  });
+
+  it('todo código que lanzan los scripts de la base tiene su estado HTTP', () => {
+    const dir = new URL('../../../database/scripts/', import.meta.url);
+    const codigos = new Set(
+      readdirSync(dir)
+        .filter((f) => f.endsWith('.sql'))
+        // 'CODIGO|mensaje' literal, y los problemas de cupón que FU_Carrito_ErrorCupon arma como @Problema + '|'.
+        .flatMap((f) => [...readFileSync(new URL(f, dir), 'utf8').matchAll(/N?'([A-Z][A-Z_]+)\||'(CUPON_[A-Z_]+)'/g)])
+        .map((m) => m[1] ?? m[2] ?? ''),
+    );
+    expect(codigos.size).toBeGreaterThan(30);
+    expect([...codigos].filter((c) => !(c in ESTADO_POR_CODIGO) && !DEFENSAS_DE_LA_BASE.includes(c))).toEqual([]);
   });
 });

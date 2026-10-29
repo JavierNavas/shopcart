@@ -5,7 +5,8 @@ import { agregarBody, cantidadBody, carritoHeaders, tokenObligatorio, variantePa
 const etiqueta = 'Carrito';
 const acceso: Operacion['acceso'] = 'opcional';
 const headers = carritoHeaders;
-const CARRITO = '`{ carrito: { tokenInvitado, lineas, cupon, resumen: { cantidadArticulos, subtotal, descuento, total } } }`';
+const CARRITO =
+  '`{ carrito: { tokenInvitado, lineas, cupon, resumen: { cantidadArticulos, subtotal, descuento, total } } }`';
 const SOLO_CLIENTES = 'Un OPERADOR o ADMIN no tiene carrito (`PERMISO_DENEGADO`)';
 const NO_ESTA = 'El producto no está en el carrito o ya no se vende (`NO_ENCONTRADO`)';
 const SIN_EXISTENCIA = 'Pide más de lo disponible (`EXISTENCIA_INSUFICIENTE`, el mensaje dice cuántas hay)';
@@ -33,7 +34,12 @@ export const operaciones: Operacion[] = [
     headers,
     body: agregarBody,
     ejemplo: { idVariante: 1, cantidad: 2 },
-    respuestas: { 200: CARRITO, 403: SOLO_CLIENTES, 404: 'La variante no existe o no está a la venta (`NO_ENCONTRADO`)', 422: SIN_EXISTENCIA },
+    respuestas: {
+      200: CARRITO,
+      403: SOLO_CLIENTES,
+      404: 'La variante no existe o no está a la venta (`NO_ENCONTRADO`)',
+      422: SIN_EXISTENCIA,
+    },
   },
   {
     metodo: 'put',

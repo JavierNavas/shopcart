@@ -44,7 +44,10 @@ describe('direcciones', () => {
     const id = creada.body.direccion.idDireccion;
 
     expect((await request(app).get('/api/direcciones').set(cliente)).body.items).toHaveLength(1);
-    const cambiada = await request(app).put(`/api/direcciones/${id}`).set(cliente).send({ ...direccion, municipio: 'Mixco' });
+    const cambiada = await request(app)
+      .put(`/api/direcciones/${id}`)
+      .set(cliente)
+      .send({ ...direccion, municipio: 'Mixco' });
     expect(cambiada.body.direccion.municipio).toBe('Mixco');
 
     const otro = await sesion();
@@ -57,9 +60,22 @@ describe('direcciones', () => {
 
   it('valida el teléfono y exige sesión de cliente', async () => {
     const cliente = await sesion();
-    expect((await request(app).post('/api/direcciones').set(cliente).send({ ...direccion, telefono: 'abc' })).status).toBe(400);
+    expect(
+      (
+        await request(app)
+          .post('/api/direcciones')
+          .set(cliente)
+          .send({ ...direccion, telefono: 'abc' })
+      ).status,
+    ).toBe(400);
     expect((await request(app).get('/api/direcciones')).status).toBe(401);
-    expect((await request(app).get('/api/direcciones').set(await sesion('OPERADOR'))).status).toBe(403);
+    expect(
+      (
+        await request(app)
+          .get('/api/direcciones')
+          .set(await sesion('OPERADOR'))
+      ).status,
+    ).toBe(403);
   });
 });
 
@@ -77,7 +93,9 @@ describe('checkout y pago', () => {
       resumen: { subtotal: 120, descuento: 0, costoEnvio: 35, total: 155 },
     });
     expect(checkout.segundosRestantes).toBeGreaterThan(14 * 60);
-    expect((await request(app).get(`/api/checkout/${checkout.idCheckout}`).set(cliente)).body.checkout.idCheckout).toBe(checkout.idCheckout);
+    expect((await request(app).get(`/api/checkout/${checkout.idCheckout}`).set(cliente)).body.checkout.idCheckout).toBe(
+      checkout.idCheckout,
+    );
 
     const clave = randomUUID();
     const pago = () =>
@@ -106,8 +124,14 @@ describe('checkout y pago', () => {
     const { checkout } = (await request(app).post('/api/checkout').set(cliente).send({ idDireccion })).body;
     const cuerpo = { totalEsperado: 155, tarjeta: { ultimosDigitos: '4242' } };
 
-    expect((await request(app).post(`/api/checkout/${checkout.idCheckout}/pagar`).set(cliente).send(cuerpo)).status).toBe(400);
-    const mala = await request(app).post(`/api/checkout/${checkout.idCheckout}/pagar`).set(cliente).set('Idempotency-Key', 'abc').send(cuerpo);
+    expect(
+      (await request(app).post(`/api/checkout/${checkout.idCheckout}/pagar`).set(cliente).send(cuerpo)).status,
+    ).toBe(400);
+    const mala = await request(app)
+      .post(`/api/checkout/${checkout.idCheckout}/pagar`)
+      .set(cliente)
+      .set('Idempotency-Key', 'abc')
+      .send(cuerpo);
     expect(mala.status).toBe(400);
   });
 

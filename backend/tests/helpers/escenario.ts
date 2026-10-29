@@ -7,11 +7,7 @@ import { crearUsuarioDirecto, sufijo } from './datos.js';
 
 export type Valores = Record<string, unknown>;
 
-export async function insertar(
-  admin: sql.ConnectionPool,
-  tabla: string,
-  valores: Valores,
-): Promise<number> {
+export async function insertar(admin: sql.ConnectionPool, tabla: string, valores: Valores): Promise<number> {
   const request = admin.request();
   const columnas = Object.keys(valores);
   columnas.forEach((columna, i) => request.input(`p${i}`, valores[columna]));
@@ -36,9 +32,7 @@ export async function actualizar(
     request.input(`p${i}`, valores[columna]);
     return `[${columna}] = @p${i}`;
   });
-  await request.query(
-    `UPDATE dbo.[${tabla}] SET ${asignaciones.join(', ')} WHERE [${columnaId}] = @id;`,
-  );
+  await request.query(`UPDATE dbo.[${tabla}] SET ${asignaciones.join(', ')} WHERE [${columnaId}] = @id;`);
 }
 
 export async function idCatalogo(

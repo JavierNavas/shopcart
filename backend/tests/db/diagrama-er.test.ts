@@ -28,7 +28,9 @@ describe('diagrama entidad-relación', () => {
     ).recordset.map((t) => t.name);
     expect(tablas.length).toBeGreaterThan(0);
     for (const tabla of tablas) {
-      expect(diagramas.completo, tabla).toMatch(new RegExp(`\\n {4}${tabla} \\[label=<[^\\n]*<b>${tabla}</b>[^\\n]*<b>PK`));
+      expect(diagramas.completo, tabla).toMatch(
+        new RegExp(`\\n {4}${tabla} \\[label=<[^\\n]*<b>${tabla}</b>[^\\n]*<b>PK`),
+      );
     }
   });
 

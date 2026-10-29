@@ -40,7 +40,10 @@ describe('reportes del administrador', () => {
       carritosAbandonados: expect.any(Number),
     });
 
-    const ventas = await request(app).get('/api/admin/reportes/ventas').query({ ...periodo, agrupacion: 'DIA' }).set(comoAdmin);
+    const ventas = await request(app)
+      .get('/api/admin/reportes/ventas')
+      .query({ ...periodo, agrupacion: 'DIA' })
+      .set(comoAdmin);
     expect(ventas.status).toBe(200);
     expect(ventas.body.agrupacion).toBe('DIA');
     expect(ventas.body.items).toHaveLength(7);
@@ -58,10 +61,16 @@ describe('reportes del administrador', () => {
     const categorias = await request(app).get('/api/admin/reportes/ventas-por-categoria').query(periodo).set(comoAdmin);
     expect([categorias.status, Array.isArray(categorias.body.items)]).toEqual([200, true]);
 
-    const top = await request(app).get('/api/admin/reportes/top-productos').query({ ...periodo, limite: 5 }).set(comoAdmin);
+    const top = await request(app)
+      .get('/api/admin/reportes/top-productos')
+      .query({ ...periodo, limite: 5 })
+      .set(comoAdmin);
     expect([top.status, Array.isArray(top.body.items)]).toEqual([200, true]);
 
-    const carritos = await request(app).get('/api/admin/reportes/carritos-abandonados').query({ horas: 1 }).set(comoAdmin);
+    const carritos = await request(app)
+      .get('/api/admin/reportes/carritos-abandonados')
+      .query({ horas: 1 })
+      .set(comoAdmin);
     expect(carritos.status).toBe(200);
     expect(carritos.body).toMatchObject({ items: expect.any(Array), page: 1, pageSize: 20, total: expect.any(Number) });
   });
@@ -69,10 +78,17 @@ describe('reportes del administrador', () => {
   it('valida los filtros y solo el administrador entra', async () => {
     const mala = await request(app).get('/api/admin/reportes/ventas').query({ agrupacion: 'HORA' }).set(comoAdmin);
     expect([mala.status, mala.body.error.code]).toEqual([400, 'VALIDACION']);
-    expect((await request(app).get('/api/admin/reportes/resumen').query({ desde: '05/01/2026' }).set(comoAdmin)).status).toBe(400);
-    expect((await request(app).get('/api/admin/reportes/top-productos').query({ limite: 51 }).set(comoAdmin)).status).toBe(400);
+    expect(
+      (await request(app).get('/api/admin/reportes/resumen').query({ desde: '05/01/2026' }).set(comoAdmin)).status,
+    ).toBe(400);
+    expect(
+      (await request(app).get('/api/admin/reportes/top-productos').query({ limite: 51 }).set(comoAdmin)).status,
+    ).toBe(400);
 
-    const invertido = await request(app).get('/api/admin/reportes/resumen').query({ desde: '2026-02-01', hasta: '2026-01-01' }).set(comoAdmin);
+    const invertido = await request(app)
+      .get('/api/admin/reportes/resumen')
+      .query({ desde: '2026-02-01', hasta: '2026-01-01' })
+      .set(comoAdmin);
     expect([invertido.status, invertido.body.error.code]).toEqual([400, 'VALIDACION']);
 
     expect((await request(app).get('/api/admin/reportes/resumen').set(comoOperador)).status).toBe(403);

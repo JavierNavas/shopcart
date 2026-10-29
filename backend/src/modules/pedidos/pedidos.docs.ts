@@ -1,5 +1,5 @@
 import type { Operacion } from '../../docs/openapi.js';
-import { idParams } from '../../http/comunes.js';
+import { idParams } from '../../http/esquemas.js';
 import { cambiarEstadoBody, devolucionBody, pedidosQuery } from './pedidos.schemas.js';
 
 const etiqueta = 'Pedidos';
@@ -17,7 +17,9 @@ export const operaciones: Operacion[] = [
       'Un cliente ve solo los suyos (el filtro `idCliente` no le sirve para ver los de otro). Operador y administrador ven todos y filtran por estado, cliente y fechas (`desde` incluida, `hasta` excluida).',
     acceso: 'sesion',
     query: pedidosQuery,
-    respuestas: { 200: '`{ items: [{ idPedido, numeroPedido, estado, total, cantidadArticulos, creadoEn, cliente }], page, pageSize, total }`' },
+    respuestas: {
+      200: '`{ items: [{ idPedido, numeroPedido, estado, total, cantidadArticulos, creadoEn, cliente }], page, pageSize, total }`',
+    },
   },
   {
     metodo: 'get',

@@ -3,13 +3,7 @@ import { AppError } from '../../errors/AppError.js';
 import type { CodigoRol } from '../../types/express.js';
 import * as repo from './auth.repository.js';
 import type { LoginBody, RegistroBody } from './auth.schemas.js';
-import {
-  firmarAccessToken,
-  hashRefreshToken,
-  nuevaFamilia,
-  nuevoRefreshToken,
-  type AccessToken,
-} from './tokens.js';
+import { firmarAccessToken, hashRefreshToken, nuevaFamilia, nuevoRefreshToken, type AccessToken } from './tokens.js';
 
 // Parámetros mínimos recomendados por OWASP para argon2id.
 const OPCIONES_ARGON2 = { type: argon2.argon2id, memoryCost: 19_456, timeCost: 2, parallelism: 1 } as const;

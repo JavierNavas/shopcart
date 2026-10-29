@@ -1,8 +1,8 @@
 import type { CookieOptions, Request, Response } from 'express';
 import { env } from '../../config/env.js';
 import { AppError } from '../../errors/AppError.js';
-import { usuarioDe } from '../../middlewares/auth.js';
-import type { LoginBody, RegistroBody } from './auth.schemas.js';
+import { manejador } from '../../http/manejador.js';
+import { loginBody, registroBody } from './auth.schemas.js';
 import * as servicio from './auth.service.js';
 
 // Controladores delgados: leen datos validados, llaman al servicio y responden.
@@ -24,18 +24,17 @@ const leerRefresh = (req: Request): string | undefined => {
   return typeof valor === 'string' && valor.length > 0 ? valor : undefined;
 };
 
-export async function registro(req: Request, res: Response) {
-  const usuario = await servicio.registrar(req.validado?.body as RegistroBody);
-  res.status(201).json({ usuario });
-}
+export const registro = manejador({ body: registroBody }, async ({ body }, res) => {
+  res.status(201).json({ usuario: await servicio.registrar(body) });
+});
 
-export async function login(req: Request, res: Response) {
-  const { refreshToken, accessToken, expiraEn, usuario } = await servicio.iniciarSesion(req.validado?.body as LoginBody);
+export const login = manejador({ body: loginBody }, async ({ body }, res) => {
+  const { refreshToken, accessToken, expiraEn, usuario } = await servicio.iniciarSesion(body);
   guardarRefresh(res, refreshToken);
   res.json({ accessToken, expiraEn, usuario });
-}
+});
 
-export async function refresh(req: Request, res: Response) {
+export const refresh = manejador({}, async ({ req }, res) => {
   try {
     const { refreshToken, accessToken, expiraEn } = await servicio.refrescar(leerRefresh(req));
     guardarRefresh(res, refreshToken);
@@ -45,14 +44,14 @@ export async function refresh(req: Request, res: Response) {
     if (err instanceof AppError && err.estado === 401) res.clearCookie(COOKIE, opcionesCookie);
     throw err;
   }
-}
+});
 
-export async function logout(req: Request, res: Response) {
+export const logout = manejador({}, async ({ req }, res) => {
   await servicio.cerrarSesion(leerRefresh(req));
   res.clearCookie(COOKIE, opcionesCookie);
   res.status(204).end();
-}
+});
 
-export async function yo(req: Request, res: Response) {
-  res.json({ usuario: await servicio.perfil(usuarioDe(req).idUsuario) });
-}
+export const yo = manejador({}, async ({ sesion }, res) => {
+  res.json({ usuario: await servicio.perfil(sesion.idUsuario) });
+});

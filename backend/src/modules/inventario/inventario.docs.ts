@@ -1,5 +1,5 @@
 import type { Operacion } from '../../docs/openapi.js';
-import { idParams } from '../../http/comunes.js';
+import { idParams } from '../../http/esquemas.js';
 import { ajusteBody, entradaBody, existenciasQuery, kardexQuery } from './inventario.schemas.js';
 
 const etiqueta = 'Inventario';
@@ -42,12 +42,17 @@ export const operaciones: Operacion[] = [
     ruta: '/inventario/variantes/:id/ajustes',
     etiqueta,
     resumen: 'Ajustar existencia',
-    descripcion: 'Cantidad con signo (+ suma, − resta) y motivo obligatorio. No puede dejar la existencia negativa ni menor a lo reservado.',
+    descripcion:
+      'Cantidad con signo (+ suma, − resta) y motivo obligatorio. No puede dejar la existencia negativa ni menor a lo reservado.',
     acceso,
     params: idParams,
     body: ajusteBody,
     ejemplo: { cantidad: -2, motivo: 'Producto dañado' },
-    respuestas: { 201: '`{ existencia }`', 404: VARIANTE, 422: 'La existencia quedaría negativa o menor a lo reservado (`EXISTENCIA_INSUFICIENTE`)' },
+    respuestas: {
+      201: '`{ existencia }`',
+      404: VARIANTE,
+      422: 'La existencia quedaría negativa o menor a lo reservado (`EXISTENCIA_INSUFICIENTE`)',
+    },
   },
   {
     metodo: 'get',

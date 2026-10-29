@@ -19,9 +19,7 @@ function cookieRt(res: request.Response): string {
 const valorCookie = (cookie: string) => cookie.split(';')[0] ?? '';
 
 async function registrar(correo = correoUnico(), contrasena = CONTRASENA) {
-  return request(app)
-    .post('/api/auth/registro')
-    .send({ correo, contrasena, nombres: 'Ana', apellidos: 'Pérez' });
+  return request(app).post('/api/auth/registro').send({ correo, contrasena, nombres: 'Ana', apellidos: 'Pérez' });
 }
 
 async function login(correo: string, contrasena = CONTRASENA) {
@@ -192,7 +190,10 @@ describe('GET /api/auth/yo', () => {
   });
 
   it('RF-01-AC2: un token expirado responde 401 TOKEN_EXPIRADO', async () => {
-    const vencido = jwt.sign({ sub: '1', rol: 'CLIENTE', exp: Math.floor(Date.now() / 1000) - 60 }, process.env.JWT_ACCESS_SECRET ?? '');
+    const vencido = jwt.sign(
+      { sub: '1', rol: 'CLIENTE', exp: Math.floor(Date.now() / 1000) - 60 },
+      process.env.JWT_ACCESS_SECRET ?? '',
+    );
     const res = await request(app).get('/api/auth/yo').set('Authorization', `Bearer ${vencido}`);
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe('TOKEN_EXPIRADO');

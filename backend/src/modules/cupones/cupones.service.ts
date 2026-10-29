@@ -1,4 +1,4 @@
-import { consultarPagina } from '../../http/comunes.js';
+import { consultarPagina } from '../../http/paginacion.js';
 import * as repo from './cupones.repository.js';
 import type { CuponActualizarBody, CuponBody, CuponesQuery } from './cupones.schemas.js';
 
@@ -27,7 +27,9 @@ export const crear = async (idAccion: number, d: CuponBody) => cupon(await repo.
 export const actualizar = async (idAccion: number, idCupon: number, d: CuponActualizarBody) =>
   cupon(await repo.actualizar(idAccion, idCupon, d));
 export const obtener = async (idAccion: number, idCupon: number) => cupon(await repo.obtener(idAccion, idCupon));
-export const eliminar = async (idAccion: number, idCupon: number) => ({ accion: (await repo.eliminar(idAccion, idCupon)).Accion });
+export const eliminar = async (idAccion: number, idCupon: number) => ({
+  accion: (await repo.eliminar(idAccion, idCupon)).Accion,
+});
 
 export function listar(idAccion: number, q: CuponesQuery) {
   const consulta = (pagina: number, tamanoPagina: number) =>

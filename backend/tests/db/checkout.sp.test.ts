@@ -87,7 +87,10 @@ const agregar = (idUsuario: number, idVariante: number, cantidad: number) =>
   });
 
 async function iniciar(idUsuario: number, idDireccion: number) {
-  const c = await fila<Checkout>('dbo.SP_Checkout_Iniciar', { IDUsuario: entero(idUsuario), IDDireccion: entero(idDireccion) });
+  const c = await fila<Checkout>('dbo.SP_Checkout_Iniciar', {
+    IDUsuario: entero(idUsuario),
+    IDDireccion: entero(idDireccion),
+  });
   return { ...c, lineas: JSON.parse(c.Lineas) as LineaCheckout[] };
 }
 const obtener = (idUsuario: number, idCheckout: number) =>
@@ -113,10 +116,12 @@ async function consulta<T>(texto: string, valores: Valores = {}): Promise<T[]> {
 }
 
 const existencias = async (idVariante: number) =>
-  (await consulta<{ Fisica: number; Reservada: number }>(
-    'SELECT ExistenciaFisica AS Fisica, ExistenciaReservada AS Reservada FROM dbo.Variantes WHERE IDVariante = @id',
-    { id: idVariante },
-  ))[0];
+  (
+    await consulta<{ Fisica: number; Reservada: number }>(
+      'SELECT ExistenciaFisica AS Fisica, ExistenciaReservada AS Reservada FROM dbo.Variantes WHERE IDVariante = @id',
+      { id: idVariante },
+    )
+  )[0];
 
 const contar = async (tabla: string, columna: string, id: number) =>
   (await consulta<{ n: number }>(`SELECT COUNT(*) AS n FROM dbo.[${tabla}] WHERE [${columna}] = @id`, { id }))[0]?.n;
@@ -143,7 +148,10 @@ const aplicarCupon = async (idUsuario: number, idCupon: number) => {
 /** Cliente con dirección y `cantidad` unidades de una variante nueva en el carrito. */
 async function clienteConCarrito(opciones: { precio?: number; existencia?: number; cantidad?: number } = {}) {
   const { idUsuario } = await crearUsuarioDirecto(admin);
-  const variante = await crearVariante(admin, { Precio: opciones.precio ?? 100, ExistenciaFisica: opciones.existencia ?? 10 });
+  const variante = await crearVariante(admin, {
+    Precio: opciones.precio ?? 100,
+    ExistenciaFisica: opciones.existencia ?? 10,
+  });
   await agregar(idUsuario, variante.idVariante, opciones.cantidad ?? 2);
   const { IDDireccion } = await crearDireccion(idUsuario);
   return { idUsuario, idDireccion: IDDireccion, ...variante };
@@ -156,7 +164,9 @@ describe('direcciones del cliente', () => {
     const d = await crearDireccion(idUsuario);
     expect(d).toMatchObject({ NombreRecibe: 'Ana Pérez', Activa: true });
 
-    const lista = (await ejecutarSp<Direccion>(app, 'dbo.SP_Clientes_ListarDirecciones', { IDUsuario: entero(idUsuario) })).recordset;
+    const lista = (
+      await ejecutarSp<Direccion>(app, 'dbo.SP_Clientes_ListarDirecciones', { IDUsuario: entero(idUsuario) })
+    ).recordset;
     expect(lista.map((x) => x.IDDireccion)).toEqual([d.IDDireccion]);
 
     const cambiada = await fila<Direccion>('dbo.SP_Clientes_ActualizarDireccion', {
@@ -167,11 +177,20 @@ describe('direcciones del cliente', () => {
     expect(cambiada.Municipio).toBe('Mixco');
 
     const ajena = { IDUsuario: entero(otro), IDDireccion: entero(d.IDDireccion) };
-    await esperarErrorSql(ejecutarSp(app, 'dbo.SP_Clientes_ActualizarDireccion', { ...ajena, ...datosDireccion() }), 50004, 'NO_ENCONTRADO');
+    await esperarErrorSql(
+      ejecutarSp(app, 'dbo.SP_Clientes_ActualizarDireccion', { ...ajena, ...datosDireccion() }),
+      50004,
+      'NO_ENCONTRADO',
+    );
     await esperarErrorSql(ejecutarSp(app, 'dbo.SP_Clientes_EliminarDireccion', ajena), 50004, 'NO_ENCONTRADO');
 
-    await ejecutarSp(app, 'dbo.SP_Clientes_EliminarDireccion', { IDUsuario: entero(idUsuario), IDDireccion: entero(d.IDDireccion) });
-    expect((await ejecutarSp(app, 'dbo.SP_Clientes_ListarDirecciones', { IDUsuario: entero(idUsuario) })).recordset).toEqual([]);
+    await ejecutarSp(app, 'dbo.SP_Clientes_EliminarDireccion', {
+      IDUsuario: entero(idUsuario),
+      IDDireccion: entero(d.IDDireccion),
+    });
+    expect(
+      (await ejecutarSp(app, 'dbo.SP_Clientes_ListarDirecciones', { IDUsuario: entero(idUsuario) })).recordset,
+    ).toEqual([]);
   });
 
   it('valida los datos y solo los clientes tienen direcciones', async () => {
@@ -190,7 +209,13 @@ describe('FR-501..505: iniciar checkout', () => {
     expect(checkout).toMatchObject({ Estado: 'Activo', Subtotal: 100, Descuento: 0, CostoEnvio: 35, Total: 135 });
     expect(checkout.SegundosRestantes).toBeGreaterThan(14 * 60);
     expect(checkout.lineas).toEqual([
-      expect.objectContaining({ IDVariante: c.idVariante, Cantidad: 2, PrecioUnitario: 50, DescuentoLinea: 0, TotalLinea: 100 }),
+      expect.objectContaining({
+        IDVariante: c.idVariante,
+        Cantidad: 2,
+        PrecioUnitario: 50,
+        DescuentoLinea: 0,
+        TotalLinea: 100,
+      }),
     ]);
     expect(JSON.parse(checkout.Direccion)).toMatchObject({ IDDireccion: c.idDireccion, NombreRecibe: 'Ana Pérez' });
     expect(await existencias(c.idVariante)).toEqual({ Fisica: 10, Reservada: 2 });
@@ -279,9 +304,19 @@ describe('FR-506..507: pagar crea el pedido en una sola transacción', () => {
     await actualizar(admin, 'Variantes', 'IDVariante', c.idVariante, { Precio: 999 });
 
     const pedido = await pagar(c.idUsuario, checkout.IDCheckout, 165);
-    expect(pedido).toMatchObject({ Estado: 'Pagado', Subtotal: 160, Descuento: 30, CostoEnvio: 35, Total: 165, IVA: 17.68, Repetido: false });
+    expect(pedido).toMatchObject({
+      Estado: 'Pagado',
+      Subtotal: 160,
+      Descuento: 30,
+      CostoEnvio: 35,
+      Total: 165,
+      IVA: 17.68,
+      Repetido: false,
+    });
     expect(pedido.NumeroPedido).toMatch(/^SC-\d{8}$/);
-    expect(pedido.lineas).toEqual([expect.objectContaining({ Cantidad: 2, PrecioUnitario: 80, DescuentoLinea: 30, TotalLinea: 130 })]);
+    expect(pedido.lineas).toEqual([
+      expect.objectContaining({ Cantidad: 2, PrecioUnitario: 80, DescuentoLinea: 30, TotalLinea: 130 }),
+    ]);
 
     expect(await existencias(c.idVariante)).toEqual({ Fisica: 8, Reservada: 0 });
     const kardex = await consulta<{ Codigo: string; Cantidad: number }>(
@@ -291,10 +326,18 @@ describe('FR-506..507: pagar crea el pedido en una sola transacción', () => {
     );
     expect(kardex).toEqual([{ Codigo: 'VENTA', Cantidad: -2 }]);
     expect(await contar('CuponUsos', 'IDPedido', pedido.IDPedido)).toBe(1);
-    expect((await consulta<{ UsosActuales: number }>('SELECT UsosActuales FROM dbo.Cupones WHERE IDCupon = @id', { id: idCupon }))[0]?.UsosActuales).toBe(1);
-    expect(await consulta('SELECT Monto, Resultado, UltimosDigitos FROM dbo.Pagos WHERE IDPedido = @id', { id: pedido.IDPedido })).toEqual([
-      { Monto: 165, Resultado: 'Aprobado', UltimosDigitos: '4242' },
-    ]);
+    expect(
+      (
+        await consulta<{ UsosActuales: number }>('SELECT UsosActuales FROM dbo.Cupones WHERE IDCupon = @id', {
+          id: idCupon,
+        })
+      )[0]?.UsosActuales,
+    ).toBe(1);
+    expect(
+      await consulta('SELECT Monto, Resultado, UltimosDigitos FROM dbo.Pagos WHERE IDPedido = @id', {
+        id: pedido.IDPedido,
+      }),
+    ).toEqual([{ Monto: 165, Resultado: 'Aprobado', UltimosDigitos: '4242' }]);
     const historial = await consulta<{ Anterior: string | null; Nuevo: string }>(
       `SELECT a.Codigo AS Anterior, n.Codigo AS Nuevo FROM dbo.PedidoHistorialEstados AS h
        LEFT JOIN dbo.EstadosPedido AS a ON a.IDEstadoPedido = h.IDEstadoAnterior
@@ -343,7 +386,9 @@ describe('FR-506..507: pagar crea el pedido en una sola transacción', () => {
       }),
     );
 
-    const resultados = await Promise.allSettled(clientes.map((c) => pagar(c.idUsuario, c.checkout.IDCheckout, c.checkout.Total)));
+    const resultados = await Promise.allSettled(
+      clientes.map((c) => pagar(c.idUsuario, c.checkout.IDCheckout, c.checkout.Total)),
+    );
     expect(resultados.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
     const i = resultados.findIndex((r) => r.status === 'rejected');
     expect((resultados[i] as PromiseRejectedResult).reason.message).toMatch(/^CUPON_AGOTADO\|/);
@@ -357,8 +402,12 @@ describe('FR-506..507: pagar crea el pedido en una sola transacción', () => {
   });
   it('clientes distintos pagando a la vez no se bloquean entre sí', async () => {
     // Cada pago valida la FK de su detalle contra su propio pedido, no contra los pedidos aún sin confirmar de otros.
-    const compras = await Promise.allSettled(Array.from({ length: 8 }, () => comprar(app, admin, { lineas: [{ precio: 40, cantidad: 1 }] })));
-    expect(compras.filter((c) => c.status === 'rejected').map((c) => String((c as PromiseRejectedResult).reason))).toEqual([]);
+    const compras = await Promise.allSettled(
+      Array.from({ length: 8 }, () => comprar(app, admin, { lineas: [{ precio: 40, cantidad: 1 }] })),
+    );
+    expect(
+      compras.filter((c) => c.status === 'rejected').map((c) => String((c as PromiseRejectedResult).reason)),
+    ).toEqual([]);
   });
 });
 
@@ -374,7 +423,11 @@ describe('FR-508..509: idempotencia del pago', () => {
     expect(await contar('Pedidos', 'IDCheckout', IDCheckout)).toBe(1);
     expect(await contar('Pagos', 'IDPedido', primero.IDPedido)).toBe(1);
 
-    await esperarErrorSql(pagar(c.idUsuario, IDCheckout, Total, clave, '1111'), 50021, 'IDEMPOTENCIA_CONTENIDO_DISTINTO');
+    await esperarErrorSql(
+      pagar(c.idUsuario, IDCheckout, Total, clave, '1111'),
+      50021,
+      'IDEMPOTENCIA_CONTENIDO_DISTINTO',
+    );
     await esperarErrorSql(pagar(c.idUsuario, IDCheckout, Total), 50806, 'CHECKOUT_NO_ACTIVO');
   });
 
@@ -383,8 +436,12 @@ describe('FR-508..509: idempotencia del pago', () => {
     const { IDCheckout, Total } = await iniciar(c.idUsuario, c.idDireccion);
     const clave = randomUUID();
 
-    const resultados = await Promise.allSettled(Array.from({ length: 5 }, () => pagar(c.idUsuario, IDCheckout, Total, clave)));
-    const pedidos = resultados.filter((r): r is PromiseFulfilledResult<Awaited<ReturnType<typeof pagar>>> => r.status === 'fulfilled');
+    const resultados = await Promise.allSettled(
+      Array.from({ length: 5 }, () => pagar(c.idUsuario, IDCheckout, Total, clave)),
+    );
+    const pedidos = resultados.filter(
+      (r): r is PromiseFulfilledResult<Awaited<ReturnType<typeof pagar>>> => r.status === 'fulfilled',
+    );
     expect(new Set(pedidos.map((r) => r.value.IDPedido)).size).toBe(1);
     for (const r of resultados.filter((x): x is PromiseRejectedResult => x.status === 'rejected')) {
       expect(r.reason.message).toMatch(/^IDEMPOTENCIA_EN_PROCESO\|/);

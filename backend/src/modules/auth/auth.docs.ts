@@ -13,8 +13,18 @@ export const operaciones: Operacion[] = [
     descripcion: `Contraseña de 8 a 128 caracteres con mayúscula, minúscula y número. ${LIMITE}`,
     acceso: 'publico',
     body: registroBody,
-    ejemplo: { correo: 'ana@example.com', contrasena: 'Segura123', nombres: 'Ana', apellidos: 'López', telefono: '55551234' },
-    respuestas: { 201: 'Cuenta creada: `{ usuario }`', 409: 'El correo ya está registrado (`CORREO_EN_USO`)', 429: 'Demasiados intentos' },
+    ejemplo: {
+      correo: 'ana@example.com',
+      contrasena: 'Segura123',
+      nombres: 'Ana',
+      apellidos: 'López',
+      telefono: '55551234',
+    },
+    respuestas: {
+      201: 'Cuenta creada: `{ usuario }`',
+      409: 'El correo ya está registrado (`CORREO_EN_USO`)',
+      429: 'Demasiados intentos',
+    },
   },
   {
     metodo: 'post',
@@ -39,7 +49,11 @@ export const operaciones: Operacion[] = [
     resumen: 'Renovar la sesión',
     descripcion: `Usa la cookie \`rt\` y la reemplaza por una nueva (rotación). Reutilizar una cookie vieja cierra todas las sesiones. ${LIMITE}`,
     acceso: 'publico',
-    respuestas: { 200: '`{ accessToken, expiraEn }`', 401: 'Sesión inválida o reutilizada (`REFRESH_INVALIDO`, `REFRESH_REUSADO`)', 429: 'Demasiados intentos' },
+    respuestas: {
+      200: '`{ accessToken, expiraEn }`',
+      401: 'Sesión inválida o reutilizada (`REFRESH_INVALIDO`, `REFRESH_REUSADO`)',
+      429: 'Demasiados intentos',
+    },
   },
   {
     metodo: 'post',

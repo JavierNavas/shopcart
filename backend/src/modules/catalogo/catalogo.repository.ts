@@ -44,7 +44,10 @@ export interface BusquedaFila {
 }
 
 const accion = (idUsuarioAccion: number) => ({ IDUsuarioAccion: { type: sql.Int, value: idUsuarioAccion } });
-const json = (valor: unknown) => ({ type: sql.NVarChar(sql.MAX), value: valor === undefined ? null : JSON.stringify(valor) });
+const json = (valor: unknown) => ({
+  type: sql.NVarChar(sql.MAX),
+  value: valor === undefined ? null : JSON.stringify(valor),
+});
 
 export const crearCategoria = (idAccion: number, nombre: string, descripcion: string | null) =>
   execSpFila<CategoriaFila>('dbo.SP_Catalogo_CrearCategoria', {

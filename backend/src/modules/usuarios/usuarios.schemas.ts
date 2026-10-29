@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { paginacion } from '../../http/comunes.js';
+import { paginacion } from '../../http/esquemas.js';
 import { contrasenaSegura, correo, nombre } from '../auth/auth.schemas.js';
 
 const rol = z.enum(['CLIENTE', 'OPERADOR', 'ADMIN'], 'Rol no válido');

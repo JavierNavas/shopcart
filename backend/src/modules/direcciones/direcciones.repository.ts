@@ -29,13 +29,18 @@ const datos = (d: DireccionBody): Parametros => ({
   Referencias: { type: sql.NVarChar(250), value: d.referencias },
 });
 
-export const listar = (idUsuario: number) => execSp<DireccionFila>('dbo.SP_Clientes_ListarDirecciones', usuario(idUsuario));
+export const listar = (idUsuario: number) =>
+  execSp<DireccionFila>('dbo.SP_Clientes_ListarDirecciones', usuario(idUsuario));
 
 export const crear = (idUsuario: number, d: DireccionBody) =>
   execSpFila<DireccionFila>('dbo.SP_Clientes_CrearDireccion', { ...usuario(idUsuario), ...datos(d) });
 
 export const actualizar = (idUsuario: number, idDireccion: number, d: DireccionBody) =>
-  execSpFila<DireccionFila>('dbo.SP_Clientes_ActualizarDireccion', { ...usuario(idUsuario), ...direccion(idDireccion), ...datos(d) });
+  execSpFila<DireccionFila>('dbo.SP_Clientes_ActualizarDireccion', {
+    ...usuario(idUsuario),
+    ...direccion(idDireccion),
+    ...datos(d),
+  });
 
 export const eliminar = (idUsuario: number, idDireccion: number) =>
   execSp('dbo.SP_Clientes_EliminarDireccion', { ...usuario(idUsuario), ...direccion(idDireccion) });

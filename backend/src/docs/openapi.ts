@@ -47,7 +47,10 @@ function parametros(esquema: z.ZodType | undefined, ubicacion: 'query' | 'path' 
   const { properties = {}, required = [] } = aJsonSchema(esquema);
   return Object.entries(properties).map(([name, schema]) => ({
     // Node entrega las cabeceras en minúsculas; se documentan con su forma habitual.
-    name: ubicacion === 'header' ? name.replace(/(^|-)(\w)/g, (_, guion: string, letra: string) => guion + letra.toUpperCase()) : name,
+    name:
+      ubicacion === 'header'
+        ? name.replace(/(^|-)(\w)/g, (_, guion: string, letra: string) => guion + letra.toUpperCase())
+        : name,
     in: ubicacion,
     required: ubicacion === 'path' || required.includes(name),
     schema,
@@ -64,8 +67,10 @@ function respuestas(o: Operacion) {
   const agregar = (estado: number, descripcion: string) => {
     todas[estado] ??= { description: descripcion, content: ERROR };
   };
-  if (o.body || o.query || o.params || o.headers) agregar(400, 'Datos no válidos (`VALIDACION`, con el detalle por campo)');
-  if (o.acceso === 'opcional') agregar(401, 'Se envió un token de sesión inválido o vencido (`TOKEN_INVALIDO`, `TOKEN_EXPIRADO`)');
+  if (o.body || o.query || o.params || o.headers)
+    agregar(400, 'Datos no válidos (`VALIDACION`, con el detalle por campo)');
+  if (o.acceso === 'opcional')
+    agregar(401, 'Se envió un token de sesión inválido o vencido (`TOKEN_INVALIDO`, `TOKEN_EXPIRADO`)');
   else if (o.acceso !== 'publico') agregar(401, 'Falta el token o expiró (`TOKEN_INVALIDO`)');
   if (Array.isArray(o.acceso)) agregar(403, `Solo ${o.acceso.join(' o ')} (\`PERMISO_DENEGADO\`)`);
   return todas;
@@ -91,7 +96,9 @@ function operacion(o: Operacion) {
     ...(o.body && {
       requestBody: {
         required: true,
-        content: { 'application/json': { schema: aJsonSchema(o.body), ...(o.ejemplo !== undefined && { example: o.ejemplo }) } },
+        content: {
+          'application/json': { schema: aJsonSchema(o.body), ...(o.ejemplo !== undefined && { example: o.ejemplo }) },
+        },
       },
     }),
     responses: respuestas(o),
@@ -160,8 +167,18 @@ export function generarOpenApi(operaciones: Operacion[], etiquetas: Etiqueta[]) 
     paths,
     components: {
       securitySchemes: {
-        bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT', description: 'Access token de `POST /auth/login` (dura 15 min).' },
-        cookieRefresh: { type: 'apiKey', in: 'cookie', name: 'rt', description: 'Cookie httpOnly que deja el login; la usa `POST /auth/refresh`.' },
+        bearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          description: 'Access token de `POST /auth/login` (dura 15 min).',
+        },
+        cookieRefresh: {
+          type: 'apiKey',
+          in: 'cookie',
+          name: 'rt',
+          description: 'Cookie httpOnly que deja el login; la usa `POST /auth/refresh`.',
+        },
       },
       schemas: {
         Error: {

@@ -53,7 +53,11 @@ const registro = (entidad: string, valores: Record<string, unknown>) =>
 describe('FR-801..804: consulta con filtros', () => {
   it('filtra por módulo y entidad, del más reciente al más antiguo, con quién lo hizo', async () => {
     const entidad = `Prueba-${sufijo()}`;
-    const primero = await registro(entidad, { ValorAnterior: '{"Precio":100}', ValorNuevo: '{"Precio":90}', IDUsuario: idAdmin });
+    const primero = await registro(entidad, {
+      ValorAnterior: '{"Precio":100}',
+      ValorNuevo: '{"Precio":90}',
+      IDUsuario: idAdmin,
+    });
     const segundo = await registro(entidad, { Accion: 'DESACTIVAR', IDUsuario: idAdmin });
     await registro(entidad, { Modulo: 'Cupones', Accion: 'CREAR' });
 
@@ -105,7 +109,8 @@ describe('FR-801..804: consulta con filtros', () => {
   it('filtra por fechas (desde incluida, hasta excluida) y pagina', async () => {
     const entidad = `Prueba-${sufijo()}`;
     const ids: number[] = [];
-    for (const dia of [1, 2, 3, 4, 5]) ids.push(await registro(entidad, { Fecha: new Date(Date.UTC(2020, 0, dia, 12)) }));
+    for (const dia of [1, 2, 3, 4, 5])
+      ids.push(await registro(entidad, { Fecha: new Date(Date.UTC(2020, 0, dia, 12)) }));
 
     const rango = await listar({
       Entidad: texto(50, entidad),
