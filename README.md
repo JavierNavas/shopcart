@@ -97,7 +97,7 @@ de pedidos, inventario, catálogo y bitácora entre 17 y 64 ms; reportes del das
 docker compose --profile dev run --build --rm dev npm --prefix backend test
 ```
 
-Corren 382 pruebas contra `ShopCart_Test`: restricciones de las tablas, cada procedimiento almacenado,
+Corren 387 pruebas contra `ShopCart_Test`: restricciones de las tablas, cada procedimiento almacenado,
 cada endpoint, concurrencia (última unidad, cupones y pagos simultáneos), idempotencia y que un cliente
 nunca alcance datos de otro. La primera vez instala dependencias (un par de minutos). Al final debe decir
 **Tests … passed**. También: `npm --prefix backend run typecheck` y `run lint` con el mismo prefijo.
@@ -313,7 +313,7 @@ Posturas tomadas donde el enunciado deja la decisión abierta.
 | Catálogo | Solo el administrador modifica catálogo y precios; un producto con historial se desactiva en lugar de borrarse; el SKU no cambia. El precio que ve la tienda es el menor de sus variantes activas. | Separación de funciones y trazabilidad de lo vendido. |
 | Bitácora | Todo cambio en usuarios, catálogo, precios, inventario, cupones y pedidos escribe en la bitácora **en la misma transacción** (quién, cuándo, entidad, valor anterior y nuevo en JSON). El carrito no se registra. | No hay cambio sin registro ni registro sin cambio. |
 | Usuarios | Solo un administrador crea usuarios internos, los desactiva o cambia su rol (se cierran sus sesiones). Nunca queda el sistema sin un administrador activo, aunque dos se desactiven a la vez. | Control de acceso con trazabilidad. |
-| Contraseñas y sesión | argon2id; 8+ caracteres con mayúscula, minúscula y número. *Access token* JWT de 15 min; *refresh token* de 7 días en cookie `HttpOnly; Secure; SameSite=Strict`, guardado solo como hash SHA-256 y rotado en cada uso (reusar uno viejo cierra la cadena). 4 intentos fallidos bloquean 1 hora y el login no revela si el correo existe. | Prácticas recomendadas por OWASP. |
+| Contraseñas y sesión | argon2id; 8+ caracteres con mayúscula, minúscula y número. *Access token* JWT de 15 min; *refresh token* de 7 días en cookie `HttpOnly; Secure; SameSite=Strict`, guardado solo como hash SHA-256 y rotado en cada uso (reusar uno viejo cierra la cadena). 4 intentos fallidos bloquean 1 hora y el login no revela si el correo existe (todo bloqueo responde igual, también con intentos simultáneos); el bloqueo en sí sí indica que la cuenta existe, costo aceptado de frenar la fuerza bruta. Dos renovaciones simultáneas con la misma cookie se tratan como reuso: el frontend (Fase 2) hará una sola renovación y compartirá el resultado. | Prácticas recomendadas por OWASP. |
 
 ---
 
