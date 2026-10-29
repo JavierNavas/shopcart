@@ -1,0 +1,365 @@
+---
+title: ShopCart — modelo entidad-relación completo
+---
+%% Generado desde el esquema de SQL Server (database/er/generar.sh). No editar a mano.
+erDiagram
+    Roles {
+        INT IDRol PK "IDENTITY"
+        VARCHAR(20) Codigo UK
+        NVARCHAR(50) Nombre
+    }
+    Usuarios {
+        INT IDUsuario PK "IDENTITY"
+        INT IDRol FK
+        NVARCHAR(254) Correo UK
+        VARCHAR(255) HashContrasena
+        NVARCHAR(100) Nombres
+        NVARCHAR(100) Apellidos
+        VARCHAR(20) Telefono "NULL"
+        BIT Activo "DEFAULT 1"
+        TINYINT IntentosFallidos "DEFAULT 0"
+        DATETIME2(3) BloqueadoHasta "NULL"
+        DATETIME2(3) UltimoAccesoEn "NULL"
+        DATETIME2(3) CreadoEn "DEFAULT sysutcdatetime()"
+        DATETIME2(3) ActualizadoEn "DEFAULT sysutcdatetime()"
+    }
+    RefreshTokens {
+        BIGINT IDRefreshToken PK "IDENTITY"
+        INT IDUsuario FK
+        BINARY(32) HashToken UK
+        UNIQUEIDENTIFIER Familia
+        DATETIME2(3) ExpiraEn
+        DATETIME2(3) CreadoEn "DEFAULT sysutcdatetime()"
+        DATETIME2(3) UsadoEn "NULL"
+        DATETIME2(3) RevocadoEn "NULL"
+        VARCHAR(20) MotivoRevocacion "NULL"
+        BIGINT IDRefreshTokenReemplazo FK "NULL"
+    }
+    Parametros {
+        INT IDParametro PK "IDENTITY"
+        VARCHAR(50) Clave UK
+        NVARCHAR(100) Valor
+        VARCHAR(10) TipoDato
+        NVARCHAR(250) Descripcion
+        DATETIME2(3) ActualizadoEn "DEFAULT sysutcdatetime()"
+    }
+    Categorias {
+        INT IDCategoria PK "IDENTITY"
+        NVARCHAR(100) Nombre UK
+        NVARCHAR(500) Descripcion "NULL"
+        BIT Activa "DEFAULT 1"
+        DATETIME2(3) CreadoEn "DEFAULT sysutcdatetime()"
+        DATETIME2(3) ActualizadoEn "DEFAULT sysutcdatetime()"
+    }
+    Productos {
+        INT IDProducto PK "IDENTITY"
+        INT IDCategoria FK
+        NVARCHAR(150) Nombre
+        NVARCHAR(2000) Descripcion "NULL"
+        BIT Activo "DEFAULT 1"
+        DATETIME2(3) CreadoEn "DEFAULT sysutcdatetime()"
+        DATETIME2(3) ActualizadoEn "DEFAULT sysutcdatetime()"
+    }
+    ProductoImagenes {
+        INT IDProductoImagen PK "IDENTITY"
+        INT IDProducto FK "único (IDProducto, Orden)"
+        NVARCHAR(500) Url
+        INT Orden "DEFAULT 0 · único (IDProducto, Orden)"
+    }
+    Atributos {
+        INT IDAtributo PK "IDENTITY"
+        NVARCHAR(50) Nombre UK
+    }
+    AtributoValores {
+        INT IDAtributoValor PK "IDENTITY · único (IDAtributo, IDAtributoValor)"
+        INT IDAtributo FK "único (IDAtributo, IDAtributoValor) · único (IDAtributo, Valor)"
+        NVARCHAR(50) Valor "único (IDAtributo, Valor)"
+    }
+    Variantes {
+        INT IDVariante PK "IDENTITY"
+        INT IDProducto FK
+        VARCHAR(50) SKU UK
+        DECIMAL Precio "DECIMAL(18,2)"
+        INT ExistenciaFisica "DEFAULT 0"
+        INT ExistenciaReservada "DEFAULT 0"
+        BIT Activa "DEFAULT 1"
+        ROWVERSION Version
+        DATETIME2(3) CreadoEn "DEFAULT sysutcdatetime()"
+        DATETIME2(3) ActualizadoEn "DEFAULT sysutcdatetime()"
+    }
+    VarianteAtributos {
+        INT IDVariante PK, FK
+        INT IDAtributo PK, FK
+        INT IDAtributoValor FK
+    }
+    Direcciones {
+        INT IDDireccion PK "IDENTITY"
+        INT IDUsuario FK
+        NVARCHAR(150) NombreRecibe
+        NVARCHAR(200) Linea1
+        NVARCHAR(200) Linea2 "NULL"
+        TINYINT Zona "NULL"
+        NVARCHAR(80) Municipio
+        NVARCHAR(50) Departamento
+        VARCHAR(20) Telefono
+        NVARCHAR(250) Referencias "NULL"
+        BIT Activa "DEFAULT 1"
+        DATETIME2(3) CreadoEn "DEFAULT sysutcdatetime()"
+        DATETIME2(3) ActualizadoEn "DEFAULT sysutcdatetime()"
+    }
+    Cupones {
+        INT IDCupon PK "IDENTITY"
+        VARCHAR(30) Codigo UK
+        NVARCHAR(250) Descripcion "NULL"
+        VARCHAR(10) Tipo
+        DECIMAL Valor "DECIMAL(18,2)"
+        DATETIME2(3) VigenteDesde
+        DATETIME2(3) VigenteHasta
+        DECIMAL MontoMinimo "DECIMAL(18,2) · DEFAULT 0"
+        INT LimiteTotal "NULL"
+        INT LimitePorCliente "NULL"
+        INT UsosActuales "DEFAULT 0"
+        INT IDCategoria FK "NULL"
+        BIT Activo "DEFAULT 1"
+        DATETIME2(3) CreadoEn "DEFAULT sysutcdatetime()"
+        DATETIME2(3) ActualizadoEn "DEFAULT sysutcdatetime()"
+    }
+    CuponUsos {
+        INT IDCuponUso PK "IDENTITY"
+        INT IDCupon FK
+        INT IDUsuario FK
+        INT IDPedido FK, UK
+        DECIMAL MontoDescuento "DECIMAL(18,2)"
+        DATETIME2(3) UsadoEn "DEFAULT sysutcdatetime()"
+        DATETIME2(3) LiberadoEn "NULL"
+    }
+    Carritos {
+        INT IDCarrito PK "IDENTITY"
+        INT IDUsuario FK "NULL · único filtrado (IDUsuario)"
+        UNIQUEIDENTIFIER TokenInvitado "NULL · único filtrado (TokenInvitado)"
+        INT IDCupon FK "NULL"
+        VARCHAR(12) Estado "DEFAULT 'Activo'"
+        DATETIME2(3) UltimaActividadEn "DEFAULT sysutcdatetime()"
+        DATETIME2(3) CreadoEn "DEFAULT sysutcdatetime()"
+    }
+    CarritoDetalle {
+        INT IDCarritoDetalle PK "IDENTITY"
+        INT IDCarrito FK "único (IDCarrito, IDVariante)"
+        INT IDVariante FK "único (IDCarrito, IDVariante)"
+        INT Cantidad
+        DATETIME2(3) AgregadoEn "DEFAULT sysutcdatetime()"
+        DATETIME2(3) ActualizadoEn "DEFAULT sysutcdatetime()"
+    }
+    EstadosPedido {
+        INT IDEstadoPedido PK "IDENTITY"
+        VARCHAR(20) Codigo UK
+        NVARCHAR(50) Nombre
+        TINYINT Orden
+        BIT EsFinal "DEFAULT 0"
+    }
+    TransicionesPedido {
+        INT IDTransicionPedido PK "IDENTITY"
+        INT IDEstadoOrigen FK "único (IDEstadoOrigen, IDEstadoDestino)"
+        INT IDEstadoDestino FK "único (IDEstadoOrigen, IDEstadoDestino)"
+        BIT EsAutomatica "DEFAULT 0"
+    }
+    TransicionPedidoRoles {
+        INT IDTransicionPedido PK, FK
+        INT IDRol PK, FK
+    }
+    Checkouts {
+        INT IDCheckout PK "IDENTITY"
+        INT IDUsuario FK
+        INT IDCarrito FK
+        INT IDDireccion FK
+        INT IDCupon FK "NULL"
+        DECIMAL Subtotal "DECIMAL(18,2)"
+        DECIMAL Descuento "DECIMAL(18,2) · DEFAULT 0"
+        DECIMAL CostoEnvio "DECIMAL(18,2)"
+        DECIMAL Total "DECIMAL(18,2)"
+        VARCHAR(12) Estado "DEFAULT 'Activo'"
+        DATETIME2(3) ExpiraEn
+        DATETIME2(3) CreadoEn "DEFAULT sysutcdatetime()"
+        DATETIME2(3) ActualizadoEn "DEFAULT sysutcdatetime()"
+    }
+    CheckoutDetalle {
+        INT IDCheckoutDetalle PK "IDENTITY"
+        INT IDCheckout FK "único (IDCheckout, IDVariante)"
+        INT IDVariante FK "único (IDCheckout, IDVariante)"
+        INT Cantidad
+        DECIMAL PrecioUnitario "DECIMAL(18,2)"
+        DECIMAL DescuentoLinea "DECIMAL(18,2) · DEFAULT 0"
+        DECIMAL TotalLinea "DECIMAL(18,2)"
+    }
+    Pedidos {
+        INT IDPedido PK "IDENTITY"
+        VARCHAR(20) NumeroPedido UK "NULL · calculada"
+        INT IDUsuario FK
+        INT IDCheckout FK, UK
+        INT IDEstadoPedido FK
+        INT IDDireccion FK
+        NVARCHAR(150) EntregaNombre
+        NVARCHAR(200) EntregaLinea1
+        NVARCHAR(200) EntregaLinea2 "NULL"
+        TINYINT EntregaZona "NULL"
+        NVARCHAR(80) EntregaMunicipio
+        NVARCHAR(50) EntregaDepartamento
+        VARCHAR(20) EntregaTelefono
+        INT IDCupon FK "NULL"
+        VARCHAR(30) CodigoCupon "NULL"
+        DECIMAL Subtotal "DECIMAL(18,2)"
+        DECIMAL Descuento "DECIMAL(18,2) · DEFAULT 0"
+        DECIMAL CostoEnvio "DECIMAL(18,2)"
+        DECIMAL Total "DECIMAL(18,2)"
+        DECIMAL IVA "DECIMAL(18,2)"
+        DATETIME2(3) CreadoEn "DEFAULT sysutcdatetime()"
+        DATETIME2(3) ActualizadoEn "DEFAULT sysutcdatetime()"
+    }
+    PedidoDetalle {
+        INT IDPedidoDetalle PK "IDENTITY"
+        INT IDPedido FK "único (IDPedido, IDVariante)"
+        INT IDVariante FK "único (IDPedido, IDVariante)"
+        INT IDCategoria FK
+        VARCHAR(50) SKU
+        NVARCHAR(150) NombreProducto
+        NVARCHAR(150) DescripcionVariante
+        DECIMAL PrecioUnitario "DECIMAL(18,2)"
+        INT Cantidad
+        DECIMAL DescuentoLinea "DECIMAL(18,2) · DEFAULT 0"
+        DECIMAL TotalLinea "DECIMAL(18,2)"
+        INT CantidadDevuelta "DEFAULT 0"
+    }
+    PedidoHistorialEstados {
+        INT IDPedidoHistorialEstado PK "IDENTITY"
+        INT IDPedido FK
+        INT IDEstadoAnterior FK "NULL"
+        INT IDEstadoNuevo FK
+        INT IDUsuario FK "NULL"
+        NVARCHAR(250) Comentario "NULL"
+        DATETIME2(3) Fecha "DEFAULT sysutcdatetime()"
+    }
+    Pagos {
+        INT IDPago PK "IDENTITY"
+        INT IDPedido FK, UK
+        DECIMAL Monto "DECIMAL(18,2)"
+        VARCHAR(20) Metodo
+        CHAR(4) UltimosDigitos "NULL"
+        VARCHAR(10) Resultado
+        VARCHAR(40) Referencia UK
+        DATETIME2(3) CreadoEn "DEFAULT sysutcdatetime()"
+    }
+    Devoluciones {
+        INT IDDevolucion PK "IDENTITY"
+        INT IDPedido FK
+        INT IDUsuario FK
+        NVARCHAR(250) Motivo
+        DECIMAL MontoReintegro "DECIMAL(18,2)"
+        DATETIME2(3) CreadoEn "DEFAULT sysutcdatetime()"
+    }
+    DevolucionDetalle {
+        INT IDDevolucionDetalle PK "IDENTITY"
+        INT IDDevolucion FK "único (IDDevolucion, IDPedidoDetalle)"
+        INT IDPedidoDetalle FK "único (IDDevolucion, IDPedidoDetalle)"
+        INT Cantidad
+        DECIMAL MontoReintegro "DECIMAL(18,2)"
+    }
+    ClavesIdempotencia {
+        BIGINT IDClaveIdempotencia PK "IDENTITY"
+        INT IDUsuario FK "único (IDUsuario, Operacion, Clave)"
+        VARCHAR(20) Operacion "único (IDUsuario, Operacion, Clave)"
+        UNIQUEIDENTIFIER Clave "único (IDUsuario, Operacion, Clave)"
+        VARBINARY(32) HashSolicitud
+        VARCHAR(12) Estado
+        INT IDCheckout FK "NULL"
+        INT IDPedido FK "NULL"
+        VARCHAR(60) CodigoError "NULL"
+        DATETIME2(3) CreadaEn "DEFAULT sysutcdatetime()"
+        DATETIME2(3) ExpiraEn
+        INT NumeroError "NULL"
+        NVARCHAR(400) MensajeError "NULL"
+    }
+    TiposMovimiento {
+        INT IDTipoMovimiento PK "IDENTITY"
+        VARCHAR(20) Codigo UK
+        NVARCHAR(50) Nombre
+        SMALLINT Signo
+        BIT RequiereMotivo "DEFAULT 0"
+    }
+    Kardex {
+        BIGINT IDKardex PK "IDENTITY"
+        INT IDVariante FK
+        INT IDTipoMovimiento FK
+        INT Cantidad
+        INT ExistenciaAnterior
+        INT ExistenciaResultante
+        NVARCHAR(250) Motivo "NULL"
+        INT IDUsuario FK "NULL"
+        INT IDPedido FK "NULL"
+        INT IDDevolucion FK "NULL"
+        DATETIME2(3) Fecha "DEFAULT sysutcdatetime()"
+    }
+    Bitacora {
+        BIGINT IDBitacora PK "IDENTITY"
+        VARCHAR(20) Modulo
+        VARCHAR(50) Entidad
+        BIGINT IDEntidad
+        VARCHAR(20) Accion
+        NVARCHAR(MAX) ValorAnterior "NULL"
+        NVARCHAR(MAX) ValorNuevo "NULL"
+        INT IDUsuario FK "NULL"
+        DATETIME2(3) Fecha "DEFAULT sysutcdatetime()"
+    }
+    Roles ||--o{ Usuarios : "IDRol"
+    Usuarios ||--o{ RefreshTokens : "IDUsuario"
+    RefreshTokens |o--o{ RefreshTokens : "IDRefreshTokenReemplazo"
+    Categorias ||--o{ Productos : "IDCategoria"
+    Productos ||--o{ ProductoImagenes : "IDProducto"
+    Atributos ||--o{ AtributoValores : "IDAtributo"
+    Productos ||--o{ Variantes : "IDProducto"
+    AtributoValores ||--o{ VarianteAtributos : "IDAtributo, IDAtributoValor"
+    Variantes ||--o{ VarianteAtributos : "IDVariante"
+    Usuarios ||--o{ Direcciones : "IDUsuario"
+    Categorias |o--o{ Cupones : "IDCategoria"
+    Usuarios ||--o{ CuponUsos : "IDUsuario"
+    Cupones ||--o{ CuponUsos : "IDCupon"
+    Pedidos ||--o| CuponUsos : "IDPedido"
+    Usuarios |o--o{ Carritos : "IDUsuario"
+    Cupones |o--o{ Carritos : "IDCupon"
+    Variantes ||--o{ CarritoDetalle : "IDVariante"
+    Carritos ||--o{ CarritoDetalle : "IDCarrito"
+    EstadosPedido ||--o{ TransicionesPedido : "IDEstadoDestino"
+    EstadosPedido ||--o{ TransicionesPedido : "IDEstadoOrigen"
+    Roles ||--o{ TransicionPedidoRoles : "IDRol"
+    TransicionesPedido ||--o{ TransicionPedidoRoles : "IDTransicionPedido"
+    Usuarios ||--o{ Checkouts : "IDUsuario"
+    Direcciones ||--o{ Checkouts : "IDDireccion"
+    Cupones |o--o{ Checkouts : "IDCupon"
+    Carritos ||--o{ Checkouts : "IDCarrito"
+    Variantes ||--o{ CheckoutDetalle : "IDVariante"
+    Checkouts ||--o{ CheckoutDetalle : "IDCheckout"
+    Usuarios ||--o{ Pedidos : "IDUsuario"
+    Direcciones ||--o{ Pedidos : "IDDireccion"
+    Cupones |o--o{ Pedidos : "IDCupon"
+    EstadosPedido ||--o{ Pedidos : "IDEstadoPedido"
+    Checkouts ||--o| Pedidos : "IDCheckout"
+    Categorias ||--o{ PedidoDetalle : "IDCategoria"
+    Variantes ||--o{ PedidoDetalle : "IDVariante"
+    Pedidos ||--o{ PedidoDetalle : "IDPedido"
+    Usuarios |o--o{ PedidoHistorialEstados : "IDUsuario"
+    EstadosPedido |o--o{ PedidoHistorialEstados : "IDEstadoAnterior"
+    EstadosPedido ||--o{ PedidoHistorialEstados : "IDEstadoNuevo"
+    Pedidos ||--o{ PedidoHistorialEstados : "IDPedido"
+    Pedidos ||--o| Pagos : "IDPedido"
+    Usuarios ||--o{ Devoluciones : "IDUsuario"
+    Pedidos ||--o{ Devoluciones : "IDPedido"
+    PedidoDetalle ||--o{ DevolucionDetalle : "IDPedidoDetalle"
+    Devoluciones ||--o{ DevolucionDetalle : "IDDevolucion"
+    Usuarios ||--o{ ClavesIdempotencia : "IDUsuario"
+    Checkouts |o--o{ ClavesIdempotencia : "IDCheckout"
+    Pedidos |o--o{ ClavesIdempotencia : "IDPedido"
+    Usuarios |o--o{ Kardex : "IDUsuario"
+    Variantes ||--o{ Kardex : "IDVariante"
+    Pedidos |o--o{ Kardex : "IDPedido"
+    Devoluciones |o--o{ Kardex : "IDDevolucion"
+    TiposMovimiento ||--o{ Kardex : "IDTipoMovimiento"
+    Usuarios |o--o{ Bitacora : "IDUsuario"

@@ -1,0 +1,18 @@
+---
+title: ShopCart — Bitacora
+---
+%% Generado desde el esquema de SQL Server (database/er/generar.sh). No editar a mano.
+erDiagram
+    Bitacora {
+        BIGINT IDBitacora PK "IDENTITY"
+        VARCHAR(20) Modulo
+        VARCHAR(50) Entidad
+        BIGINT IDEntidad
+        VARCHAR(20) Accion
+        NVARCHAR(MAX) ValorAnterior "NULL"
+        NVARCHAR(MAX) ValorNuevo "NULL"
+        INT IDUsuario FK "NULL"
+        DATETIME2(3) Fecha "DEFAULT sysutcdatetime()"
+    }
+    Usuarios
+    Usuarios |o--o{ Bitacora : "IDUsuario"
