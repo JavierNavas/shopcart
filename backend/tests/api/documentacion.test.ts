@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { crearApp } from '../../src/app.js';
+import { operacionesDocumentadas } from '../../src/docs/docs.routes.js';
 
 // Documentación del API: OpenAPI 3.1 generado desde los mismos esquemas zod que validan, y Scalar
 // en /api/docs para leerla y probar los endpoints.
@@ -46,6 +47,22 @@ function contarRutas(pila: { route?: { methods: Record<string, boolean> }; handl
   }, 0);
 }
 
+interface CapaExpress {
+  route?: { path: string; methods: Record<string, boolean>; stack: { handle: unknown }[] };
+  handle?: { stack?: CapaExpress[] };
+}
+
+/** Rutas registradas en Express con el último manejador de cada una (el controlador). */
+function rutasExpress(pila: CapaExpress[]): { metodos: string[]; ruta: string; controlador: unknown }[] {
+  return pila.flatMap((capa) => {
+    if (capa.route) {
+      const metodos = Object.keys(capa.route.methods).filter((m) => m !== '_all');
+      return [{ metodos, ruta: capa.route.path, controlador: capa.route.stack.at(-1)?.handle }];
+    }
+    return capa.handle?.stack ? rutasExpress(capa.handle.stack) : [];
+  });
+}
+
 describe('documento OpenAPI', () => {
   it('es OpenAPI 3.1 con título, versión y esquemas de seguridad', () => {
     expect(doc.openapi).toMatch(/^3\.1\./);
@@ -62,6 +79,20 @@ describe('documento OpenAPI', () => {
       const url = `/api${ruta.replace(/\{[^}]+\}/g, '1')}`;
       const res = await request(app)[metodo as 'get'](url).send({});
       expect(res.body?.error?.message, `${metodo.toUpperCase()} ${ruta}`).not.toBe('El recurso no existe');
+    }
+  });
+
+  it('cada operación documentada toma sus esquemas del mismo controlador que atiende esa ruta', () => {
+    const rutas = rutasExpress((app as unknown as { router: { stack: CapaExpress[] } }).router.stack);
+    for (const o of operacionesDocumentadas.filter((o) => o.etiqueta !== 'Sistema')) {
+      const controlador = (o as { controlador?: unknown[] }).controlador;
+      const atiende = rutas.some(
+        (r) =>
+          r.metodos.includes(o.metodo) &&
+          o.ruta.endsWith(r.ruta === '/' ? '' : r.ruta) &&
+          controlador?.includes(r.controlador) === true,
+      );
+      expect(atiende, `${o.metodo.toUpperCase()} ${o.ruta}`).toBe(true);
     }
   });
 
