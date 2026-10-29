@@ -3,6 +3,7 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { crearApp } from '../../src/app.js';
 import { firmarAccessToken } from '../../src/modules/auth/tokens.js';
+import { pagarBody } from '../../src/modules/checkout/checkout.schemas.js';
 import { conexionAdmin } from '../helpers/db.js';
 import { crearUsuarioDirecto } from '../helpers/datos.js';
 import { crearVariante } from '../helpers/escenario.js';
@@ -136,5 +137,45 @@ describe('checkout y pago', () => {
 
     const otro = await clienteListo();
     expect((await request(app).post('/api/checkout').set(otro.cliente).send({ idDireccion })).status).toBe(404);
+  });
+});
+
+describe('validación del pago', () => {
+  it('RF-06: acepta un total esperado de Q0.00 (la base admite pedidos sin cobro)', () => {
+    expect(pagarBody.safeParse({ totalEsperado: 0, tarjeta: { ultimosDigitos: '4242' } }).success).toBe(true);
+    expect(pagarBody.safeParse({ totalEsperado: -1, tarjeta: { ultimosDigitos: '4242' } }).success).toBe(false);
+  });
+});
+
+describe('dirección de entrega del pedido', () => {
+  const pagar = (cliente: Record<string, string>, idCheckout: number) =>
+    request(app)
+      .post(`/api/checkout/${idCheckout}/pagar`)
+      .set(cliente)
+      .set('Idempotency-Key', randomUUID())
+      .send({ totalEsperado: 155, tarjeta: { ultimosDigitos: '4242' } });
+
+  it('RF-06: el pedido conserva las referencias de la dirección', async () => {
+    const { cliente, idDireccion } = await clienteListo();
+    await request(app)
+      .put(`/api/direcciones/${idDireccion}`)
+      .set(cliente)
+      .send({ ...direccion, referencias: 'Portón negro, segundo nivel' });
+    const checkout = (await request(app).post('/api/checkout').set(cliente).send({ idDireccion })).body.checkout;
+
+    const pago = await pagar(cliente, checkout.idCheckout);
+    expect(pago.status).toBe(201);
+    expect(pago.body.pedido.direccion.referencias).toBe('Portón negro, segundo nivel');
+  });
+
+  it('RF-06: si el cliente elimina la dirección después de iniciar el pago, no se crea el pedido (409)', async () => {
+    const { cliente, idDireccion } = await clienteListo();
+    const checkout = (await request(app).post('/api/checkout').set(cliente).send({ idDireccion })).body.checkout;
+    expect((await request(app).delete(`/api/direcciones/${idDireccion}`).set(cliente)).status).toBe(204);
+
+    const pago = await pagar(cliente, checkout.idCheckout);
+    expect(pago.status).toBe(409);
+    expect(pago.body.error.code).toBe('CHECKOUT_DESACTUALIZADO');
+    expect((await request(app).get('/api/pedidos').set(cliente)).body.items).toHaveLength(0);
   });
 });

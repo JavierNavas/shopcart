@@ -63,6 +63,7 @@ Citadas tal cual de la especificación original del módulo (identificador FR en
 | T7 | S10, S11, S12, S14 | TDD | hecho | `1471fa0` → `f0ca793` |
 | T8 | S15, S16, S17, S18 | TDD | hecho | `1f100a8` → `ad2e406` → `d375aec` |
 | T9 | S8, S13 | directo | hecho | `961e13c` |
+| T10 | S9, S7 | TDD | hecho | `bd57cf9` → `7294b9e` |
 
 **Riesgo:** alto: autenticación, sesión, permisos de SQL e idempotencia del dinero.
 
@@ -78,5 +79,8 @@ Citadas tal cual de la especificación original del módulo (identificador FR en
 - L8 · T8 · RED por orden de commits: `1f100a8` (test: administración y desactivación de usuarios) precede a `d375aec` (feat(db): usuarios semilla de prueba). Comprobado con `git merge-base --is-ancestor`; el rojo no se volvió a ejecutar.
 - L9 · GREEN observado el 2026-10-29 (21:01 UTC) con `docker compose --profile dev run --rm dev npm --prefix backend test`: `tests/db/esquema` 10, `tests/db/integridad` 32, `tests/db/catalogos` 5, `tests/db/bitacora` 4, `tests/db/permisos` 8, `tests/db/idempotencia-esquema` 8, `tests/db/auth.sp` 18, `tests/db/usuarios.sp` 18, `tests/api/infra` 14, `tests/api/auth` 20, `tests/api/acceso` 8, `tests/api/usuarios` 12, `tests/setup` 1 (158 pruebas de este módulo); suite completa 382/382 en verde.
 - L10 · Tamaño: `ab5163d` (923 líneas), `1b8df6d` (416 líneas), `ad2e406` (541 líneas) superan la guía de ~400 líneas por commit. Es historia ya entregada y no se reescribe; desde ahora los cortes se planifican por debajo de ese tamaño.
+- L11 · T10 · Revisión de riesgos (2026-10-29): con logins simultáneos, la base detectaba el bloqueo al registrar la contraseña correcta y respondía 423 sin `bloqueadoHasta`, distinto del 423 de un intento fallido; la diferencia revelaba cuál contraseña era la correcta.
+- L12 · T10 · RED observado: `tests/api/auth-bloqueo.test.ts` falló con `expected undefined to deeply equal Any<String>` (la respuesta no traía `details`).
+- L13 · T10 · GREEN observado: `auth-bloqueo` 1, `tests/api/auth` 20 y `tests/db/auth.sp` 18 en verde (39/39); lint y typecheck sin errores.
 
-**Siguiente paso:** ninguno; cualquier hallazgo de la revisión de riesgos se agrega aquí como tarea nueva.
+**Siguiente paso:** ninguno.

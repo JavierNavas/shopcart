@@ -28,6 +28,8 @@ Citadas tal cual de la especificación original del módulo (identificador FR en
 |----|-------|------|--------|---------|
 | T1 | S3, S7 | TDD | hecho | `20981d9` → `c759e37` |
 | T2 | S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11 | TDD | hecho | `20981d9` → `8b2d1ce` |
+| T3 | S6 | TDD | hecho | `86aa3dc` → `adc470b` |
+| T4 | S6, S7 | TDD | hecho | `b4de76f` → `f227dee` → `3257068` |
 
 **Riesgo:** alto: dinero, reserva concurrente de la última unidad e idempotencia del pago.
 
@@ -37,5 +39,9 @@ Citadas tal cual de la especificación original del módulo (identificador FR en
 - L2 · T2 · RED por orden de commits: `20981d9` (test: checkout con reserva, última unidad, pago idempotente y pedido atómico) precede a `8b2d1ce` (feat: direcciones, checkout con reserva de 15 minutos y pago idempotente que crea el pedido). Comprobado con `git merge-base --is-ancestor`; el rojo no se volvió a ejecutar.
 - L3 · GREEN observado el 2026-10-29 (21:01 UTC) con `docker compose --profile dev run --rm dev npm --prefix backend test`: `tests/db/checkout.sp` 16, `tests/api/checkout` 6 (22 pruebas de este módulo); suite completa 382/382 en verde.
 - L4 · Tamaño: `8b2d1ce` (1270 líneas) supera la guía de ~400 líneas por commit. Es historia ya entregada y no se reescribe; desde ahora los cortes se planifican por debajo de ese tamaño.
+- L5 · T3 · Revisión de riesgos (2026-10-29): `totalEsperado` exigía un monto mayor que cero aunque la base admite pedidos de Q0.00. RED observado: la prueba de validación del pago falló; GREEN tras usar `montoNoNegativo`.
+- L6 · T4 · Revisión de riesgos (2026-10-29): el pago copiaba la dirección sin comprobar que siguiera activa y el pedido perdía sus referencias (no había columna). RED observado: `referencias` llegó `null` y el pago se aprobó (201) con la dirección eliminada.
+- L7 · T4 · GREEN observado: script `015_Ajuste_EntregaReferencias.sql` aplicado con `db-migrate`; `SP_Pedidos_CrearPedido` rechaza la dirección inactiva con 409 `CHECKOUT_DESACTUALIZADO` y congela `EntregaReferencias`. Diagrama ER regenerado (245 columnas).
+- L8 · T3, T4 · Suite completa 387/387 en verde el 2026-10-29 (34 archivos); lint y typecheck sin errores.
 
-**Siguiente paso:** ninguno; cualquier hallazgo de la revisión de riesgos se agrega aquí como tarea nueva.
+**Siguiente paso:** ninguno.

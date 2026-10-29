@@ -76,6 +76,8 @@ describe('traducción de errores de SQL Server', () => {
     [50201, 'ULTIMO_ADMIN|No', 422, 'ULTIMO_ADMIN'],
     [50003, 'PERMISO_DENEGADO|No', 403, 'PERMISO_DENEGADO'],
     [50004, 'NO_ENCONTRADO|No', 404, 'NO_ENCONTRADO'],
+    // Error interno pasajero (por ejemplo, el carrito ocupado): se puede reintentar, no es un dato inválido.
+    [50000, 'ERROR_INTERNO|El carrito está ocupado, intente de nuevo', 503, 'ERROR_INTERNO'],
   ])('error %i se traduce a HTTP %i', (number, message, estado, codigo) => {
     const traducido = traducirErrorSql({ number, message });
     expect(traducido).toBeInstanceOf(AppError);

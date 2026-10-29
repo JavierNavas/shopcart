@@ -18,7 +18,8 @@ SELECT
     pe.CodigoCupon,
     pe.CreadoEn,
     (SELECT pe.EntregaNombre AS NombreRecibe, pe.EntregaLinea1 AS Linea1, pe.EntregaLinea2 AS Linea2, pe.EntregaZona AS Zona,
-            pe.EntregaMunicipio AS Municipio, pe.EntregaDepartamento AS Departamento, pe.EntregaTelefono AS Telefono
+            pe.EntregaMunicipio AS Municipio, pe.EntregaDepartamento AS Departamento, pe.EntregaTelefono AS Telefono,
+            pe.EntregaReferencias AS Referencias
      FOR JSON PATH, WITHOUT_ARRAY_WRAPPER, INCLUDE_NULL_VALUES) AS Direccion,
     (SELECT d.IDPedidoDetalle, d.IDVariante, d.SKU, d.NombreProducto, d.DescripcionVariante, d.Cantidad, d.PrecioUnitario,
             d.DescuentoLinea, d.TotalLinea, d.CantidadDevuelta
@@ -114,6 +115,9 @@ BEGIN
                    EXCEPT
                    SELECT IDVariante, Cantidad FROM dbo.CarritoDetalle WHERE IDCarrito = @IDCarrito)
                 THROW 50804, 'CHECKOUT_DESACTUALIZADO|El carrito cambió después de iniciar el pago; inicie el pago de nuevo', 1;
+            -- La dirección pudo eliminarse después de iniciar el pago: no se envía a una dirección borrada.
+            IF NOT EXISTS (SELECT 1 FROM dbo.Direcciones WHERE IDDireccion = @IDDireccion AND IDUsuario = @IDUsuario AND Activa = 1)
+                THROW 50804, 'CHECKOUT_DESACTUALIZADO|La dirección de entrega ya no está disponible; inicie el pago de nuevo', 1;
 
             -- Pasarela simulada (ADR-01): la tarjeta terminada en 0000 se rechaza para poder demostrar el flujo.
             IF @UltimosDigitos = '0000'
@@ -121,10 +125,10 @@ BEGIN
 
             INSERT INTO dbo.Pedidos
                 (IDUsuario, IDCheckout, IDEstadoPedido, IDDireccion, EntregaNombre, EntregaLinea1, EntregaLinea2, EntregaZona,
-                 EntregaMunicipio, EntregaDepartamento, EntregaTelefono, IDCupon, CodigoCupon, Subtotal, Descuento, CostoEnvio,
-                 Total, IVA)
+                 EntregaMunicipio, EntregaDepartamento, EntregaTelefono, EntregaReferencias, IDCupon, CodigoCupon, Subtotal,
+                 Descuento, CostoEnvio, Total, IVA)
             SELECT @IDUsuario, @IDCheckout, @IDPendiente, d.IDDireccion, d.NombreRecibe, d.Linea1, d.Linea2, d.Zona,
-                   d.Municipio, d.Departamento, d.Telefono, @IDCupon, cu.Codigo, @Subtotal, @Descuento, @CostoEnvio,
+                   d.Municipio, d.Departamento, d.Telefono, d.Referencias, @IDCupon, cu.Codigo, @Subtotal, @Descuento, @CostoEnvio,
                    @Total, ROUND(@Total - @Total / (1 + @PorcentajeIVA / 100), 2)
             FROM dbo.Direcciones AS d
             LEFT JOIN dbo.Cupones AS cu ON cu.IDCupon = @IDCupon
