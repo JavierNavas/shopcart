@@ -354,9 +354,5 @@ Git Flow: `main` recibe solo las entregas (tag `fase-1`), `develop` integra lo t
 hace en una rama `feature/`, `fix/`, `docs/` o `test/` que vuelve a `develop` con `git merge --no-ff`.
 Commits pequeños con Conventional Commits en español (`feat(api): …`, `test(bd): …`, `docs: …`).
 
-El trabajo se sigue con ODD (Organic Driven Development): cada funcionalidad tiene un documento en
-[`odd/tasks/`](odd/README.md) con los requisitos que cubre, sus tareas con los commits que las
-resolvieron, su nivel de riesgo y la evidencia de sus pruebas.
-
 El diagrama entidad-relación se regenera desde el esquema real con `database/er/generar.sh` (con la base
 levantada); una prueba automática falla si la imagen no coincide con la base.
