@@ -42,7 +42,11 @@ const dueno = ({ idUsuario = null, token = null }: Duenio) => ({
   TokenInvitado: { type: sql.UniqueIdentifier, value: token },
 });
 
-async function llamar(sp: string, quien: Duenio, extra: Record<string, { type: sql.ISqlType | (() => sql.ISqlType); value: unknown }> = {}) {
+async function llamar(
+  sp: string,
+  quien: Duenio,
+  extra: Record<string, { type: sql.ISqlType | (() => sql.ISqlType); value: unknown }> = {},
+) {
   const { recordset } = await ejecutarSp<Carrito>(app, sp, { ...dueno(quien), ...extra });
   const fila = recordset[0];
   if (!fila) throw new Error(`${sp} no devolvió el carrito`);
@@ -73,9 +77,21 @@ describe('FR-303: agregar, cambiar, quitar y vaciar', () => {
     const { idVariante } = await crearVariante(admin, { Precio: 149.9, ExistenciaFisica: 10 });
     await agregar(yo, idVariante, 2);
     const carrito = await agregar(yo, idVariante, 1);
-    expect(carrito).toMatchObject({ TokenInvitado: null, CantidadArticulos: 3, Subtotal: 449.7, Descuento: 0, Total: 449.7 });
+    expect(carrito).toMatchObject({
+      TokenInvitado: null,
+      CantidadArticulos: 3,
+      Subtotal: 449.7,
+      Descuento: 0,
+      Total: 449.7,
+    });
     expect(carrito.lineas).toEqual([
-      expect.objectContaining({ IDVariante: idVariante, Cantidad: 3, PrecioUnitario: 149.9, TotalLinea: 449.7, Problema: null }),
+      expect.objectContaining({
+        IDVariante: idVariante,
+        Cantidad: 3,
+        PrecioUnitario: 149.9,
+        TotalLinea: 449.7,
+        Problema: null,
+      }),
     ]);
   });
 
@@ -105,7 +121,10 @@ describe('FR-303: agregar, cambiar, quitar y vaciar', () => {
   it('un cliente sin carrito ve uno vacío y no se crea nada', async () => {
     const yo = await cliente();
     expect(await obtener(yo)).toMatchObject({ CantidadArticulos: 0, Total: 0, lineas: [] });
-    const { recordset } = await admin.request().input('id', sql.Int, yo.idUsuario).query('SELECT 1 FROM dbo.Carritos WHERE IDUsuario = @id');
+    const { recordset } = await admin
+      .request()
+      .input('id', sql.Int, yo.idUsuario)
+      .query('SELECT 1 FROM dbo.Carritos WHERE IDUsuario = @id');
     expect(recordset).toHaveLength(0);
   });
 });
@@ -142,7 +161,10 @@ describe('FR-304 / FR-305: existencia y variantes no vendibles', () => {
     await actualizar(admin, 'Variantes', 'IDVariante', b.idVariante, { ExistenciaReservada: 2 });
     const { lineas } = await obtener(yo);
     expect(lineas.find((l) => l.IDVariante === a.idVariante)?.Problema).toBe('NO_DISPONIBLE');
-    expect(lineas.find((l) => l.IDVariante === b.idVariante)).toMatchObject({ Problema: 'EXISTENCIA_INSUFICIENTE', ExistenciaDisponible: 1 });
+    expect(lineas.find((l) => l.IDVariante === b.idVariante)).toMatchObject({
+      Problema: 'EXISTENCIA_INSUFICIENTE',
+      ExistenciaDisponible: 1,
+    });
   });
 });
 
@@ -206,12 +228,17 @@ describe('FR-301 / FR-302 / FR-310: dueño del carrito', () => {
     const yo = await cliente();
     const { idVariante } = await crearVariante(admin);
     await agregar(yo, idVariante, 1);
-    await admin.request().input('id', sql.Int, yo.idUsuario).query("UPDATE dbo.Carritos SET UltimaActividadEn = '2020-01-01' WHERE IDUsuario = @id");
+    await admin
+      .request()
+      .input('id', sql.Int, yo.idUsuario)
+      .query("UPDATE dbo.Carritos SET UltimaActividadEn = '2020-01-01' WHERE IDUsuario = @id");
     await cambiar(yo, idVariante, 2);
     const { recordset } = await admin
       .request()
       .input('id', sql.Int, yo.idUsuario)
-      .query<{ UltimaActividadEn: Date }>("SELECT UltimaActividadEn FROM dbo.Carritos WHERE IDUsuario = @id AND Estado = 'Activo'");
+      .query<{ UltimaActividadEn: Date }>(
+        "SELECT UltimaActividadEn FROM dbo.Carritos WHERE IDUsuario = @id AND Estado = 'Activo'",
+      );
     expect(recordset[0]?.UltimaActividadEn.getFullYear()).toBeGreaterThan(2020);
   });
 });

@@ -129,11 +129,13 @@ function buscar(filtros: Filtros) {
   const params = Object.fromEntries(
     Object.entries(filtros).map(([k, v]) => [k, { type: tipos[k as keyof typeof tipos], value: v }]),
   );
-  return ejecutarSp<{ IDProducto: number; Nombre: string; PrecioDesde: number; Disponible: boolean; TotalFilas: number }>(
-    app,
-    'dbo.SP_Catalogo_BuscarProductos',
-    params,
-  );
+  return ejecutarSp<{
+    IDProducto: number;
+    Nombre: string;
+    PrecioDesde: number;
+    Disponible: boolean;
+    TotalFilas: number;
+  }>(app, 'dbo.SP_Catalogo_BuscarProductos', params);
 }
 
 async function bitacora(entidad: string, id: number) {
@@ -193,7 +195,10 @@ describe('FR-102: categorías', () => {
 
     const vacia = await nuevaCategoria();
     await eliminar(vacia);
-    const existe = await admin.request().input('id', vacia).query('SELECT 1 FROM dbo.Categorias WHERE IDCategoria = @id');
+    const existe = await admin
+      .request()
+      .input('id', vacia)
+      .query('SELECT 1 FROM dbo.Categorias WHERE IDCategoria = @id');
     expect(existe.recordset).toHaveLength(0);
     expect((await bitacora('Categoria', vacia)).map((b) => b.Accion)).toEqual(['CREAR', 'ELIMINAR']);
   });
@@ -238,11 +243,11 @@ describe('revisión: casos borde de categorías', () => {
     await crearProducto(idCategoria, [{ sku: skuUnico(), precio: 5 }]);
     const oculto = await crearProducto(idCategoria, [{ sku: skuUnico(), precio: 5 }]);
     await desactivarProducto(oculto.recordset[0]);
-    const { recordset } = await ejecutarSp<{ IDCategoria: number; CantidadProductos: number; CantidadProductosActivos: number }>(
-      app,
-      'dbo.SP_Catalogo_ListarCategorias',
-      { IncluirInactivas: { type: sql.Bit, value: false } },
-    );
+    const { recordset } = await ejecutarSp<{
+      IDCategoria: number;
+      CantidadProductos: number;
+      CantidadProductosActivos: number;
+    }>(app, 'dbo.SP_Catalogo_ListarCategorias', { IncluirInactivas: { type: sql.Bit, value: false } });
     expect(recordset.find((c) => c.IDCategoria === idCategoria)).toMatchObject({
       CantidadProductos: 2,
       CantidadProductosActivos: 1,
@@ -285,7 +290,9 @@ describe('FR-103 / FR-104 / FR-105: productos con variantes', () => {
         `SELECT t.Codigo, k.Cantidad, k.Motivo, k.IDUsuario FROM dbo.Kardex AS k
          JOIN dbo.TiposMovimiento AS t ON t.IDTipoMovimiento = k.IDTipoMovimiento WHERE k.IDVariante = @id`,
       );
-    expect(kardex.recordset).toEqual([{ Codigo: 'ENTRADA', Cantidad: 5, Motivo: 'Existencia inicial', IDUsuario: idAdmin }]);
+    expect(kardex.recordset).toEqual([
+      { Codigo: 'ENTRADA', Cantidad: 5, Motivo: 'Existencia inicial', IDUsuario: idAdmin },
+    ]);
     const sinKardex = await admin
       .request()
       .input('p', sql.Int, detalle?.IDProducto)
@@ -317,7 +324,13 @@ describe('FR-103 / FR-104 / FR-105: productos con variantes', () => {
     ['SKU con espacios', JSON.stringify([{ sku: 'A B', precio: 5 }])],
     ['SKU con caracteres fuera de A-Z 0-9 . _ -', JSON.stringify([{ sku: 'CAM-Ł', precio: 5 }])],
     ['existencia negativa', JSON.stringify([{ sku: 'X-NEG-1', precio: 5, existenciaInicial: -1 }])],
-    ['SKU repetido en la misma petición', JSON.stringify([{ sku: 'X-DUP-1', precio: 5 }, { sku: 'x-dup-1', precio: 6 }])],
+    [
+      'SKU repetido en la misma petición',
+      JSON.stringify([
+        { sku: 'X-DUP-1', precio: 5 },
+        { sku: 'x-dup-1', precio: 6 },
+      ]),
+    ],
   ])('rechaza %s → 50001', async (_caso, json) => {
     await esperarErrorSql(crearProducto(await nuevaCategoria(), json), 50001, 'VALIDACION');
   });
@@ -394,7 +407,9 @@ describe('FR-107: cambio de precio', () => {
 
 describe('FR-106: eliminar producto', () => {
   it('sin historial se borra con sus variantes', async () => {
-    const { recordset } = await crearProducto(await nuevaCategoria(), [{ sku: skuUnico(), precio: 5, atributos: { Talla: 'S' } }]);
+    const { recordset } = await crearProducto(await nuevaCategoria(), [
+      { sku: skuUnico(), precio: 5, atributos: { Talla: 'S' } },
+    ]);
     const id = recordset[0]?.IDProducto ?? 0;
     expect((await eliminarProducto(id)).recordset[0]?.Accion).toBe('ELIMINADO');
     const quedan = await admin.request().input('id', id).query('SELECT 1 FROM dbo.Variantes WHERE IDProducto = @id');
@@ -403,7 +418,9 @@ describe('FR-106: eliminar producto', () => {
   });
 
   it('con movimientos de kardex se desactiva', async () => {
-    const { recordset } = await crearProducto(await nuevaCategoria(), [{ sku: skuUnico(), precio: 5, existenciaInicial: 1 }]);
+    const { recordset } = await crearProducto(await nuevaCategoria(), [
+      { sku: skuUnico(), precio: 5, existenciaInicial: 1 },
+    ]);
     const id = recordset[0]?.IDProducto ?? 0;
     expect((await eliminarProducto(id)).recordset[0]?.Accion).toBe('DESACTIVADO');
     expect((await bitacora('Producto', id)).map((b) => b.Accion)).toEqual(['CREAR', 'DESACTIVAR']);
@@ -470,7 +487,12 @@ describe('FR-108: búsqueda de la tienda', () => {
     const { idCategoria } = await catalogoDePrueba();
     const rango = await buscar({ IDCategoria: idCategoria, PrecioMin: 50, PrecioMax: 100 });
     expect(rango.recordset.map((p) => p.PrecioDesde)).toEqual([80]);
-    const disponibles = await buscar({ IDCategoria: idCategoria, SoloDisponibles: true, OrdenarPor: 'Nombre', Direccion: 'ASC' });
+    const disponibles = await buscar({
+      IDCategoria: idCategoria,
+      SoloDisponibles: true,
+      OrdenarPor: 'Nombre',
+      Direccion: 'ASC',
+    });
     expect(disponibles.recordset.map((p) => p.Nombre.split(' ')[0])).toEqual(['Camisa', 'Zapato']);
   });
 
@@ -489,7 +511,10 @@ describe('FR-108: búsqueda de la tienda', () => {
 
   it('una categoría desactivada oculta sus productos', async () => {
     const { idCategoria } = await catalogoDePrueba();
-    await admin.request().input('id', idCategoria).query('UPDATE dbo.Categorias SET Activa = 0 WHERE IDCategoria = @id');
+    await admin
+      .request()
+      .input('id', idCategoria)
+      .query('UPDATE dbo.Categorias SET Activa = 0 WHERE IDCategoria = @id');
     expect((await buscar({ IDCategoria: idCategoria })).recordset).toHaveLength(0);
   });
 

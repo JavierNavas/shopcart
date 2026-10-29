@@ -19,9 +19,30 @@ import { generarOpenApi, type Operacion } from './openapi.js';
 const SCALAR_CDN = 'https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.74.0';
 
 const sistema: Operacion[] = [
-  { metodo: 'get', ruta: '/salud', etiqueta: 'Sistema', resumen: 'Estado del servidor', acceso: 'publico', respuestas: { 200: '`{ "estado": "ok" }`' } },
-  { metodo: 'get', ruta: '/openapi.json', etiqueta: 'Sistema', resumen: 'Este documento OpenAPI', acceso: 'publico', respuestas: { 200: 'Documento OpenAPI 3.1' } },
-  { metodo: 'get', ruta: '/docs', etiqueta: 'Sistema', resumen: 'Documentación interactiva (Scalar)', acceso: 'publico', respuestas: { 200: 'Página HTML' } },
+  {
+    metodo: 'get',
+    ruta: '/salud',
+    etiqueta: 'Sistema',
+    resumen: 'Estado del servidor',
+    acceso: 'publico',
+    respuestas: { 200: '`{ "estado": "ok" }`' },
+  },
+  {
+    metodo: 'get',
+    ruta: '/openapi.json',
+    etiqueta: 'Sistema',
+    resumen: 'Este documento OpenAPI',
+    acceso: 'publico',
+    respuestas: { 200: 'Documento OpenAPI 3.1' },
+  },
+  {
+    metodo: 'get',
+    ruta: '/docs',
+    etiqueta: 'Sistema',
+    resumen: 'Documentación interactiva (Scalar)',
+    acceso: 'publico',
+    respuestas: { 200: 'Página HTML' },
+  },
 ];
 
 const ETIQUETAS = [
@@ -35,13 +56,33 @@ const ETIQUETAS = [
   { name: 'Direcciones', description: 'Direcciones de entrega del cliente (RF-06).' },
   { name: 'Checkout', description: 'Reserva de 15 minutos y pago idempotente que crea el pedido (RF-06).' },
   { name: 'Pedidos', description: 'Seguimiento, cambios de estado con historial, cancelación y devoluciones (RF-07).' },
-  { name: 'Reportes', description: 'Ventas, categorías, productos más vendidos y carritos abandonados para el dashboard (RF-08).' },
+  {
+    name: 'Reportes',
+    description: 'Ventas, categorías, productos más vendidos y carritos abandonados para el dashboard (RF-08).',
+  },
   { name: 'Bitácora', description: 'Auditoría inmutable de los cambios, consultable por el administrador (RF-09).' },
   { name: 'Sistema', description: 'Salud del servidor y documentación.' },
 ];
 
 let documento: ReturnType<typeof generarOpenApi> | undefined;
-const openApi = () => (documento ??= generarOpenApi([...auth, ...usuarios, ...catalogo, ...inventario, ...carrito, ...cupones, ...direcciones, ...checkout, ...pedidos, ...reportes, ...bitacora, ...sistema], ETIQUETAS));
+const openApi = () =>
+  (documento ??= generarOpenApi(
+    [
+      ...auth,
+      ...usuarios,
+      ...catalogo,
+      ...inventario,
+      ...carrito,
+      ...cupones,
+      ...direcciones,
+      ...checkout,
+      ...pedidos,
+      ...reportes,
+      ...bitacora,
+      ...sistema,
+    ],
+    ETIQUETAS,
+  ));
 
 export function crearRutasDocs(): Router {
   const rutas = Router();

@@ -1,5 +1,5 @@
 import type { RequestHandler } from 'express';
-import { AppError } from '../errors/AppError.js';
+import { errores } from '../errors/AppError.js';
 import type { CodigoRol } from '../types/express.js';
 import { usuarioDe } from './auth.js';
 
@@ -7,7 +7,7 @@ import { usuarioDe } from './auth.js';
 export function requireRole(...roles: CodigoRol[]): RequestHandler {
   return (req, _res, next) => {
     if (!roles.includes(usuarioDe(req).rol)) {
-      next(new AppError('PERMISO_DENEGADO', 403, 'No tiene permiso para esta operación'));
+      next(errores.permisoDenegado());
       return;
     }
     next();

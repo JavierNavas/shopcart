@@ -28,7 +28,9 @@ const login = (correo: string, contrasena: string) => request(app).post('/api/au
 describe('POST /api/auth/login con la cuenta bloqueada por otra petición simultánea', () => {
   it('FR-008a: la contraseña correcta y una incorrecta reciben el mismo 423 (no revela cuál acertó)', async () => {
     const correo = correoUnico();
-    await request(app).post('/api/auth/registro').send({ correo, contrasena: CONTRASENA, nombres: 'Ana', apellidos: 'Pérez' });
+    await request(app)
+      .post('/api/auth/registro')
+      .send({ correo, contrasena: CONTRASENA, nombres: 'Ana', apellidos: 'Pérez' });
     for (let i = 0; i < 4; i++) await login(correo, 'Mala1234');
 
     lectura.desactualizadas = 1;

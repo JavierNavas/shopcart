@@ -1,4 +1,5 @@
-import { consultarPagina } from '../../http/comunes.js';
+import { leerLista, leerObjeto } from '../../db/json.js';
+import { consultarPagina } from '../../http/paginacion.js';
 import type { DireccionFila } from '../direcciones/direcciones.repository.js';
 import { direccion } from '../direcciones/direcciones.service.js';
 import * as repo from './pedidos.repository.js';
@@ -42,8 +43,8 @@ export function pedido(f: repo.PedidoFila) {
     estado: f.Estado,
     creadoEn: f.CreadoEn,
     cupon: f.CodigoCupon,
-    direccion: direccion(JSON.parse(f.Direccion) as DireccionFila),
-    lineas: (JSON.parse(f.Lineas) as LineaJson[]).map((l) => ({
+    direccion: direccion(leerObjeto<DireccionFila>(f.Direccion)),
+    lineas: leerLista<LineaJson>(f.Lineas).map((l) => ({
       idPedidoDetalle: l.IDPedidoDetalle,
       idVariante: l.IDVariante,
       sku: l.SKU,
@@ -60,25 +61,29 @@ export function pedido(f: repo.PedidoFila) {
 }
 
 function detalle(f: repo.PedidoDetalleFila) {
-  const cliente = JSON.parse(f.Cliente) as { IDUsuario: number; Nombre: string; Correo: string };
+  const cliente = leerObjeto<{ IDUsuario: number; Nombre: string; Correo: string }>(f.Cliente);
   return {
     ...pedido(f),
     cliente: { idUsuario: cliente.IDUsuario, nombre: cliente.Nombre, correo: cliente.Correo },
     // usuario null = lo hizo el sistema (por ejemplo, el pago aprobado).
-    historial: (JSON.parse(f.Historial) as HistorialJson[]).map((h) => ({
+    historial: leerLista<HistorialJson>(f.Historial).map((h) => ({
       estadoAnterior: h.EstadoAnterior,
       estadoNuevo: h.EstadoNuevo,
       usuario: h.IDUsuario === null ? null : { idUsuario: h.IDUsuario, nombre: h.NombreUsuario, rol: h.RolUsuario },
       comentario: h.Comentario,
       fecha: h.Fecha,
     })),
-    devoluciones: (JSON.parse(f.Devoluciones ?? '[]') as DevolucionJson[]).map((d) => ({
+    devoluciones: leerLista<DevolucionJson>(f.Devoluciones).map((d) => ({
       idDevolucion: d.IDDevolucion,
       motivo: d.Motivo,
       montoReintegro: d.MontoReintegro,
       idUsuario: d.IDUsuario,
       creadoEn: d.CreadoEn,
-      lineas: d.Lineas.map((l) => ({ idPedidoDetalle: l.IDPedidoDetalle, cantidad: l.Cantidad, montoReintegro: l.MontoReintegro })),
+      lineas: d.Lineas.map((l) => ({
+        idPedidoDetalle: l.IDPedidoDetalle,
+        cantidad: l.Cantidad,
+        montoReintegro: l.MontoReintegro,
+      })),
     })),
   };
 }
@@ -95,7 +100,14 @@ const itemLista = (f: repo.PedidoListaFila) => ({
 
 export function listar(idAccion: number, q: PedidosQuery) {
   const consulta = (pagina: number, tamanoPagina: number) =>
-    repo.listar(idAccion, { estado: q.estado, idCliente: q.idCliente, desde: q.desde, hasta: q.hasta, pagina, tamanoPagina });
+    repo.listar(idAccion, {
+      estado: q.estado,
+      idCliente: q.idCliente,
+      desde: q.desde,
+      hasta: q.hasta,
+      pagina,
+      tamanoPagina,
+    });
   return consultarPagina(consulta, q.page, q.pageSize, itemLista);
 }
 

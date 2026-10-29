@@ -1,4 +1,4 @@
-import { consultarPagina } from '../../http/comunes.js';
+import { consultarPagina } from '../../http/paginacion.js';
 import * as repo from './reportes.repository.js';
 import type { CarritosQuery, PeriodoQuery, TopProductosQuery, VentasQuery } from './reportes.schemas.js';
 

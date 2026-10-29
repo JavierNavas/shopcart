@@ -1,4 +1,4 @@
-import { consultarPagina, direccionSql } from '../../http/comunes.js';
+import { consultarPagina, direccionSql } from '../../http/paginacion.js';
 import { hashContrasena } from '../auth/auth.service.js';
 import type { CodigoRol } from '../../types/express.js';
 import * as repo from './usuarios.repository.js';
@@ -23,7 +23,9 @@ function aPublico(fila: repo.UsuarioDetalleFila) {
 }
 
 export async function crear(idAccion: number, { contrasena, ...datos }: CrearBody) {
-  return aPublico(await repo.crearUsuarioInterno(idAccion, { ...datos, hashContrasena: await hashContrasena(contrasena) }));
+  return aPublico(
+    await repo.crearUsuarioInterno(idAccion, { ...datos, hashContrasena: await hashContrasena(contrasena) }),
+  );
 }
 
 export async function listar(idAccion: number, q: ListarQuery) {

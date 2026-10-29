@@ -62,7 +62,12 @@ const cambiar = (quien: number, idPedido: number, estado: string, comentario: st
     Comentario: { type: sql.NVarChar(250), value: comentario },
   });
 
-const devolver = (quien: number, idPedido: number, lineas: { IDPedidoDetalle: number; Cantidad: number }[], motivo = 'Talla incorrecta') =>
+const devolver = (
+  quien: number,
+  idPedido: number,
+  lineas: { IDPedidoDetalle: number; Cantidad: number }[],
+  motivo = 'Talla incorrecta',
+) =>
   fila('dbo.SP_Pedidos_RegistrarDevolucion', {
     IDUsuarioAccion: entero(quien),
     IDPedido: entero(idPedido),
@@ -78,7 +83,9 @@ async function consulta<T>(texto: string, id: number): Promise<T[]> {
   return (await admin.request().input('id', id).query<T>(texto)).recordset;
 }
 const fisica = async (idVariante: number) =>
-  (await consulta<{ n: number }>('SELECT ExistenciaFisica AS n FROM dbo.Variantes WHERE IDVariante = @id', idVariante))[0]?.n;
+  (
+    await consulta<{ n: number }>('SELECT ExistenciaFisica AS n FROM dbo.Variantes WHERE IDVariante = @id', idVariante)
+  )[0]?.n;
 const kardex = (idPedido: number) =>
   consulta<{ Codigo: string; Cantidad: number }>(
     `SELECT t.Codigo, k.Cantidad FROM dbo.Kardex AS k JOIN dbo.TiposMovimiento AS t ON t.IDTipoMovimiento = k.IDTipoMovimiento
@@ -101,7 +108,11 @@ describe('FR-603: ciclo de vida con historial', () => {
       ['EnPreparacion', 'Despachado'],
       ['Despachado', 'Entregado'],
     ]);
-    expect(entregado.historial[2]).toMatchObject({ IDUsuario: operador, NombreUsuario: expect.any(String), Comentario: 'Armando el paquete' });
+    expect(entregado.historial[2]).toMatchObject({
+      IDUsuario: operador,
+      NombreUsuario: expect.any(String),
+      Comentario: 'Armando el paquete',
+    });
     expect(entregado.historial[1]?.IDUsuario).toBeNull();
     const bitacora = await consulta<{ n: number }>(
       "SELECT COUNT(*) AS n FROM dbo.Bitacora WHERE Modulo = 'Pedidos' AND Accion = 'CAMBIAR_ESTADO' AND IDEntidad = @id",
@@ -163,16 +174,27 @@ describe('FR-604: cancelar reintegra la existencia y libera el cupón', () => {
 describe('FR-605: devoluciones parciales por línea', () => {
   it('parcial y luego total: kardex DEVOLUCION, reintegro prorrateado que cuadra al centavo y estados', async () => {
     // Líneas de Q300 y Q100 con Q40 de descuento repartido → 270 y 90.
-    const compra = await comprar(app, admin, { lineas: [{ precio: 100, cantidad: 3 }, { precio: 100, cantidad: 1 }], descuentoMonto: 40 });
+    const compra = await comprar(app, admin, {
+      lineas: [
+        { precio: 100, cantidad: 3 },
+        { precio: 100, cantidad: 1 },
+      ],
+      descuentoMonto: 40,
+    });
     await entregar(compra.idPedido);
     const [triple, simple] = [...compra.lineas].sort((a, b) => b.cantidad - a.cantidad);
     if (!triple || !simple) throw new Error('sin líneas');
     expect([triple.totalLinea, simple.totalLinea]).toEqual([270, 90]);
 
-    const parcial = await devolver(operador, compra.idPedido, [{ IDPedidoDetalle: triple.idPedidoDetalle, Cantidad: 1 }]);
+    const parcial = await devolver(operador, compra.idPedido, [
+      { IDPedidoDetalle: triple.idPedidoDetalle, Cantidad: 1 },
+    ]);
     expect(parcial.Estado).toBe('DevueltoParcial');
     expect(parcial.devoluciones).toEqual([
-      expect.objectContaining({ MontoReintegro: 90, Lineas: [{ IDPedidoDetalle: triple.idPedidoDetalle, Cantidad: 1, MontoReintegro: 90 }] }),
+      expect.objectContaining({
+        MontoReintegro: 90,
+        Lineas: [{ IDPedidoDetalle: triple.idPedidoDetalle, Cantidad: 1, MontoReintegro: 90 }],
+      }),
     ]);
     expect(parcial.lineas.find((l) => l.IDPedidoDetalle === triple.idPedidoDetalle)?.CantidadDevuelta).toBe(1);
 
@@ -183,7 +205,12 @@ describe('FR-605: devoluciones parciales por línea', () => {
     expect(total.Estado).toBe('Devuelto');
     expect(total.devoluciones.reduce((s, d) => s + d.MontoReintegro, 0)).toBeCloseTo(360, 2);
     expect(await fisica(triple.idVariante)).toBe(10);
-    expect((await kardex(compra.idPedido)).filter((k) => k.Codigo === 'DEVOLUCION').map((k) => k.Cantidad).sort()).toEqual([1, 1, 2]);
+    expect(
+      (await kardex(compra.idPedido))
+        .filter((k) => k.Codigo === 'DEVOLUCION')
+        .map((k) => k.Cantidad)
+        .sort(),
+    ).toEqual([1, 1, 2]);
     expect(total.historial.slice(-2).map((h) => h.EstadoNuevo)).toEqual(['DevueltoParcial', 'Devuelto']);
   });
 
@@ -196,10 +223,18 @@ describe('FR-605: devoluciones parciales por línea', () => {
     await esperarErrorSql(devolver(operador, compra.idPedido, una), 50901, 'PEDIDO_NO_DEVOLVIBLE');
     await entregar(compra.idPedido);
     await esperarErrorSql(devolver(compra.idUsuario, compra.idPedido, una), 50003, 'PERMISO_DENEGADO');
-    await esperarErrorSql(devolver(operador, compra.idPedido, [{ IDPedidoDetalle: linea.idPedidoDetalle, Cantidad: 3 }]), 50902, 'DEVOLUCION_EXCEDIDA');
+    await esperarErrorSql(
+      devolver(operador, compra.idPedido, [{ IDPedidoDetalle: linea.idPedidoDetalle, Cantidad: 3 }]),
+      50902,
+      'DEVOLUCION_EXCEDIDA',
+    );
 
     const ajena = (await comprar(app, admin)).lineas[0];
-    await esperarErrorSql(devolver(operador, compra.idPedido, [{ IDPedidoDetalle: ajena?.idPedidoDetalle ?? 0, Cantidad: 1 }]), 50004, 'NO_ENCONTRADO');
+    await esperarErrorSql(
+      devolver(operador, compra.idPedido, [{ IDPedidoDetalle: ajena?.idPedidoDetalle ?? 0, Cantidad: 1 }]),
+      50004,
+      'NO_ENCONTRADO',
+    );
     await esperarErrorSql(devolver(operador, compra.idPedido, una, '  '), 50001, 'VALIDACION');
   });
 
@@ -223,15 +258,19 @@ describe('FR-601..602: listado y detalle', () => {
     const a = await comprar(app, admin);
     await comprar(app, admin);
     const listar = (quien: number, filtros: { estado?: string; idCliente?: number } = {}) =>
-      ejecutarSp<{ IDPedido: number; IDCliente: number; Estado: string; TotalFilas: number }>(app, 'dbo.SP_Pedidos_Listar', {
-        IDUsuarioAccion: entero(quien),
-        Estado: { type: sql.VarChar(20), value: filtros.estado ?? null },
-        IDCliente: entero(filtros.idCliente ?? null),
-        Desde: { type: sql.DateTime2, value: null },
-        Hasta: { type: sql.DateTime2, value: null },
-        Pagina: entero(1),
-        TamanoPagina: entero(50),
-      });
+      ejecutarSp<{ IDPedido: number; IDCliente: number; Estado: string; TotalFilas: number }>(
+        app,
+        'dbo.SP_Pedidos_Listar',
+        {
+          IDUsuarioAccion: entero(quien),
+          Estado: { type: sql.VarChar(20), value: filtros.estado ?? null },
+          IDCliente: entero(filtros.idCliente ?? null),
+          Desde: { type: sql.DateTime2, value: null },
+          Hasta: { type: sql.DateTime2, value: null },
+          Pagina: entero(1),
+          TamanoPagina: entero(50),
+        },
+      );
 
     const propios = (await listar(a.idUsuario)).recordset;
     expect(propios.map((p) => p.IDPedido)).toEqual([a.idPedido]);

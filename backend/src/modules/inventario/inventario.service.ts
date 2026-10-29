@@ -1,11 +1,15 @@
-import { consultarPagina } from '../../http/comunes.js';
+import { consultarPagina } from '../../http/paginacion.js';
 import * as repo from './inventario.repository.js';
 import type { AjusteBody, EntradaBody, ExistenciasQuery } from './inventario.schemas.js';
 
 function existencia(fila: repo.ExistenciaFila) {
   return {
     idVariante: fila.IDVariante,
-    ...(fila.IDProducto !== undefined && { idProducto: fila.IDProducto, producto: fila.NombreProducto, activa: fila.Activa }),
+    ...(fila.IDProducto !== undefined && {
+      idProducto: fila.IDProducto,
+      producto: fila.NombreProducto,
+      activa: fila.Activa,
+    }),
     sku: fila.SKU,
     existenciaFisica: fila.ExistenciaFisica,
     existenciaReservada: fila.ExistenciaReservada,
@@ -39,7 +43,12 @@ export async function kardex(idAccion: number, idVariante: number, page: number,
 
 export async function existencias(idAccion: number, q: ExistenciasQuery) {
   const consulta = (pagina: number, tamanoPagina: number) =>
-    repo.listarExistencias(idAccion, { busqueda: q.busqueda || undefined, soloAgotados: q.soloAgotados, pagina, tamanoPagina });
+    repo.listarExistencias(idAccion, {
+      busqueda: q.busqueda || undefined,
+      soloAgotados: q.soloAgotados,
+      pagina,
+      tamanoPagina,
+    });
   return consultarPagina(consulta, q.page, q.pageSize, existencia);
 }
 

@@ -1,5 +1,5 @@
 import type { Operacion } from '../../docs/openapi.js';
-import { idParams } from '../../http/comunes.js';
+import { idParams } from '../../http/esquemas.js';
 import { crearBody, estadoBody, listarQuery, rolBody } from './usuarios.schemas.js';
 
 const etiqueta = 'Usuarios';
@@ -24,7 +24,13 @@ export const operaciones: Operacion[] = [
     resumen: 'Crear usuario con cualquier rol',
     acceso,
     body: crearBody,
-    ejemplo: { correo: 'bodega@shopcart.gt', contrasena: 'Bodega123', nombres: 'Luis', apellidos: 'Pérez', rol: 'OPERADOR' },
+    ejemplo: {
+      correo: 'bodega@shopcart.gt',
+      contrasena: 'Bodega123',
+      nombres: 'Luis',
+      apellidos: 'Pérez',
+      rol: 'OPERADOR',
+    },
     respuestas: { 201: '`{ usuario }`', 409: 'El correo ya está registrado (`CORREO_EN_USO`)' },
   },
   {

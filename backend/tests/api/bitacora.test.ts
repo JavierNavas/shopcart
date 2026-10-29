@@ -48,7 +48,9 @@ describe('bitácora del administrador', () => {
   it('valida los filtros y solo el administrador entra', async () => {
     const mala = await request(app).get('/api/admin/bitacora').query({ modulo: 'Otro' }).set(comoAdmin);
     expect([mala.status, mala.body.error.code]).toEqual([400, 'VALIDACION']);
-    expect((await request(app).get('/api/admin/bitacora').query({ desde: '2026-01-01' }).set(comoAdmin)).status).toBe(400);
+    expect((await request(app).get('/api/admin/bitacora').query({ desde: '2026-01-01' }).set(comoAdmin)).status).toBe(
+      400,
+    );
     expect((await request(app).get('/api/admin/bitacora').set(comoOperador)).status).toBe(403);
     expect((await request(app).get('/api/admin/bitacora')).status).toBe(401);
   });

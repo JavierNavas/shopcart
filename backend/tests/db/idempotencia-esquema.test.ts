@@ -71,10 +71,7 @@ describe('US4: restricciones de las claves de idempotencia', () => {
 
   it('FR-020: una clave completada debe apuntar a su resultado', async () => {
     const { idUsuario } = await crearUsuarioDirecto(admin);
-    await esperarErrorSql(
-      insertar(admin, 'ClavesIdempotencia', clave(idUsuario, { IDPedido: null })),
-      CHECK_O_FK,
-    );
+    await esperarErrorSql(insertar(admin, 'ClavesIdempotencia', clave(idUsuario, { IDPedido: null })), CHECK_O_FK);
   });
 
   it('FR-020: una clave fallida debe guardar su código de error', async () => {

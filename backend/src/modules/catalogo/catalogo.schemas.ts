@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { dinero, id, numeroOpcional, paginacion } from '../../http/comunes.js';
+import { dinero, id, numeroOpcional, paginacion } from '../../http/esquemas.js';
 
 const texto = (max: number) => z.string().trim().min(1, 'Es obligatorio').max(max, `Máximo ${max} caracteres`);
 const descripcion = (max: number) => z.string().trim().max(max, `Máximo ${max} caracteres`).nullish();

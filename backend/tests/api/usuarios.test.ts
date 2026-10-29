@@ -21,7 +21,14 @@ function crear(datos: Partial<Record<'correo' | 'contrasena' | 'rol', string>> =
   return request(app)
     .post('/api/usuarios')
     .set(auth)
-    .send({ correo: correoUnico('op'), contrasena: CONTRASENA, nombres: 'Olga', apellidos: 'Ramírez', rol: 'OPERADOR', ...datos });
+    .send({
+      correo: correoUnico('op'),
+      contrasena: CONTRASENA,
+      nombres: 'Olga',
+      apellidos: 'Ramírez',
+      rol: 'OPERADOR',
+      ...datos,
+    });
 }
 
 describe('POST /api/usuarios', () => {
@@ -98,7 +105,10 @@ describe('PATCH /api/usuarios/:id/estado', () => {
     expect(login.status).toBe(200);
     const cookie = ([] as string[]).concat(login.headers['set-cookie'] ?? [])[0]?.split(';')[0] ?? '';
 
-    const res = await request(app).patch(`/api/usuarios/${body.usuario.idUsuario}/estado`).set(auth).send({ activo: false });
+    const res = await request(app)
+      .patch(`/api/usuarios/${body.usuario.idUsuario}/estado`)
+      .set(auth)
+      .send({ activo: false });
     expect(res.status).toBe(200);
     expect(res.body.usuario.activo).toBe(false);
 
@@ -125,7 +135,10 @@ describe('PATCH /api/usuarios/:id/estado', () => {
 describe('PATCH /api/usuarios/:id/rol', () => {
   it('cambia el rol', async () => {
     const { body } = await crear({ rol: 'CLIENTE' });
-    const res = await request(app).patch(`/api/usuarios/${body.usuario.idUsuario}/rol`).set(auth).send({ rol: 'OPERADOR' });
+    const res = await request(app)
+      .patch(`/api/usuarios/${body.usuario.idUsuario}/rol`)
+      .set(auth)
+      .send({ rol: 'OPERADOR' });
     expect(res.status).toBe(200);
     expect(res.body.usuario.rol).toBe('OPERADOR');
   });

@@ -1,4 +1,4 @@
-import { atributosComoObjeto } from '../../http/comunes.js';
+import { atributosComoObjeto, leerLista } from '../../db/json.js';
 import * as repo from './carrito.repository.js';
 
 interface LineaJson {
@@ -16,7 +16,7 @@ interface LineaJson {
 
 // Los montos ya vienen calculados por la BD (DECIMAL(18,2)); aquí solo se cambia la forma.
 function carrito(fila: repo.CarritoFila) {
-  const lineas = fila.Lineas ? (JSON.parse(fila.Lineas) as LineaJson[]) : [];
+  const lineas = leerLista<LineaJson>(fila.Lineas);
   return {
     tokenInvitado: fila.TokenInvitado?.toLowerCase() ?? null,
     lineas: lineas.map((l) => ({
@@ -49,6 +49,7 @@ export const cambiarCantidad = async (d: repo.Dueno, idVariante: number, cantida
   carrito(await repo.cambiarCantidad(d, idVariante, cantidad));
 export const quitar = async (d: repo.Dueno, idVariante: number) => carrito(await repo.quitar(d, idVariante));
 export const vaciar = async (d: repo.Dueno) => carrito(await repo.vaciar(d));
-export const aplicarCupon = async (idUsuario: number, codigo: string) => carrito(await repo.aplicarCupon(idUsuario, codigo));
+export const aplicarCupon = async (idUsuario: number, codigo: string) =>
+  carrito(await repo.aplicarCupon(idUsuario, codigo));
 export const quitarCupon = async (idUsuario: number) => carrito(await repo.quitarCupon(idUsuario));
 export const fusionar = async (idUsuario: number, token: string) => carrito(await repo.fusionar(idUsuario, token));

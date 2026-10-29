@@ -2,7 +2,7 @@ import type { RequestHandler } from 'express';
 import type { z } from 'zod';
 import { AppError } from '../errors/AppError.js';
 
-interface Esquemas {
+export interface Esquemas {
   body?: z.ZodType;
   query?: z.ZodType;
   params?: z.ZodType;

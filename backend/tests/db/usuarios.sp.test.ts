@@ -1,7 +1,15 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import sql from 'mssql';
 import { conexionAdmin, conexionApp, ejecutarSp, esperarErrorSql } from '../helpers/db.js';
-import { correoUnico, crearUsuarioDirecto, hashFalso, hashToken, randomUUID, sufijo, type CodigoRol } from '../helpers/datos.js';
+import {
+  correoUnico,
+  crearUsuarioDirecto,
+  hashFalso,
+  hashToken,
+  randomUUID,
+  sufijo,
+  type CodigoRol,
+} from '../helpers/datos.js';
 
 // SP de administración de usuarios (contracts/sp-auth-usuarios.md), con la identidad de la aplicación.
 
@@ -52,7 +60,10 @@ function cambiarRol(idAccion: number, idUsuario: number, rol: string) {
   });
 }
 
-function listar(idAccion: number, filtros: Record<string, { type: sql.ISqlType | (() => sql.ISqlType); value: unknown }> = {}) {
+function listar(
+  idAccion: number,
+  filtros: Record<string, { type: sql.ISqlType | (() => sql.ISqlType); value: unknown }> = {},
+) {
   return ejecutarSp<FilaUsuario>(app, 'dbo.SP_Usuarios_Listar', {
     IDUsuarioAccion: { type: sql.Int, value: idAccion },
     ...filtros,
@@ -139,7 +150,9 @@ describe('FR-015: SP_Usuarios_CambiarEstado', () => {
     const motivos = await admin
       .request()
       .input('id', sql.Int, cliente.idUsuario)
-      .query<{ MotivoRevocacion: string }>('SELECT DISTINCT MotivoRevocacion FROM dbo.RefreshTokens WHERE IDUsuario = @id');
+      .query<{ MotivoRevocacion: string }>(
+        'SELECT DISTINCT MotivoRevocacion FROM dbo.RefreshTokens WHERE IDUsuario = @id',
+      );
     expect(motivos.recordset).toEqual([{ MotivoRevocacion: 'DESACTIVADO' }]);
 
     const [registro] = await bitacoraDe(cliente.idUsuario);
@@ -195,7 +208,10 @@ describe('FR-016: protección del último administrador', () => {
     // El perdedor ya no es ADMIN activo (50003) o sería el último (50201); nunca un deadlock.
     expect([50003, 50201]).toContain((rechazados[0]?.reason as { number?: number }).number);
 
-    const activos = await admin.request().input('a', sql.Int, idAdmin).input('b', sql.Int, otro.idUsuario)
+    const activos = await admin
+      .request()
+      .input('a', sql.Int, idAdmin)
+      .input('b', sql.Int, otro.idUsuario)
       .query<{ n: number }>('SELECT COUNT(*) AS n FROM dbo.Usuarios WHERE IDUsuario IN (@a, @b) AND Activo = 1');
     expect(activos.recordset[0]?.n).toBe(1);
   });
@@ -273,7 +289,11 @@ describe('SP_Usuarios_Listar y SP_Usuarios_Obtener', () => {
       IDUsuarioAccion: { type: sql.Int, value: idAdmin },
       IDUsuario: { type: sql.Int, value: id },
     });
-    const { recordset } = await ejecutarSp<Record<string, unknown>>(app, 'dbo.SP_Usuarios_Obtener', params(cliente.idUsuario));
+    const { recordset } = await ejecutarSp<Record<string, unknown>>(
+      app,
+      'dbo.SP_Usuarios_Obtener',
+      params(cliente.idUsuario),
+    );
     expect(recordset[0]).toMatchObject({ IDUsuario: cliente.idUsuario, IntentosFallidos: 0 });
     expect(recordset[0]).not.toHaveProperty('HashContrasena');
     await esperarErrorSql(ejecutarSp(app, 'dbo.SP_Usuarios_Obtener', params(2_000_000_000)), 50004, 'NO_ENCONTRADO');

@@ -44,9 +44,17 @@ async function crear(extra: object = {}) {
 describe('gestión de cupones (ADMIN)', () => {
   it('crea, consulta, lista, modifica y elimina', async () => {
     const cupon = await crear();
-    expect(cupon).toMatchObject({ codigo: expect.stringMatching(/^API-/), tipo: 'PORCENTAJE', valor: 10, estado: 'VIGENTE', usosActuales: 0 });
+    expect(cupon).toMatchObject({
+      codigo: expect.stringMatching(/^API-/),
+      tipo: 'PORCENTAJE',
+      valor: 10,
+      estado: 'VIGENTE',
+      usosActuales: 0,
+    });
 
-    expect((await request(app).get(`/api/admin/cupones/${cupon.idCupon}`).set(comoAdmin)).body.cupon.codigo).toBe(cupon.codigo);
+    expect((await request(app).get(`/api/admin/cupones/${cupon.idCupon}`).set(comoAdmin)).body.cupon.codigo).toBe(
+      cupon.codigo,
+    );
     const lista = await request(app).get('/api/admin/cupones').query({ q: cupon.codigo }).set(comoAdmin);
     expect(lista.body).toMatchObject({ total: 1, items: [expect.objectContaining({ idCupon: cupon.idCupon })] });
 
@@ -55,7 +63,9 @@ describe('gestión de cupones (ADMIN)', () => {
     const cambiado = await request(app).put(`/api/admin/cupones/${cupon.idCupon}`).set(comoAdmin).send(sinCodigo);
     expect(cambiado.body.cupon).toMatchObject({ valor: 25, activo: false, estado: 'INACTIVO' });
 
-    expect((await request(app).delete(`/api/admin/cupones/${cupon.idCupon}`).set(comoAdmin)).body).toEqual({ accion: 'ELIMINADO' });
+    expect((await request(app).delete(`/api/admin/cupones/${cupon.idCupon}`).set(comoAdmin)).body).toEqual({
+      accion: 'ELIMINADO',
+    });
     expect((await request(app).get(`/api/admin/cupones/${cupon.idCupon}`).set(comoAdmin)).status).toBe(404);
   });
 
@@ -74,7 +84,13 @@ describe('gestión de cupones (ADMIN)', () => {
     const repetido = await request(app).post('/api/admin/cupones').set(comoAdmin).send(datos({ codigo }));
     expect(repetido.status).toBe(409);
     expect(repetido.body.error.code).toBe('CUPON_DUPLICADO');
-    expect((await request(app).get('/api/admin/cupones').set(await sesion('OPERADOR'))).status).toBe(403);
+    expect(
+      (
+        await request(app)
+          .get('/api/admin/cupones')
+          .set(await sesion('OPERADOR'))
+      ).status,
+    ).toBe(403);
   });
 });
 
@@ -113,7 +129,9 @@ describe('cupón en el carrito (CLIENTE)', () => {
       vigenteDesde: new Date(Date.now() - 2 * HORA).toISOString(),
       vigenteHasta: new Date(Date.now() - HORA).toISOString(),
     });
-    expect((await request(app).post('/api/carrito/cupon').set(cliente).send({ codigo: vencido.codigo })).body.error.code).toBe('CUPON_VENCIDO');
+    expect(
+      (await request(app).post('/api/carrito/cupon').set(cliente).send({ codigo: vencido.codigo })).body.error.code,
+    ).toBe('CUPON_VENCIDO');
   });
 
   it('un invitado debe iniciar sesión para usar un cupón', async () => {

@@ -1,8 +1,7 @@
-import type { Request, Response } from 'express';
-import { usuarioDe } from '../../middlewares/auth.js';
-import type { BitacoraQuery } from './bitacora.schemas.js';
+import { manejador } from '../../http/manejador.js';
+import { bitacoraQuery } from './bitacora.schemas.js';
 import * as servicio from './bitacora.service.js';
 
-export async function listar(req: Request, res: Response) {
-  res.json(await servicio.listar(usuarioDe(req).idUsuario, req.validado?.query as BitacoraQuery));
-}
+export const listar = manejador({ query: bitacoraQuery }, async ({ query, sesion }, res) => {
+  res.json(await servicio.listar(sesion.idUsuario, query));
+});

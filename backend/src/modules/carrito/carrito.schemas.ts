@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { id } from '../../http/comunes.js';
+import { id } from '../../http/esquemas.js';
 
 const cantidad = z.number('Debe ser un número').int('Debe ser un entero').min(1, 'Mínimo 1').max(1000, 'Máximo 1000');
 

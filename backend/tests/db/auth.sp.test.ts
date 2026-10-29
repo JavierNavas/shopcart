@@ -92,7 +92,12 @@ describe('SP_Auth_ObtenerCredenciales', () => {
   it('devuelve hash, rol, estado y bloqueo para verificar la contraseña en el API', async () => {
     const { correo } = await crearUsuarioDirecto(admin, { rol: 'OPERADOR' });
     const { recordset } = await credenciales(correo.toUpperCase());
-    expect(recordset[0]).toMatchObject({ HashContrasena: hashFalso(), CodigoRol: 'OPERADOR', Activo: true, BloqueadoHasta: null });
+    expect(recordset[0]).toMatchObject({
+      HashContrasena: hashFalso(),
+      CodigoRol: 'OPERADOR',
+      Activo: true,
+      BloqueadoHasta: null,
+    });
   });
 
   it('no devuelve filas si el correo no existe', async () => {
@@ -225,7 +230,8 @@ describe('SP_Auth_CerrarSesion', () => {
     const t1 = hashToken();
     await accesoExitoso(idUsuario, t1, familia);
 
-    const cerrar = () => ejecutarSp(app, 'dbo.SP_Auth_CerrarSesion', { HashToken: { type: sql.VarBinary(32), value: t1 } });
+    const cerrar = () =>
+      ejecutarSp(app, 'dbo.SP_Auth_CerrarSesion', { HashToken: { type: sql.VarBinary(32), value: t1 } });
     await cerrar();
     await cerrar();
 
@@ -237,7 +243,9 @@ describe('SP_Auth_CerrarSesion', () => {
 describe('SP_Auth_ObtenerPerfil', () => {
   it('devuelve el perfil sin datos sensibles', async () => {
     const { idUsuario, correo } = await crearUsuarioDirecto(admin);
-    const { recordset } = await ejecutarSp(app, 'dbo.SP_Auth_ObtenerPerfil', { IDUsuario: { type: sql.Int, value: idUsuario } });
+    const { recordset } = await ejecutarSp(app, 'dbo.SP_Auth_ObtenerPerfil', {
+      IDUsuario: { type: sql.Int, value: idUsuario },
+    });
     expect(recordset[0]).toMatchObject({ IDUsuario: idUsuario, Correo: correo, CodigoRol: 'CLIENTE', Activo: true });
     expect(recordset[0]).not.toHaveProperty('HashContrasena');
   });

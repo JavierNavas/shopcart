@@ -136,14 +136,16 @@ async function registrarUso(idCupon: number, idUsuario: number, idPedido: number
     .input('IDCupon', sql.Int, idCupon)
     .input('IDUsuario', sql.Int, idUsuario)
     .input('IDPedido', sql.Int, idPedido)
-    .input('Monto', sql.Decimal(18, 2), monto)
-    .query(`BEGIN TRAN;
+    .input('Monto', sql.Decimal(18, 2), monto).query(`BEGIN TRAN;
             EXEC dbo.SP_Cupones_RegistrarUso @IDCupon = @IDCupon, @IDUsuario = @IDUsuario, @IDPedido = @IDPedido, @MontoDescuento = @Monto;
             COMMIT;`);
 }
 
 async function liberarUso(idPedido: number) {
-  await admin.request().input('IDPedido', sql.Int, idPedido).query('BEGIN TRAN; EXEC dbo.SP_Cupones_LiberarUso @IDPedido = @IDPedido; COMMIT;');
+  await admin
+    .request()
+    .input('IDPedido', sql.Int, idPedido)
+    .query('BEGIN TRAN; EXEC dbo.SP_Cupones_LiberarUso @IDPedido = @IDPedido; COMMIT;');
 }
 
 async function usos(idCupon: number) {
@@ -158,7 +160,14 @@ describe('FR-401: CRUD de cupones', () => {
   it('crea con código en mayúsculas, estado VIGENTE y bitácora', async () => {
     const codigo = `bienvenida-${sufijo()}`;
     const cupon = await crearCupon({ Codigo: codigo, Tipo: 'MONTO', Valor: 25 });
-    expect(cupon).toMatchObject({ Codigo: codigo.toUpperCase(), Tipo: 'MONTO', Valor: 25, UsosActuales: 0, Activo: true, Estado: 'VIGENTE' });
+    expect(cupon).toMatchObject({
+      Codigo: codigo.toUpperCase(),
+      Tipo: 'MONTO',
+      Valor: 25,
+      UsosActuales: 0,
+      Activo: true,
+      Estado: 'VIGENTE',
+    });
     expect((await bitacora(cupon.IDCupon)).map((b) => b.Accion)).toEqual(['CREAR']);
   });
 
@@ -191,14 +200,21 @@ describe('FR-401: CRUD de cupones', () => {
     expect(JSON.parse(modificar?.ValorNuevo ?? '{}')).toMatchObject({ Valor: 15 });
 
     await actualizarCupon(cupon.IDCupon, { LimiteTotal: 5 });
-    for (const p of [await crearPedido(admin), await crearPedido(admin)]) await registrarUso(cupon.IDCupon, p.idUsuario, p.idPedido);
+    for (const p of [await crearPedido(admin), await crearPedido(admin)])
+      await registrarUso(cupon.IDCupon, p.idUsuario, p.idPedido);
     await esperarErrorSql(actualizarCupon(cupon.IDCupon, { LimiteTotal: 1 }), 50001, 'VALIDACION');
     expect((await actualizarCupon(cupon.IDCupon, { LimiteTotal: 2 })).UsosActuales).toBe(2);
   });
 
   it('el estado refleja programado, vencido y agotado', async () => {
-    const futuro = await crearCupon({ VigenteDesde: new Date(Date.now() + HORA), VigenteHasta: new Date(Date.now() + 2 * HORA) });
-    const viejo = await crearCupon({ VigenteDesde: new Date(Date.now() - 2 * HORA), VigenteHasta: new Date(Date.now() - HORA) });
+    const futuro = await crearCupon({
+      VigenteDesde: new Date(Date.now() + HORA),
+      VigenteHasta: new Date(Date.now() + 2 * HORA),
+    });
+    const viejo = await crearCupon({
+      VigenteDesde: new Date(Date.now() - 2 * HORA),
+      VigenteHasta: new Date(Date.now() - HORA),
+    });
     const agotado = await crearCupon({ LimiteTotal: 1 });
     const pedido = await crearPedido(admin);
     await registrarUso(agotado.IDCupon, pedido.idUsuario, pedido.idPedido);
@@ -210,7 +226,11 @@ describe('FR-401: CRUD de cupones', () => {
       TamanoPagina: { type: sql.Int, value: 100 },
     });
     const estado = (id: number) => recordset.find((c) => c.IDCupon === id)?.Estado;
-    expect([estado(futuro.IDCupon), estado(viejo.IDCupon), estado(agotado.IDCupon)]).toEqual(['PROGRAMADO', 'VENCIDO', 'AGOTADO']);
+    expect([estado(futuro.IDCupon), estado(viejo.IDCupon), estado(agotado.IDCupon)]).toEqual([
+      'PROGRAMADO',
+      'VENCIDO',
+      'AGOTADO',
+    ]);
   });
 
   it('eliminar: sin usos se borra (y se quita de los carritos); con usos se desactiva', async () => {
@@ -272,7 +292,9 @@ describe('FR-402 / FR-403: aplicar al carrito y calcular el descuento', () => {
     const { idUsuario } = await clienteConCarrito(100);
     await aplicar(idUsuario, (await crearCupon({ Valor: 10 })).Codigo);
     expect((await aplicar(idUsuario, (await crearCupon({ Valor: 20 })).Codigo)).Descuento).toBe(20);
-    const { recordset } = await ejecutarSp<Carrito>(app, 'dbo.SP_Carrito_QuitarCupon', { IDUsuario: { type: sql.Int, value: idUsuario } });
+    const { recordset } = await ejecutarSp<Carrito>(app, 'dbo.SP_Carrito_QuitarCupon', {
+      IDUsuario: { type: sql.Int, value: idUsuario },
+    });
     expect(recordset[0]).toMatchObject({ Descuento: 0, Total: 100, CodigoCupon: null });
   });
 
@@ -285,12 +307,18 @@ describe('FR-402 / FR-403: aplicar al carrito y calcular el descuento', () => {
     await actualizarCupon(inactivo.IDCupon, { Activo: false });
     await esperarErrorSql(aplicar(idUsuario, inactivo.Codigo), 50701, 'CUPON_INVALIDO');
     await esperarErrorSql(
-      aplicar(idUsuario, await caso({ VigenteDesde: new Date(Date.now() + HORA), VigenteHasta: new Date(Date.now() + 2 * HORA) })),
+      aplicar(
+        idUsuario,
+        await caso({ VigenteDesde: new Date(Date.now() + HORA), VigenteHasta: new Date(Date.now() + 2 * HORA) }),
+      ),
       50702,
       'CUPON_NO_VIGENTE',
     );
     await esperarErrorSql(
-      aplicar(idUsuario, await caso({ VigenteDesde: new Date(Date.now() - 2 * HORA), VigenteHasta: new Date(Date.now() - HORA) })),
+      aplicar(
+        idUsuario,
+        await caso({ VigenteDesde: new Date(Date.now() - 2 * HORA), VigenteHasta: new Date(Date.now() - HORA) }),
+      ),
       50703,
       'CUPON_VENCIDO',
     );
@@ -329,9 +357,17 @@ describe('FR-402 / FR-403: aplicar al carrito y calcular el descuento', () => {
       IDVariante: { type: sql.Int, value: idVariante },
       Cantidad: { type: sql.Int, value: 1 },
     });
-    expect(await verCarrito(idUsuario)).toMatchObject({ CodigoCupon: cupon.Codigo, ProblemaCupon: 'CUPON_MONTO_MINIMO', Descuento: 0, Total: 60 });
+    expect(await verCarrito(idUsuario)).toMatchObject({
+      CodigoCupon: cupon.Codigo,
+      ProblemaCupon: 'CUPON_MONTO_MINIMO',
+      Descuento: 0,
+      Total: 60,
+    });
 
-    await actualizar(admin, 'Cupones', 'IDCupon', cupon.IDCupon, { VigenteHasta: new Date(Date.now() - 1000), VigenteDesde: new Date(Date.now() - HORA) });
+    await actualizar(admin, 'Cupones', 'IDCupon', cupon.IDCupon, {
+      VigenteHasta: new Date(Date.now() - 1000),
+      VigenteDesde: new Date(Date.now() - HORA),
+    });
     expect((await verCarrito(idUsuario)).ProblemaCupon).toBe('CUPON_VENCIDO');
   });
 });
@@ -340,7 +376,9 @@ describe('FR-405: consumo del cupón', () => {
   it('RF-05-AC2: con límite total 3 y 8 pedidos simultáneos, solo 3 lo usan', async () => {
     const cupon = await crearCupon({ LimiteTotal: 3 });
     const pedidos = await Promise.all(Array.from({ length: 8 }, () => crearPedido(admin)));
-    const resultados = await Promise.allSettled(pedidos.map((p) => registrarUso(cupon.IDCupon, p.idUsuario, p.idPedido)));
+    const resultados = await Promise.allSettled(
+      pedidos.map((p) => registrarUso(cupon.IDCupon, p.idUsuario, p.idPedido)),
+    );
     expect(resultados.filter((r) => r.status === 'fulfilled')).toHaveLength(3);
     const rechazos = resultados.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
     expect(rechazos.every((r) => String(r.reason?.message).startsWith('CUPON_AGOTADO|'))).toBe(true);
@@ -353,11 +391,17 @@ describe('FR-405: consumo del cupón', () => {
     const otros = await Promise.all(
       Array.from({ length: 3 }, async () => {
         const p = await crearPedido(admin);
-        await admin.request().input('u', sql.Int, primero.idUsuario).input('p', sql.Int, p.idPedido).query('UPDATE dbo.Pedidos SET IDUsuario = @u WHERE IDPedido = @p');
+        await admin
+          .request()
+          .input('u', sql.Int, primero.idUsuario)
+          .input('p', sql.Int, p.idPedido)
+          .query('UPDATE dbo.Pedidos SET IDUsuario = @u WHERE IDPedido = @p');
         return p.idPedido;
       }),
     );
-    const resultados = await Promise.allSettled([primero.idPedido, ...otros].map((id) => registrarUso(cupon.IDCupon, primero.idUsuario, id)));
+    const resultados = await Promise.allSettled(
+      [primero.idPedido, ...otros].map((id) => registrarUso(cupon.IDCupon, primero.idUsuario, id)),
+    );
     expect(resultados.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
   });
 
