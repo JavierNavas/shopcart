@@ -14,7 +14,8 @@ export interface ErrorSqlServer {
 export function traducirErrorSql(err: ErrorSqlServer): AppError | undefined {
   if (err.number === undefined || err.number < PRIMER_ERROR_DE_NEGOCIO || !err.message) return undefined;
   const [codigo = '', ...resto] = err.message.split('|');
-  // Un código fuera del catálogo es un error del servidor: errorHandler lo registra con su número y mensaje.
+  // Un código fuera del catálogo (o una defensa de la base) es un error del servidor: errorHandler lo
+  // registra con su número y mensaje, y al cliente le responde 500 genérico.
   if (!esCodigoBase(codigo)) return undefined;
   return new AppError(codigo, ESTADO_POR_CODIGO[codigo], resto.join('|') || codigo);
 }

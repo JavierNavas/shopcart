@@ -38,10 +38,13 @@ export const ESTADO_POR_CODIGO = {
   CUENTA_BLOQUEADA: 423,
   // THROW 50000 de un SP: falla pasajera (por ejemplo, candado ocupado); el cliente puede reintentar.
   ERROR_INTERNO: 503,
-  // Defensas de la propia base (triggers): el API nunca debería dispararlas; si pasa, es un error del servidor.
-  MOVIMIENTO_INVALIDO: 500,
-  BITACORA_INMUTABLE: 500,
 } as const satisfies Record<string, number>;
+
+/**
+ * Defensas de la propia base (triggers): el API nunca debería dispararlas. Si pasa, es un error del servidor:
+ * se responde 500 genérico y el log guarda el número y el mensaje reales.
+ */
+export const DEFENSAS_DE_LA_BASE: readonly string[] = ['MOVIMIENTO_INVALIDO', 'BITACORA_INMUTABLE'];
 
 /** Códigos que llegan desde la base de datos. */
 export type CodigoBase = keyof typeof ESTADO_POR_CODIGO;
