@@ -1,0 +1,34 @@
+---
+title: ShopCart — Inventario
+---
+%% Generado desde el esquema de SQL Server (database/er/generar.sh). No editar a mano.
+erDiagram
+    TiposMovimiento {
+        INT IDTipoMovimiento PK "IDENTITY"
+        VARCHAR(20) Codigo UK
+        NVARCHAR(50) Nombre
+        SMALLINT Signo
+        BIT RequiereMotivo "DEFAULT 0"
+    }
+    Kardex {
+        BIGINT IDKardex PK "IDENTITY"
+        INT IDVariante FK
+        INT IDTipoMovimiento FK
+        INT Cantidad
+        INT ExistenciaAnterior
+        INT ExistenciaResultante
+        NVARCHAR(250) Motivo "NULL"
+        INT IDUsuario FK "NULL"
+        INT IDPedido FK "NULL"
+        INT IDDevolucion FK "NULL"
+        DATETIME2(3) Fecha "DEFAULT sysutcdatetime()"
+    }
+    Usuarios
+    Variantes
+    Pedidos
+    Devoluciones
+    Usuarios |o--o{ Kardex : "IDUsuario"
+    Variantes ||--o{ Kardex : "IDVariante"
+    Pedidos |o--o{ Kardex : "IDPedido"
+    Devoluciones |o--o{ Kardex : "IDDevolucion"
+    TiposMovimiento ||--o{ Kardex : "IDTipoMovimiento"

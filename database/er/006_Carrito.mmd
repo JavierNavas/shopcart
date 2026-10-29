@@ -1,0 +1,31 @@
+---
+title: ShopCart — Carrito
+---
+%% Generado desde el esquema de SQL Server (database/er/generar.sh). No editar a mano.
+erDiagram
+    Carritos {
+        INT IDCarrito PK "IDENTITY"
+        INT IDUsuario FK "NULL · único filtrado (IDUsuario)"
+        UNIQUEIDENTIFIER TokenInvitado "NULL · único filtrado (TokenInvitado)"
+        INT IDCupon FK "NULL"
+        VARCHAR(12) Estado "DEFAULT 'Activo'"
+        DATETIME2(3) UltimaActividadEn "DEFAULT sysutcdatetime()"
+        DATETIME2(3) CreadoEn "DEFAULT sysutcdatetime()"
+    }
+    CarritoDetalle {
+        INT IDCarritoDetalle PK "IDENTITY"
+        INT IDCarrito FK "único (IDCarrito, IDVariante)"
+        INT IDVariante FK "único (IDCarrito, IDVariante)"
+        INT Cantidad
+        DATETIME2(3) AgregadoEn "DEFAULT sysutcdatetime()"
+        DATETIME2(3) ActualizadoEn "DEFAULT sysutcdatetime()"
+    }
+    Usuarios
+    Variantes
+    Cupones
+    Checkouts
+    Usuarios |o--o{ Carritos : "IDUsuario"
+    Cupones |o--o{ Carritos : "IDCupon"
+    Variantes ||--o{ CarritoDetalle : "IDVariante"
+    Carritos ||--o{ CarritoDetalle : "IDCarrito"
+    Carritos ||--o{ Checkouts : "IDCarrito"

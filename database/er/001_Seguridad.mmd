@@ -1,0 +1,62 @@
+---
+title: ShopCart — Seguridad
+---
+%% Generado desde el esquema de SQL Server (database/er/generar.sh). No editar a mano.
+erDiagram
+    Roles {
+        INT IDRol PK "IDENTITY"
+        VARCHAR(20) Codigo UK
+        NVARCHAR(50) Nombre
+    }
+    Usuarios {
+        INT IDUsuario PK "IDENTITY"
+        INT IDRol FK
+        NVARCHAR(254) Correo UK
+        VARCHAR(255) HashContrasena
+        NVARCHAR(100) Nombres
+        NVARCHAR(100) Apellidos
+        VARCHAR(20) Telefono "NULL"
+        BIT Activo "DEFAULT 1"
+        TINYINT IntentosFallidos "DEFAULT 0"
+        DATETIME2(3) BloqueadoHasta "NULL"
+        DATETIME2(3) UltimoAccesoEn "NULL"
+        DATETIME2(3) CreadoEn "DEFAULT sysutcdatetime()"
+        DATETIME2(3) ActualizadoEn "DEFAULT sysutcdatetime()"
+    }
+    RefreshTokens {
+        BIGINT IDRefreshToken PK "IDENTITY"
+        INT IDUsuario FK
+        BINARY(32) HashToken UK
+        UNIQUEIDENTIFIER Familia
+        DATETIME2(3) ExpiraEn
+        DATETIME2(3) CreadoEn "DEFAULT sysutcdatetime()"
+        DATETIME2(3) UsadoEn "NULL"
+        DATETIME2(3) RevocadoEn "NULL"
+        VARCHAR(20) MotivoRevocacion "NULL"
+        BIGINT IDRefreshTokenReemplazo FK "NULL"
+    }
+    Direcciones
+    CuponUsos
+    Carritos
+    TransicionPedidoRoles
+    Checkouts
+    Pedidos
+    PedidoHistorialEstados
+    Devoluciones
+    ClavesIdempotencia
+    Kardex
+    Bitacora
+    Roles ||--o{ Usuarios : "IDRol"
+    Usuarios ||--o{ RefreshTokens : "IDUsuario"
+    RefreshTokens |o--o{ RefreshTokens : "IDRefreshTokenReemplazo"
+    Usuarios ||--o{ Direcciones : "IDUsuario"
+    Usuarios ||--o{ CuponUsos : "IDUsuario"
+    Usuarios |o--o{ Carritos : "IDUsuario"
+    Roles ||--o{ TransicionPedidoRoles : "IDRol"
+    Usuarios ||--o{ Checkouts : "IDUsuario"
+    Usuarios ||--o{ Pedidos : "IDUsuario"
+    Usuarios |o--o{ PedidoHistorialEstados : "IDUsuario"
+    Usuarios ||--o{ Devoluciones : "IDUsuario"
+    Usuarios ||--o{ ClavesIdempotencia : "IDUsuario"
+    Usuarios |o--o{ Kardex : "IDUsuario"
+    Usuarios |o--o{ Bitacora : "IDUsuario"

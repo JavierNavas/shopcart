@@ -349,59 +349,87 @@ cambia su contenido.
 
 ## 8. Modelo de datos
 
-31 tablas normalizadas (3FN). Cada tabla tiene llave primaria `IDNombre`, llaves foráneas, valores
+Modelo normalizado (3FN). Cada tabla tiene llave primaria `IDNombre`, llaves foráneas, valores
 únicos, reglas `CHECK` y valores por defecto. Los montos son `DECIMAL(18,2)` y las fechas se guardan en
 UTC. Toda llave foránea de una tabla de movimientos tiene su índice.
 
-```mermaid
-erDiagram
-    Roles ||--o{ Usuarios : tiene
-    Usuarios ||--o{ RefreshTokens : posee
-    Usuarios ||--o{ Direcciones : registra
-    Categorias ||--o{ Productos : agrupa
-    Productos ||--o{ ProductoImagenes : muestra
-    Productos ||--|{ Variantes : "se vende como"
-    Atributos ||--o{ AtributoValores : define
-    Variantes ||--o{ VarianteAtributos : describe
-    AtributoValores ||--o{ VarianteAtributos : asigna
-    Categorias |o--o{ Cupones : limita
-    Usuarios |o--o{ Carritos : usa
-    Cupones |o--o{ Carritos : aplica
-    Carritos ||--o{ CarritoDetalle : contiene
-    Variantes ||--o{ CarritoDetalle : en
-    Usuarios ||--o{ Checkouts : inicia
-    Carritos ||--o{ Checkouts : origina
-    Direcciones ||--o{ Checkouts : entrega
-    Cupones |o--o{ Checkouts : descuenta
-    Checkouts ||--|{ CheckoutDetalle : "congela y reserva"
-    Variantes ||--o{ CheckoutDetalle : reserva
-    Checkouts ||--o| Pedidos : genera
-    Usuarios ||--o{ Pedidos : compra
-    EstadosPedido ||--o{ Pedidos : "estado actual"
-    EstadosPedido ||--o{ TransicionesPedido : origen
-    EstadosPedido ||--o{ TransicionesPedido : destino
-    TransicionesPedido ||--|{ TransicionPedidoRoles : "permitida a"
-    Roles ||--o{ TransicionPedidoRoles : ejecuta
-    Pedidos ||--|{ PedidoDetalle : contiene
-    Variantes ||--o{ PedidoDetalle : vendida
-    Pedidos ||--|{ PedidoHistorialEstados : registra
-    Pedidos ||--o| Pagos : cobra
-    Pedidos ||--o{ Devoluciones : recibe
-    Devoluciones ||--|{ DevolucionDetalle : contiene
-    PedidoDetalle ||--o{ DevolucionDetalle : devuelve
-    Cupones ||--o{ CuponUsos : registra
-    Pedidos ||--o| CuponUsos : usa
-    Usuarios ||--o{ CuponUsos : usa
-    Usuarios ||--o{ ClavesIdempotencia : envia
-    Checkouts |o--o{ ClavesIdempotencia : resultado
-    Pedidos |o--o{ ClavesIdempotencia : resultado
-    TiposMovimiento ||--o{ Kardex : clasifica
-    Variantes ||--o{ Kardex : mueve
-    Pedidos |o--o{ Kardex : origina
-    Devoluciones |o--o{ Kardex : origina
-    Usuarios |o--o{ Kardex : registra
-    Usuarios |o--o{ Bitacora : registra
-```
+<!-- ER:INICIO (generado por database/er/generar.sh; no editar a mano) -->
+**31 tablas, 244 columnas y 54 llaves foráneas**, dibujadas a partir del
+catálogo de SQL Server (no a mano). Clic en la imagen para abrirla en SVG y ampliarla sin perder calidad.
+
+[![Modelo entidad-relación completo de ShopCart](database/er/ShopCart.svg)](database/er/ShopCart.svg)
+
+Descargas: [SVG](database/er/ShopCart.svg) · [PNG alta resolución](database/er/ShopCart.png) ·
+[fuente Mermaid](database/er/ShopCart.mmd).
+
+**Cómo leerlo:** `PK` llave primaria · `FK` llave foránea · `UK` valor único · `NULL` acepta nulos
+(si no lo dice, es `NOT NULL`) · `DEFAULT` valor por defecto · `único (A, B)` restricción única compuesta.
+En las líneas, `||` = exactamente uno, `|o` = cero o uno, `o{` = cero o muchos; la etiqueta es la columna
+de la llave foránea.
+
+#### Por módulo
+
+Cada imagen muestra las tablas del módulo con sus columnas y, sin columnas, las tablas de otros
+módulos con las que se relaciona.
+
+<details><summary><b>Seguridad</b> — Roles, Usuarios, RefreshTokens</summary>
+
+[![Módulo Seguridad](database/er/001_Seguridad.svg)](database/er/001_Seguridad.svg)
+
+</details>
+
+<details><summary><b>Parametros</b> — Parametros</summary>
+
+[![Módulo Parametros](database/er/002_Parametros.svg)](database/er/002_Parametros.svg)
+
+</details>
+
+<details><summary><b>Catalogo</b> — Categorias, Productos, ProductoImagenes, Atributos, AtributoValores, Variantes, VarianteAtributos</summary>
+
+[![Módulo Catalogo](database/er/003_Catalogo.svg)](database/er/003_Catalogo.svg)
+
+</details>
+
+<details><summary><b>Clientes</b> — Direcciones</summary>
+
+[![Módulo Clientes](database/er/004_Clientes.svg)](database/er/004_Clientes.svg)
+
+</details>
+
+<details><summary><b>Cupones</b> — Cupones, CuponUsos</summary>
+
+[![Módulo Cupones](database/er/005_Cupones.svg)](database/er/005_Cupones.svg)
+
+</details>
+
+<details><summary><b>Carrito</b> — Carritos, CarritoDetalle</summary>
+
+[![Módulo Carrito](database/er/006_Carrito.svg)](database/er/006_Carrito.svg)
+
+</details>
+
+<details><summary><b>Pedidos</b> — EstadosPedido, TransicionesPedido, TransicionPedidoRoles, Checkouts, CheckoutDetalle, Pedidos, PedidoDetalle, PedidoHistorialEstados, Pagos, Devoluciones, DevolucionDetalle, ClavesIdempotencia</summary>
+
+[![Módulo Pedidos](database/er/007_Pedidos.svg)](database/er/007_Pedidos.svg)
+
+</details>
+
+<details><summary><b>Inventario</b> — TiposMovimiento, Kardex</summary>
+
+[![Módulo Inventario](database/er/008_Inventario.svg)](database/er/008_Inventario.svg)
+
+</details>
+
+<details><summary><b>Bitacora</b> — Bitacora</summary>
+
+[![Módulo Bitacora](database/er/009_Bitacora.svg)](database/er/009_Bitacora.svg)
+
+</details>
+
+<!-- ER:FIN -->
+
+El diagrama se regenera con `database/er/generar.sh` (con la base levantada) cada vez que cambia el
+esquema; una prueba automática falla si la imagen no coincide con la base.
 
 Reglas importantes que la propia base hace cumplir (aunque alguien se salte el servidor):
 
