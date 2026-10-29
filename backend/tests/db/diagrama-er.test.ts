@@ -7,7 +7,7 @@ import { conexionAdmin } from '../helpers/db.js';
 import { DIR_ER, RAIZ, generarDiagramas, type Diagramas } from '../../scripts/diagrama-er.js';
 
 // El diagrama entidad-relación versionado (database/er) debe coincidir con el esquema real de SQL Server.
-// Si falla: `docker compose --profile dev run --rm dev npm --prefix backend run er` y luego `database/er/render.sh`.
+// Si falla: `database/er/generar.sh` (con la base levantada) y commitear database/er + README.md.
 
 let admin: sql.ConnectionPool;
 let diagramas: Diagramas;
@@ -28,55 +28,59 @@ describe('diagrama entidad-relación', () => {
     ).recordset.map((t) => t.name);
     expect(tablas.length).toBeGreaterThan(0);
     for (const tabla of tablas) {
-      expect(diagramas.completo, tabla).toMatch(new RegExp(`\\n {4}${tabla} \\{\\n {8}\\S+ ID\\S+ PK`));
+      expect(diagramas.completo, tabla).toMatch(new RegExp(`\\n {4}${tabla} \\[label=<[^\\n]*<b>${tabla}</b>[^\\n]*<b>PK`));
     }
   });
 
-  it('dibuja una relación por cada llave foránea', async () => {
+  it('dibuja una relación por cada llave foránea, de la columna FK a la columna referenciada', async () => {
     const fks = (
-      await admin.request().query<{ hija: string; padre: string; columnas: string }>(`
+      await admin.request().query<{ hija: string; padre: string; columna: string; referenciada: string }>(`
         SELECT OBJECT_NAME(fk.parent_object_id) AS hija, OBJECT_NAME(fk.referenced_object_id) AS padre,
-               STRING_AGG(COL_NAME(fkc.parent_object_id, fkc.parent_column_id), ', ')
-                 WITHIN GROUP (ORDER BY fkc.constraint_column_id) AS columnas
+               COL_NAME(fkc.parent_object_id, fkc.parent_column_id) AS columna,
+               COL_NAME(fkc.referenced_object_id, fkc.referenced_column_id) AS referenciada
         FROM sys.foreign_keys fk
         JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id = fk.object_id
-        GROUP BY fk.object_id, fk.parent_object_id, fk.referenced_object_id`)
+        WHERE fkc.constraint_column_id = 1`)
     ).recordset;
     expect(fks.length).toBeGreaterThan(0);
-    for (const { hija, padre, columnas } of fks) {
-      expect(diagramas.completo).toMatch(new RegExp(`\\n {4}${padre} \\S{6} ${hija} : "${columnas}"`));
+    for (const { hija, padre, columna, referenciada } of fks) {
+      expect(diagramas.completo).toContain(`\n  ${hija}:${columna} -> ${padre}:${referenciada} [`);
     }
   });
 
-  it('marca los montos con su tipo exacto DECIMAL(18,2)', () => {
-    expect(diagramas.completo).toMatch(/DECIMAL Total "DECIMAL\(18,2\)/);
+  it('muestra los montos con su tipo exacto DECIMAL(18,2)', () => {
+    expect(diagramas.completo).toMatch(/port="Total"[^\n]*DECIMAL\(18,2\)/);
   });
 
   it('los archivos versionados en database/er coinciden con el esquema', async () => {
-    expect(await leer(join(DIR_ER, 'ShopCart.mmd'))).toBe(diagramas.completo);
-    for (const { archivo, mmd } of diagramas.modulos) {
-      expect(await leer(join(DIR_ER, archivo)), archivo).toBe(mmd);
+    expect(await leer(join(DIR_ER, 'ShopCart.dot'))).toBe(diagramas.completo);
+    for (const { archivo, dot } of diagramas.modulos) {
+      expect(await leer(join(DIR_ER, archivo)), archivo).toBe(dot);
     }
-    const versionados = (await readdir(DIR_ER)).filter((f) => f.endsWith('.mmd')).sort();
-    expect(versionados).toEqual(['ShopCart.mmd', ...diagramas.modulos.map((m) => m.archivo)].sort());
+    const versionados = (await readdir(DIR_ER)).filter((f) => f.endsWith('.dot')).sort();
+    expect(versionados).toEqual(['ShopCart.dot', ...diagramas.modulos.map((m) => m.archivo)].sort());
   });
 
-  it('las imágenes se generaron a partir de los diagramas actuales', async () => {
-    const archivos = (await readdir(DIR_ER)).filter((f) => f.endsWith('.mmd')).sort();
+  it('las imágenes (SVG y el PDF completo) se generaron a partir de los diagramas actuales', async () => {
+    const contenido = await readdir(DIR_ER);
+    const fuentes = contenido.filter((f) => f.endsWith('.dot')).sort();
     const hash = createHash('sha256');
-    for (const archivo of archivos) {
+    for (const archivo of fuentes) {
       hash.update(await leer(join(DIR_ER, archivo)));
-      const base = archivo.replace(/\.mmd$/, '');
-      expect(await readdir(DIR_ER)).toEqual(expect.arrayContaining([`${base}.svg`, `${base}.png`]));
+      expect(contenido).toContain(archivo.replace(/\.dot$/, '.svg'));
     }
+    expect(contenido).toContain('ShopCart.pdf');
+    expect(contenido.filter((f) => /\.(mmd|png)$/.test(f))).toEqual([]);
     expect((await leer(join(DIR_ER, 'huella.txt'))).trim()).toBe(hash.digest('hex'));
   });
 
-  it('el README muestra la imagen completa y la de cada módulo', async () => {
+  it('el README enlaza el PDF al inicio y muestra la imagen completa y la de cada módulo', async () => {
     const readme = await leer(join(RAIZ, 'README.md'));
+    expect(readme.indexOf('database/er/ShopCart.pdf')).toBeGreaterThan(-1);
+    expect(readme.indexOf('database/er/ShopCart.pdf')).toBeLessThan(readme.indexOf('## Índice'));
     expect(readme).toContain('database/er/ShopCart.svg');
     for (const { archivo } of diagramas.modulos) {
-      expect(readme).toContain(`database/er/${archivo.replace(/\.mmd$/, '.svg')}`);
+      expect(readme).toContain(`database/er/${archivo.replace(/\.dot$/, '.svg')}`);
     }
   });
 });

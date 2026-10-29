@@ -1,0 +1,10 @@
+// Generado desde el esquema de SQL Server (database/er/generar.sh). No editar a mano.
+digraph ER {
+  graph [label=<<b>ShopCart — Parametros</b>>, labelloc=t, fontsize=28, fontname="DejaVu Sans", rankdir=LR, nodesep=0.5, ranksep=1.2, pad=0.5, bgcolor=white];
+  node [shape=plain, fontname="DejaVu Sans", fontsize=12];
+  edge [color="#5f6368", arrowsize=0.9, penwidth=1.2, dir=both];
+  subgraph cluster_002 {
+    label=<<b>Parametros</b>>; fontsize=22; style="rounded,filled"; fillcolor="#fef7e0"; color="#e37400"; penwidth=2;
+    Parametros [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white"><tr><td colspan="4" bgcolor="#e37400"><font color="white" point-size="14"><b>Parametros</b></font></td></tr><tr><td port="IDParametro" align="left"><b>IDParametro</b></td><td align="left"><font color="#5f6368">INT</font></td><td align="left"><font color="#1a73e8"><b>PK</b></font></td><td align="left"><font color="#80868b" point-size="10">IDENTITY</font></td></tr><tr><td port="Clave" align="left">Clave</td><td align="left"><font color="#5f6368">VARCHAR(50)</font></td><td align="left"><font color="#1a73e8"><b>UK</b></font></td><td></td></tr><tr><td port="Valor" align="left">Valor</td><td align="left"><font color="#5f6368">NVARCHAR(100)</font></td><td></td><td></td></tr><tr><td port="TipoDato" align="left">TipoDato</td><td align="left"><font color="#5f6368">VARCHAR(10)</font></td><td></td><td></td></tr><tr><td port="Descripcion" align="left">Descripcion</td><td align="left"><font color="#5f6368">NVARCHAR(250)</font></td><td></td><td></td></tr><tr><td port="ActualizadoEn" align="left">ActualizadoEn</td><td align="left"><font color="#5f6368">DATETIME2(3)</font></td><td></td><td align="left"><font color="#80868b" point-size="10">DEFAULT sysutcdatetime()</font></td></tr></table>>];
+  }
+}
