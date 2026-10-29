@@ -1,1 +1,491 @@
-<svg aria-roledescription="er" role="graphics-document document" viewBox="0 -62 2698.838134765625 920" style="max-width: 2698.84px; background-color: white;" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="100%" id="my-svg"><style>#my-svg{font-family:"trebuchet ms",verdana,arial,sans-serif;font-size:16px;fill:#333;}#my-svg .error-icon{fill:#552222;}#my-svg .error-text{fill:#552222;stroke:#552222;}#my-svg .edge-thickness-normal{stroke-width:1px;}#my-svg .edge-thickness-thick{stroke-width:3.5px;}#my-svg .edge-pattern-solid{stroke-dasharray:0;}#my-svg .edge-thickness-invisible{stroke-width:0;fill:none;}#my-svg .edge-pattern-dashed{stroke-dasharray:3;}#my-svg .edge-pattern-dotted{stroke-dasharray:2;}#my-svg .marker{fill:#333333;stroke:#333333;}#my-svg .marker.cross{stroke:#333333;}#my-svg svg{font-family:"trebuchet ms",verdana,arial,sans-serif;font-size:16px;}#my-svg p{margin:0;}#my-svg .entityBox{fill:#ECECFF;stroke:#9370DB;}#my-svg .attributeBoxOdd{fill:#ffffff;stroke:#9370DB;}#my-svg .attributeBoxEven{fill:#f2f2f2;stroke:#9370DB;}#my-svg .relationshipLabelBox{fill:hsl(80, 100%, 96.2745098039%);opacity:0.7;background-color:hsl(80, 100%, 96.2745098039%);}#my-svg .relationshipLabelBox rect{opacity:0.5;}#my-svg .relationshipLine{stroke:#333333;}#my-svg .entityTitleText{text-anchor:middle;font-size:18px;fill:#333;}#my-svg #MD_PARENT_START{fill:#f5f5f5!important;stroke:#333333!important;stroke-width:1;}#my-svg #MD_PARENT_END{fill:#f5f5f5!important;stroke:#333333!important;stroke-width:1;}#my-svg :root{--mermaid-font-family:"trebuchet ms",verdana,arial,sans-serif;}</style><g/><defs><marker orient="auto" markerHeight="240" markerWidth="190" refY="7" refX="0" id="MD_PARENT_START"><path d="M 18,7 L9,13 L1,7 L9,1 Z"/></marker></defs><defs><marker orient="auto" markerHeight="28" markerWidth="20" refY="7" refX="19" id="MD_PARENT_END"><path d="M 18,7 L9,13 L1,7 L9,1 Z"/></marker></defs><defs><marker orient="auto" markerHeight="18" markerWidth="18" refY="9" refX="0" id="ONLY_ONE_START"><path d="M9,0 L9,18 M15,0 L15,18" fill="none" stroke="gray"/></marker></defs><defs><marker orient="auto" markerHeight="18" markerWidth="18" refY="9" refX="18" id="ONLY_ONE_END"><path d="M3,0 L3,18 M9,0 L9,18" fill="none" stroke="gray"/></marker></defs><defs><marker orient="auto" markerHeight="18" markerWidth="30" refY="9" refX="0" id="ZERO_OR_ONE_START"><circle r="6" cy="9" cx="21" fill="white" stroke="gray"/><path d="M9,0 L9,18" fill="none" stroke="gray"/></marker></defs><defs><marker orient="auto" markerHeight="18" markerWidth="30" refY="9" refX="30" id="ZERO_OR_ONE_END"><circle r="6" cy="9" cx="9" fill="white" stroke="gray"/><path d="M21,0 L21,18" fill="none" stroke="gray"/></marker></defs><defs><marker orient="auto" markerHeight="36" markerWidth="45" refY="18" refX="18" id="ONE_OR_MORE_START"><path d="M0,18 Q 18,0 36,18 Q 18,36 0,18 M42,9 L42,27" fill="none" stroke="gray"/></marker></defs><defs><marker orient="auto" markerHeight="36" markerWidth="45" refY="18" refX="27" id="ONE_OR_MORE_END"><path d="M3,9 L3,27 M9,18 Q27,0 45,18 Q27,36 9,18" fill="none" stroke="gray"/></marker></defs><defs><marker orient="auto" markerHeight="36" markerWidth="57" refY="18" refX="18" id="ZERO_OR_MORE_START"><circle r="6" cy="18" cx="48" fill="white" stroke="gray"/><path d="M0,18 Q18,0 36,18 Q18,36 0,18" fill="none" stroke="gray"/></marker></defs><defs><marker orient="auto" markerHeight="36" markerWidth="57" refY="18" refX="39" id="ZERO_OR_MORE_END"><circle r="6" cy="18" cx="9" fill="white" stroke="gray"/><path d="M21,18 Q39,0 57,18 Q39,36 21,18" fill="none" stroke="gray"/></marker></defs><path style="stroke: gray; fill: none;" marker-start="url(#ONLY_ONE_START)" marker-end="url(#ZERO_OR_MORE_END)" d="M1595.701,107L1579.669,115.333C1563.637,123.667,1531.574,140.333,1515.542,157C1499.51,173.667,1499.51,190.333,1499.51,198.667L1499.51,207" class="er relationshipLine"/><path style="stroke: gray; fill: none;" marker-start="url(#ONLY_ONE_START)" marker-end="url(#ZERO_OR_MORE_END)" d="M1321.326,383.355L1139.397,411.796C957.469,440.237,593.612,497.118,411.683,533.893C229.755,570.667,229.755,587.333,229.755,595.667L229.755,604" class="er relationshipLine"/><path style="stroke: gray; fill: none;" marker-start="url(#ZERO_OR_ONE_START)" marker-end="url(#ZERO_OR_MORE_END)" d="M439.51,633.276L451.177,628.396C462.843,623.517,486.177,613.759,500.76,608.879C515.343,604,521.177,604,527.01,623.5C532.843,643,538.677,682,538.677,721C538.677,760,532.843,799,527.01,818.5C521.177,838,515.343,838,500.76,833.121C486.177,828.241,462.843,818.483,451.177,813.604L439.51,808.724" class="er relationshipLine"/><path style="stroke: gray; fill: none;" marker-start="url(#ONLY_ONE_START)" marker-end="url(#ZERO_OR_MORE_END)" d="M1321.326,399.712L1217.69,425.427C1114.054,451.141,906.782,502.571,803.146,549.869C699.51,597.167,699.51,640.333,699.51,661.917L699.51,683.5" class="er relationshipLine"/><path style="stroke: gray; fill: none;" marker-start="url(#ONLY_ONE_START)" marker-end="url(#ZERO_OR_MORE_END)" d="M1321.326,414.449L1251.023,437.708C1180.72,460.966,1040.115,507.483,969.813,552.325C899.51,597.167,899.51,640.333,899.51,661.917L899.51,683.5" class="er relationshipLine"/><path style="stroke: gray; fill: none;" marker-start="url(#ZERO_OR_ONE_START)" marker-end="url(#ZERO_OR_MORE_END)" d="M1321.326,443.924L1284.356,462.27C1247.387,480.616,1173.449,517.308,1136.479,557.237C1099.51,597.167,1099.51,640.333,1099.51,661.917L1099.51,683.5" class="er relationshipLine"/><path style="stroke: gray; fill: none;" marker-start="url(#ONLY_ONE_START)" marker-end="url(#ZERO_OR_MORE_END)" d="M1763.073,107L1779.105,115.333C1795.137,123.667,1827.201,140.333,1843.232,175.5C1859.264,210.667,1859.264,264.333,1859.264,291.167L1859.264,318" class="er relationshipLine"/><path style="stroke: gray; fill: none;" marker-start="url(#ONLY_ONE_START)" marker-end="url(#ZERO_OR_MORE_END)" d="M1349.888,504L1341.491,512.333C1333.095,520.667,1316.302,537.333,1307.906,567.25C1299.51,597.167,1299.51,640.333,1299.51,661.917L1299.51,683.5" class="er relationshipLine"/><path style="stroke: gray; fill: none;" marker-start="url(#ONLY_ONE_START)" marker-end="url(#ZERO_OR_MORE_END)" d="M1499.51,504L1499.51,512.333C1499.51,520.667,1499.51,537.333,1499.51,567.25C1499.51,597.167,1499.51,640.333,1499.51,661.917L1499.51,683.5" class="er relationshipLine"/><path style="stroke: gray; fill: none;" marker-start="url(#ZERO_OR_ONE_START)" marker-end="url(#ZERO_OR_MORE_END)" d="M1674.129,504L1683.929,512.333C1693.728,520.667,1713.326,537.333,1723.125,567.25C1732.924,597.167,1732.924,640.333,1732.924,661.917L1732.924,683.5" class="er relationshipLine"/><path style="stroke: gray; fill: none;" marker-start="url(#ONLY_ONE_START)" marker-end="url(#ZERO_OR_MORE_END)" d="M1677.694,430.421L1726.679,451.017C1775.664,471.614,1873.634,512.807,1922.619,554.987C1971.604,597.167,1971.604,640.333,1971.604,661.917L1971.604,683.5" class="er relationshipLine"/><path style="stroke: gray; fill: none;" marker-start="url(#ONLY_ONE_START)" marker-end="url(#ZERO_OR_MORE_END)" d="M1677.694,405.788L1765.221,430.49C1852.747,455.192,2027.8,504.596,2115.327,550.881C2202.854,597.167,2202.854,640.333,2202.854,661.917L2202.854,683.5" class="er relationshipLine"/><path style="stroke: gray; fill: none;" marker-start="url(#ZERO_OR_ONE_START)" marker-end="url(#ZERO_OR_MORE_END)" d="M1677.694,393.559L1802.885,420.299C1928.075,447.04,2178.457,500.52,2303.647,548.843C2428.838,597.167,2428.838,640.333,2428.838,661.917L2428.838,683.5" class="er relationshipLine"/><path style="stroke: gray; fill: none;" marker-start="url(#ZERO_OR_ONE_START)" marker-end="url(#ZERO_OR_MORE_END)" d="M1677.694,386.819L1836.218,414.683C1994.742,442.546,2311.79,498.273,2470.314,547.72C2628.838,597.167,2628.838,640.333,2628.838,661.917L2628.838,683.5" class="er relationshipLine"/><g transform="translate(1569.6200408935547,20 )" id="entity-Roles-5dce48c1-dc92-573d-a399-2e1490322426"><rect height="87" width="219.5341339111328" y="0" x="0" class="er entityBox"/><text style="dominant-baseline: middle; text-anchor: middle; font-size: 12px;" transform="translate(109.7670669555664,12)" y="0" x="0" id="text-entity-Roles-5dce48c1-dc92-573d-a399-2e1490322426" class="er entityLabel">Roles</text><rect height="21" width="87.23616027832031" y="24" x="0" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(5,34.5)" y="0" x="0" id="text-entity-Roles-5dce48c1-dc92-573d-a399-2e1490322426-attr-1-type" class="er entityLabel">INT</text><rect height="21" width="50.484375" y="24" x="87.23616027832031" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(92.23616027832031,34.5)" y="0" x="0" id="text-entity-Roles-5dce48c1-dc92-573d-a399-2e1490322426-attr-1-name" class="er entityLabel">IDRol</text><rect height="21" width="24.456573486328125" y="24" x="137.7205352783203" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(142.7205352783203,34.5)" y="0" x="0" id="text-entity-Roles-5dce48c1-dc92-573d-a399-2e1490322426-attr-1-key" class="er entityLabel">PK</text><rect height="21" width="57.357025146484375" y="24" x="162.17710876464844" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(167.17710876464844,34.5)" y="0" x="0" id="text-entity-Roles-5dce48c1-dc92-573d-a399-2e1490322426-attr-1-comment" class="er entityLabel">IDENTITY</text><rect height="21" width="87.23616027832031" y="45" x="0" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(5,55.5)" y="0" x="0" id="text-entity-Roles-5dce48c1-dc92-573d-a399-2e1490322426-attr-2-type" class="er entityLabel">VARCHAR(20)</text><rect height="21" width="50.484375" y="45" x="87.23616027832031" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(92.23616027832031,55.5)" y="0" x="0" id="text-entity-Roles-5dce48c1-dc92-573d-a399-2e1490322426-attr-2-name" class="er entityLabel">Codigo</text><rect height="21" width="24.456573486328125" y="45" x="137.7205352783203" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(142.7205352783203,55.5)" y="0" x="0" id="text-entity-Roles-5dce48c1-dc92-573d-a399-2e1490322426-attr-2-key" class="er entityLabel">UK</text><rect height="21" width="57.357025146484375" y="45" x="162.17710876464844" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(167.17710876464844,55.5)" y="0" x="0" id="text-entity-Roles-5dce48c1-dc92-573d-a399-2e1490322426-attr-2-comment" class="er entityLabel"/><rect height="21" width="87.23616027832031" y="66" x="0" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(5,76.5)" y="0" x="0" id="text-entity-Roles-5dce48c1-dc92-573d-a399-2e1490322426-attr-3-type" class="er entityLabel">NVARCHAR(50)</text><rect height="21" width="50.484375" y="66" x="87.23616027832031" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(92.23616027832031,76.5)" y="0" x="0" id="text-entity-Roles-5dce48c1-dc92-573d-a399-2e1490322426-attr-3-name" class="er entityLabel">Nombre</text><rect height="21" width="24.456573486328125" y="66" x="137.7205352783203" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(142.7205352783203,76.5)" y="0" x="0" id="text-entity-Roles-5dce48c1-dc92-573d-a399-2e1490322426-attr-3-key" class="er entityLabel"/><rect height="21" width="57.357025146484375" y="66" x="162.17710876464844" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(167.17710876464844,76.5)" y="0" x="0" id="text-entity-Roles-5dce48c1-dc92-573d-a399-2e1490322426-attr-3-comment" class="er entityLabel"/></g><g transform="translate(1321.3257598876953,207 )" id="entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1"><rect height="297" width="356.36827087402344" y="0" x="0" class="er entityBox"/><text style="dominant-baseline: middle; text-anchor: middle; font-size: 12px;" transform="translate(178.18413543701172,12)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1" class="er entityLabel">Usuarios</text><rect height="21" width="93.71775817871094" y="24" x="0" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(5,34.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-1-type" class="er entityLabel">INT</text><rect height="21" width="94.171875" y="24" x="93.71775817871094" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(98.71775817871094,34.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-1-name" class="er entityLabel">IDUsuario</text><rect height="21" width="24.456573486328125" y="24" x="187.88963317871094" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(192.88963317871094,34.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-1-key" class="er entityLabel">PK</text><rect height="21" width="144.02206420898438" y="24" x="212.34620666503906" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(217.34620666503906,34.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-1-comment" class="er entityLabel">IDENTITY</text><rect height="21" width="93.71775817871094" y="45" x="0" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(5,55.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-2-type" class="er entityLabel">INT</text><rect height="21" width="94.171875" y="45" x="93.71775817871094" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(98.71775817871094,55.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-2-name" class="er entityLabel">IDRol</text><rect height="21" width="24.456573486328125" y="45" x="187.88963317871094" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(192.88963317871094,55.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-2-key" class="er entityLabel">FK</text><rect height="21" width="144.02206420898438" y="45" x="212.34620666503906" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(217.34620666503906,55.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-2-comment" class="er entityLabel"/><rect height="21" width="93.71775817871094" y="66" x="0" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(5,76.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-3-type" class="er entityLabel">NVARCHAR(254)</text><rect height="21" width="94.171875" y="66" x="93.71775817871094" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(98.71775817871094,76.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-3-name" class="er entityLabel">Correo</text><rect height="21" width="24.456573486328125" y="66" x="187.88963317871094" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(192.88963317871094,76.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-3-key" class="er entityLabel">UK</text><rect height="21" width="144.02206420898438" y="66" x="212.34620666503906" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(217.34620666503906,76.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-3-comment" class="er entityLabel"/><rect height="21" width="93.71775817871094" y="87" x="0" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(5,97.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-4-type" class="er entityLabel">VARCHAR(255)</text><rect height="21" width="94.171875" y="87" x="93.71775817871094" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(98.71775817871094,97.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-4-name" class="er entityLabel">HashContrasena</text><rect height="21" width="24.456573486328125" y="87" x="187.88963317871094" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(192.88963317871094,97.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-4-key" class="er entityLabel"/><rect height="21" width="144.02206420898438" y="87" x="212.34620666503906" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(217.34620666503906,97.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-4-comment" class="er entityLabel"/><rect height="21" width="93.71775817871094" y="108" x="0" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(5,118.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-5-type" class="er entityLabel">NVARCHAR(100)</text><rect height="21" width="94.171875" y="108" x="93.71775817871094" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(98.71775817871094,118.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-5-name" class="er entityLabel">Nombres</text><rect height="21" width="24.456573486328125" y="108" x="187.88963317871094" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(192.88963317871094,118.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-5-key" class="er entityLabel"/><rect height="21" width="144.02206420898438" y="108" x="212.34620666503906" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(217.34620666503906,118.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-5-comment" class="er entityLabel"/><rect height="21" width="93.71775817871094" y="129" x="0" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(5,139.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-6-type" class="er entityLabel">NVARCHAR(100)</text><rect height="21" width="94.171875" y="129" x="93.71775817871094" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(98.71775817871094,139.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-6-name" class="er entityLabel">Apellidos</text><rect height="21" width="24.456573486328125" y="129" x="187.88963317871094" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(192.88963317871094,139.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-6-key" class="er entityLabel"/><rect height="21" width="144.02206420898438" y="129" x="212.34620666503906" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(217.34620666503906,139.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-6-comment" class="er entityLabel"/><rect height="21" width="93.71775817871094" y="150" x="0" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(5,160.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-7-type" class="er entityLabel">VARCHAR(20)</text><rect height="21" width="94.171875" y="150" x="93.71775817871094" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(98.71775817871094,160.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-7-name" class="er entityLabel">Telefono</text><rect height="21" width="24.456573486328125" y="150" x="187.88963317871094" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(192.88963317871094,160.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-7-key" class="er entityLabel"/><rect height="21" width="144.02206420898438" y="150" x="212.34620666503906" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(217.34620666503906,160.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-7-comment" class="er entityLabel">NULL</text><rect height="21" width="93.71775817871094" y="171" x="0" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(5,181.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-8-type" class="er entityLabel">BIT</text><rect height="21" width="94.171875" y="171" x="93.71775817871094" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(98.71775817871094,181.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-8-name" class="er entityLabel">Activo</text><rect height="21" width="24.456573486328125" y="171" x="187.88963317871094" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(192.88963317871094,181.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-8-key" class="er entityLabel"/><rect height="21" width="144.02206420898438" y="171" x="212.34620666503906" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(217.34620666503906,181.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-8-comment" class="er entityLabel">DEFAULT 1</text><rect height="21" width="93.71775817871094" y="192" x="0" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(5,202.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-9-type" class="er entityLabel">TINYINT</text><rect height="21" width="94.171875" y="192" x="93.71775817871094" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(98.71775817871094,202.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-9-name" class="er entityLabel">IntentosFallidos</text><rect height="21" width="24.456573486328125" y="192" x="187.88963317871094" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(192.88963317871094,202.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-9-key" class="er entityLabel"/><rect height="21" width="144.02206420898438" y="192" x="212.34620666503906" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(217.34620666503906,202.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-9-comment" class="er entityLabel">DEFAULT 0</text><rect height="21" width="93.71775817871094" y="213" x="0" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(5,223.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-10-type" class="er entityLabel">DATETIME2(3)</text><rect height="21" width="94.171875" y="213" x="93.71775817871094" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(98.71775817871094,223.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-10-name" class="er entityLabel">BloqueadoHasta</text><rect height="21" width="24.456573486328125" y="213" x="187.88963317871094" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(192.88963317871094,223.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-10-key" class="er entityLabel"/><rect height="21" width="144.02206420898438" y="213" x="212.34620666503906" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(217.34620666503906,223.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-10-comment" class="er entityLabel">NULL</text><rect height="21" width="93.71775817871094" y="234" x="0" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(5,244.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-11-type" class="er entityLabel">DATETIME2(3)</text><rect height="21" width="94.171875" y="234" x="93.71775817871094" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(98.71775817871094,244.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-11-name" class="er entityLabel">UltimoAccesoEn</text><rect height="21" width="24.456573486328125" y="234" x="187.88963317871094" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(192.88963317871094,244.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-11-key" class="er entityLabel"/><rect height="21" width="144.02206420898438" y="234" x="212.34620666503906" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(217.34620666503906,244.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-11-comment" class="er entityLabel">NULL</text><rect height="21" width="93.71775817871094" y="255" x="0" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(5,265.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-12-type" class="er entityLabel">DATETIME2(3)</text><rect height="21" width="94.171875" y="255" x="93.71775817871094" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(98.71775817871094,265.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-12-name" class="er entityLabel">CreadoEn</text><rect height="21" width="24.456573486328125" y="255" x="187.88963317871094" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(192.88963317871094,265.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-12-key" class="er entityLabel"/><rect height="21" width="144.02206420898438" y="255" x="212.34620666503906" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(217.34620666503906,265.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-12-comment" class="er entityLabel">DEFAULT sysutcdatetime()</text><rect height="21" width="93.71775817871094" y="276" x="0" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(5,286.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-13-type" class="er entityLabel">DATETIME2(3)</text><rect height="21" width="94.171875" y="276" x="93.71775817871094" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(98.71775817871094,286.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-13-name" class="er entityLabel">ActualizadoEn</text><rect height="21" width="24.456573486328125" y="276" x="187.88963317871094" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(192.88963317871094,286.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-13-key" class="er entityLabel"/><rect height="21" width="144.02206420898438" y="276" x="212.34620666503906" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(217.34620666503906,286.5)" y="0" x="0" id="text-entity-Usuarios-6fe3f1d1-a3d1-5d97-8b0a-f7492b64bbb1-attr-13-comment" class="er entityLabel">DEFAULT sysutcdatetime()</text></g><g transform="translate(20,604 )" id="entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d"><rect height="234" width="419.5098876953125" y="0" x="0" class="er entityBox"/><text style="dominant-baseline: middle; text-anchor: middle; font-size: 12px;" transform="translate(209.75494384765625,12)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d" class="er entityLabel">RefreshTokens</text><rect height="21" width="106.515625" y="24" x="0" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(5,34.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-1-type" class="er entityLabel">BIGINT</text><rect height="21" width="144.515625" y="24" x="106.515625" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(111.515625,34.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-1-name" class="er entityLabel">IDRefreshToken</text><rect height="21" width="24.456573486328125" y="24" x="251.03125" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(256.03125,34.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-1-key" class="er entityLabel">PK</text><rect height="21" width="144.02206420898438" y="24" x="275.4878234863281" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(280.4878234863281,34.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-1-comment" class="er entityLabel">IDENTITY</text><rect height="21" width="106.515625" y="45" x="0" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(5,55.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-2-type" class="er entityLabel">INT</text><rect height="21" width="144.515625" y="45" x="106.515625" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(111.515625,55.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-2-name" class="er entityLabel">IDUsuario</text><rect height="21" width="24.456573486328125" y="45" x="251.03125" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(256.03125,55.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-2-key" class="er entityLabel">FK</text><rect height="21" width="144.02206420898438" y="45" x="275.4878234863281" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(280.4878234863281,55.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-2-comment" class="er entityLabel"/><rect height="21" width="106.515625" y="66" x="0" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(5,76.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-3-type" class="er entityLabel">BINARY(32)</text><rect height="21" width="144.515625" y="66" x="106.515625" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(111.515625,76.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-3-name" class="er entityLabel">HashToken</text><rect height="21" width="24.456573486328125" y="66" x="251.03125" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(256.03125,76.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-3-key" class="er entityLabel">UK</text><rect height="21" width="144.02206420898438" y="66" x="275.4878234863281" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(280.4878234863281,76.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-3-comment" class="er entityLabel"/><rect height="21" width="106.515625" y="87" x="0" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(5,97.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-4-type" class="er entityLabel">UNIQUEIDENTIFIER</text><rect height="21" width="144.515625" y="87" x="106.515625" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(111.515625,97.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-4-name" class="er entityLabel">Familia</text><rect height="21" width="24.456573486328125" y="87" x="251.03125" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(256.03125,97.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-4-key" class="er entityLabel"/><rect height="21" width="144.02206420898438" y="87" x="275.4878234863281" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(280.4878234863281,97.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-4-comment" class="er entityLabel"/><rect height="21" width="106.515625" y="108" x="0" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(5,118.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-5-type" class="er entityLabel">DATETIME2(3)</text><rect height="21" width="144.515625" y="108" x="106.515625" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(111.515625,118.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-5-name" class="er entityLabel">ExpiraEn</text><rect height="21" width="24.456573486328125" y="108" x="251.03125" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(256.03125,118.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-5-key" class="er entityLabel"/><rect height="21" width="144.02206420898438" y="108" x="275.4878234863281" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(280.4878234863281,118.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-5-comment" class="er entityLabel"/><rect height="21" width="106.515625" y="129" x="0" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(5,139.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-6-type" class="er entityLabel">DATETIME2(3)</text><rect height="21" width="144.515625" y="129" x="106.515625" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(111.515625,139.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-6-name" class="er entityLabel">CreadoEn</text><rect height="21" width="24.456573486328125" y="129" x="251.03125" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(256.03125,139.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-6-key" class="er entityLabel"/><rect height="21" width="144.02206420898438" y="129" x="275.4878234863281" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(280.4878234863281,139.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-6-comment" class="er entityLabel">DEFAULT sysutcdatetime()</text><rect height="21" width="106.515625" y="150" x="0" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(5,160.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-7-type" class="er entityLabel">DATETIME2(3)</text><rect height="21" width="144.515625" y="150" x="106.515625" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(111.515625,160.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-7-name" class="er entityLabel">UsadoEn</text><rect height="21" width="24.456573486328125" y="150" x="251.03125" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(256.03125,160.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-7-key" class="er entityLabel"/><rect height="21" width="144.02206420898438" y="150" x="275.4878234863281" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(280.4878234863281,160.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-7-comment" class="er entityLabel">NULL</text><rect height="21" width="106.515625" y="171" x="0" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(5,181.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-8-type" class="er entityLabel">DATETIME2(3)</text><rect height="21" width="144.515625" y="171" x="106.515625" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(111.515625,181.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-8-name" class="er entityLabel">RevocadoEn</text><rect height="21" width="24.456573486328125" y="171" x="251.03125" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(256.03125,181.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-8-key" class="er entityLabel"/><rect height="21" width="144.02206420898438" y="171" x="275.4878234863281" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(280.4878234863281,181.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-8-comment" class="er entityLabel">NULL</text><rect height="21" width="106.515625" y="192" x="0" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(5,202.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-9-type" class="er entityLabel">VARCHAR(20)</text><rect height="21" width="144.515625" y="192" x="106.515625" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(111.515625,202.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-9-name" class="er entityLabel">MotivoRevocacion</text><rect height="21" width="24.456573486328125" y="192" x="251.03125" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(256.03125,202.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-9-key" class="er entityLabel"/><rect height="21" width="144.02206420898438" y="192" x="275.4878234863281" class="er attributeBoxOdd"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(280.4878234863281,202.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-9-comment" class="er entityLabel">NULL</text><rect height="21" width="106.515625" y="213" x="0" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(5,223.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-10-type" class="er entityLabel">BIGINT</text><rect height="21" width="144.515625" y="213" x="106.515625" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(111.515625,223.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-10-name" class="er entityLabel">IDRefreshTokenReemplazo</text><rect height="21" width="24.456573486328125" y="213" x="251.03125" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(256.03125,223.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-10-key" class="er entityLabel">FK</text><rect height="21" width="144.02206420898438" y="213" x="275.4878234863281" class="er attributeBoxEven"/><text style="dominant-baseline: middle; font-size: 10.2px;" transform="translate(280.4878234863281,223.5)" y="0" x="0" id="text-entity-RefreshTokens-a9c1edc8-f112-51dd-8086-a13ee29dae7d-attr-10-comment" class="er entityLabel">NULL</text></g><g transform="translate(649.5098876953125,683.5 )" id="entity-Direcciones-028ea0da-b849-53b6-bf16-eb70559a2083"><rect height="75" width="100" y="0" x="0" class="er entityBox"/><text style="dominant-baseline: middle; text-anchor: middle; font-size: 12px;" transform="translate(50,37.5)" y="0" x="0" id="text-entity-Direcciones-028ea0da-b849-53b6-bf16-eb70559a2083" class="er entityLabel">Direcciones</text></g><g transform="translate(849.5098876953125,683.5 )" id="entity-CuponUsos-024360bb-8fe2-542e-94ea-9c6c50d9b5b8"><rect height="75" width="100" y="0" x="0" class="er entityBox"/><text style="dominant-baseline: middle; text-anchor: middle; font-size: 12px;" transform="translate(50,37.5)" y="0" x="0" id="text-entity-CuponUsos-024360bb-8fe2-542e-94ea-9c6c50d9b5b8" class="er entityLabel">CuponUsos</text></g><g transform="translate(1049.5098876953125,683.5 )" id="entity-Carritos-6c81b51f-c005-5c2c-bd57-4cc9120b6646"><rect height="75" width="100" y="0" x="0" class="er entityBox"/><text style="dominant-baseline: middle; text-anchor: middle; font-size: 12px;" transform="translate(50,37.5)" y="0" x="0" id="text-entity-Carritos-6c81b51f-c005-5c2c-bd57-4cc9120b6646" class="er entityLabel">Carritos</text></g><g transform="translate(1777.6940155029297,318 )" id="entity-TransicionPedidoRoles-71bc94fa-c9d1-5647-b93f-709b3d41f0d1"><rect height="75" width="163.140625" y="0" x="0" class="er entityBox"/><text style="dominant-baseline: middle; text-anchor: middle; font-size: 12px;" transform="translate(81.5703125,37.5)" y="0" x="0" id="text-entity-TransicionPedidoRoles-71bc94fa-c9d1-5647-b93f-709b3d41f0d1" class="er entityLabel">TransicionPedidoRoles</text></g><g transform="translate(1249.5098876953125,683.5 )" id="entity-Checkouts-a7baa38f-f147-599d-862e-c18cfee8af95"><rect height="75" width="100" y="0" x="0" class="er entityBox"/><text style="dominant-baseline: middle; text-anchor: middle; font-size: 12px;" transform="translate(50,37.5)" y="0" x="0" id="text-entity-Checkouts-a7baa38f-f147-599d-862e-c18cfee8af95" class="er entityLabel">Checkouts</text></g><g transform="translate(1449.5098876953125,683.5 )" id="entity-Pedidos-7e29ea32-13bc-5dc1-adcf-5517ce1dee84"><rect height="75" width="100" y="0" x="0" class="er entityBox"/><text style="dominant-baseline: middle; text-anchor: middle; font-size: 12px;" transform="translate(50,37.5)" y="0" x="0" id="text-entity-Pedidos-7e29ea32-13bc-5dc1-adcf-5517ce1dee84" class="er entityLabel">Pedidos</text></g><g transform="translate(1649.5098876953125,683.5 )" id="entity-PedidoHistorialEstados-b4d7f96a-d966-5fce-93ca-ab12f8800907"><rect height="75" width="166.828125" y="0" x="0" class="er entityBox"/><text style="dominant-baseline: middle; text-anchor: middle; font-size: 12px;" transform="translate(83.4140625,37.5)" y="0" x="0" id="text-entity-PedidoHistorialEstados-b4d7f96a-d966-5fce-93ca-ab12f8800907" class="er entityLabel">PedidoHistorialEstados</text></g><g transform="translate(1916.3380126953125,683.5 )" id="entity-Devoluciones-d828bdaf-d509-54d9-b2d7-db96df72a060"><rect height="75" width="110.53125" y="0" x="0" class="er entityBox"/><text style="dominant-baseline: middle; text-anchor: middle; font-size: 12px;" transform="translate(55.265625,37.5)" y="0" x="0" id="text-entity-Devoluciones-d828bdaf-d509-54d9-b2d7-db96df72a060" class="er entityLabel">Devoluciones</text></g><g transform="translate(2126.8692626953125,683.5 )" id="entity-ClavesIdempotencia-31276db2-e193-5846-b89c-bda853a4f5b7"><rect height="75" width="151.96875" y="0" x="0" class="er entityBox"/><text style="dominant-baseline: middle; text-anchor: middle; font-size: 12px;" transform="translate(75.984375,37.5)" y="0" x="0" id="text-entity-ClavesIdempotencia-31276db2-e193-5846-b89c-bda853a4f5b7" class="er entityLabel">ClavesIdempotencia</text></g><g transform="translate(2378.8380126953125,683.5 )" id="entity-Kardex-3d6e41d1-53a2-5380-9f06-21456664dbad"><rect height="75" width="100" y="0" x="0" class="er entityBox"/><text style="dominant-baseline: middle; text-anchor: middle; font-size: 12px;" transform="translate(50,37.5)" y="0" x="0" id="text-entity-Kardex-3d6e41d1-53a2-5380-9f06-21456664dbad" class="er entityLabel">Kardex</text></g><g transform="translate(2578.8380126953125,683.5 )" id="entity-Bitacora-a4fc043a-ae4b-5522-9a27-78cdcf932b07"><rect height="75" width="100" y="0" x="0" class="er entityBox"/><text style="dominant-baseline: middle; text-anchor: middle; font-size: 12px;" transform="translate(50,37.5)" y="0" x="0" id="text-entity-Bitacora-a4fc043a-ae4b-5522-9a27-78cdcf932b07" class="er entityLabel">Bitacora</text></g><rect height="14" width="31.265625" y="136.93893432617188" x="1515.388916015625" class="er relationshipLabelBox"/><text style="text-anchor: middle; dominant-baseline: middle; font-size: 12px;" y="143.93893432617188" x="1531.021728515625" id="rel1" class="er relationshipLabel">IDRol</text><rect height="14" width="58.390625" y="464.52203369140625" x="735.3829345703125" class="er relationshipLabelBox"/><text style="text-anchor: middle; dominant-baseline: middle; font-size: 12px;" y="471.52203369140625" x="764.5782470703125" id="rel2" class="er relationshipLabel">IDUsuario</text><rect height="14" width="158.4375" y="714" x="459.458251953125" class="er relationshipLabelBox"/><text style="text-anchor: middle; dominant-baseline: middle; font-size: 12px;" y="721" x="538.677001953125" id="rel3" class="er relationshipLabel">IDRefreshTokenReemplazo</text><rect height="14" width="58.390625" y="483.93310546875" x="941.8805541992188" class="er relationshipLabelBox"/><text style="text-anchor: middle; dominant-baseline: middle; font-size: 12px;" y="490.93310546875" x="971.0758666992188" id="rel4" class="er relationshipLabel">IDUsuario</text><rect height="14" width="58.390625" y="496.6941223144531" x="1039.0338134765625" class="er relationshipLabelBox"/><text style="text-anchor: middle; dominant-baseline: middle; font-size: 12px;" y="503.6941223144531" x="1068.2291259765625" id="rel5" class="er relationshipLabel">IDUsuario</text><rect height="14" width="58.390625" y="523.1132202148438" x="1138.1212158203125" class="er relationshipLabelBox"/><text style="text-anchor: middle; dominant-baseline: middle; font-size: 12px;" y="530.1132202148438" x="1167.3165283203125" id="rel6" class="er relationshipLabel">IDUsuario</text><rect height="14" width="31.265625" y="185.69326782226562" x="1833.864013671875" class="er relationshipLabelBox"/><text style="text-anchor: middle; dominant-baseline: middle; font-size: 12px;" y="192.69326782226562" x="1849.496826171875" id="rel7" class="er relationshipLabel">IDRol</text><rect height="14" width="58.390625" y="579.746826171875" x="1274.576416015625" class="er relationshipLabelBox"/><text style="text-anchor: middle; dominant-baseline: middle; font-size: 12px;" y="586.746826171875" x="1303.771728515625" id="rel8" class="er relationshipLabel">IDUsuario</text><rect height="14" width="58.390625" y="586.75" x="1470.314697265625" class="er relationshipLabelBox"/><text style="text-anchor: middle; dominant-baseline: middle; font-size: 12px;" y="593.75" x="1499.510009765625" id="rel9" class="er relationshipLabel">IDUsuario</text><rect height="14" width="58.390625" y="577.6015014648438" x="1698.34765625" class="er relationshipLabelBox"/><text style="text-anchor: middle; dominant-baseline: middle; font-size: 12px;" y="584.6015014648438" x="1727.54296875" id="rel10" class="er relationshipLabel">IDUsuario</text><rect height="14" width="58.390625" y="510.89593505859375" x="1838.8861083984375" class="er relationshipLabelBox"/><text style="text-anchor: middle; dominant-baseline: middle; font-size: 12px;" y="517.8959350585938" x="1868.0814208984375" id="rel11" class="er relationshipLabel">IDUsuario</text><rect height="14" width="58.390625" y="489.1447448730469" x="1951.8076171875" class="er relationshipLabelBox"/><text style="text-anchor: middle; dominant-baseline: middle; font-size: 12px;" y="496.1447448730469" x="1981.0029296875" id="rel12" class="er relationshipLabel">IDUsuario</text><rect height="14" width="58.390625" y="478.7455139160156" x="2061.674072265625" class="er relationshipLabelBox"/><text style="text-anchor: middle; dominant-baseline: middle; font-size: 12px;" y="485.7455139160156" x="2090.869384765625" id="rel13" class="er relationshipLabel">IDUsuario</text><rect height="14" width="58.390625" y="473.1907043457031" x="2159.337890625" class="er relationshipLabelBox"/><text style="text-anchor: middle; dominant-baseline: middle; font-size: 12px;" y="480.1907043457031" x="2188.533203125" id="rel14" class="er relationshipLabel">IDUsuario</text><text class="entityTitleText" y="-25" x="1349.4190673828125" text-anchor="middle">ShopCart — Seguridad</text></svg>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Generated by graphviz version 9.0.0 (20230911.1827)
+ -->
+<!-- Title: ER Pages: 1 -->
+<svg width="1365pt" height="1123pt"
+ viewBox="0.00 0.00 1364.63 1123.12" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(36 1087.12)">
+<title>ER</title>
+<polygon fill="white" stroke="none" points="-36,36 -36,-1087.12 1328.63,-1087.12 1328.63,36 -36,36"/>
+<text text-anchor="start" x="468.57" y="-1021.52" font-family="DejaVu Sans" font-weight="bold" font-size="28.00">ShopCart — Seguridad</text>
+<g id="clust1" class="cluster">
+<title>cluster_001</title>
+<path fill="#e8f0fe" stroke="#1a73e8" stroke-width="2" d="M22.63,-612.12C22.63,-612.12 1272.63,-612.12 1272.63,-612.12 1278.63,-612.12 1284.63,-618.12 1284.63,-624.12 1284.63,-624.12 1284.63,-990.12 1284.63,-990.12 1284.63,-996.12 1278.63,-1002.12 1272.63,-1002.12 1272.63,-1002.12 22.63,-1002.12 22.63,-1002.12 16.63,-1002.12 10.63,-996.12 10.63,-990.12 10.63,-990.12 10.63,-624.12 10.63,-624.12 10.63,-618.12 16.63,-612.12 22.63,-612.12"/>
+<text text-anchor="start" x="584.26" y="-978.23" font-family="DejaVu Sans" font-weight="bold" font-size="22.00">Seguridad</text>
+</g>
+<!-- Roles -->
+<g id="node1" class="node">
+<title>Roles</title>
+<polygon fill="white" stroke="none" points="1035.63,-728.62 1035.63,-827.62 1276.63,-827.62 1276.63,-728.62 1035.63,-728.62"/>
+<polygon fill="#1a73e8" stroke="none" points="1035.63,-800.62 1035.63,-827.62 1276.63,-827.62 1276.63,-800.62 1035.63,-800.62"/>
+<polygon fill="none" stroke="black" points="1035.63,-800.62 1035.63,-827.62 1276.63,-827.62 1276.63,-800.62 1035.63,-800.62"/>
+<text text-anchor="start" x="1134.76" y="-810.33" font-family="DejaVu Sans" font-weight="bold" font-size="14.00" fill="white">Roles</text>
+<polygon fill="none" stroke="black" points="1035.63,-776.62 1035.63,-800.62 1093.63,-800.62 1093.63,-776.62 1035.63,-776.62"/>
+<text text-anchor="start" x="1040.63" y="-785.23" font-family="DejaVu Sans" font-weight="bold" font-size="12.00">IDRol</text>
+<polygon fill="none" stroke="black" points="1093.63,-776.62 1093.63,-800.62 1193.63,-800.62 1193.63,-776.62 1093.63,-776.62"/>
+<text text-anchor="start" x="1098.63" y="-784.23" font-family="DejaVu Sans" font-size="12.00" fill="#5f6368">INT</text>
+<polygon fill="none" stroke="black" points="1193.63,-776.62 1193.63,-800.62 1221.63,-800.62 1221.63,-776.62 1193.63,-776.62"/>
+<text text-anchor="start" x="1198.63" y="-785.23" font-family="DejaVu Sans" font-weight="bold" font-size="12.00" fill="#1a73e8">PK</text>
+<polygon fill="none" stroke="black" points="1221.63,-776.62 1221.63,-800.62 1276.63,-800.62 1276.63,-776.62 1221.63,-776.62"/>
+<text text-anchor="start" x="1226.63" y="-785.5" font-family="DejaVu Sans" font-size="10.00" fill="#80868b">IDENTITY</text>
+<polygon fill="none" stroke="black" points="1035.63,-752.62 1035.63,-776.62 1093.63,-776.62 1093.63,-752.62 1035.63,-752.62"/>
+<text text-anchor="start" x="1040.63" y="-760.23" font-family="DejaVu Sans" font-size="12.00">Codigo</text>
+<polygon fill="none" stroke="black" points="1093.63,-752.62 1093.63,-776.62 1193.63,-776.62 1193.63,-752.62 1093.63,-752.62"/>
+<text text-anchor="start" x="1098.63" y="-760.23" font-family="DejaVu Sans" font-size="12.00" fill="#5f6368">VARCHAR(20)</text>
+<polygon fill="none" stroke="black" points="1193.63,-752.62 1193.63,-776.62 1221.63,-776.62 1221.63,-752.62 1193.63,-752.62"/>
+<text text-anchor="start" x="1198.26" y="-761.23" font-family="DejaVu Sans" font-weight="bold" font-size="12.00" fill="#1a73e8">UK</text>
+<polygon fill="none" stroke="black" points="1221.63,-752.62 1221.63,-776.62 1276.63,-776.62 1276.63,-752.62 1221.63,-752.62"/>
+<polygon fill="none" stroke="black" points="1035.63,-728.62 1035.63,-752.62 1093.63,-752.62 1093.63,-728.62 1035.63,-728.62"/>
+<text text-anchor="start" x="1040.63" y="-736.23" font-family="DejaVu Sans" font-size="12.00">Nombre</text>
+<polygon fill="none" stroke="black" points="1093.63,-728.62 1093.63,-752.62 1193.63,-752.62 1193.63,-728.62 1093.63,-728.62"/>
+<text text-anchor="start" x="1098.63" y="-736.23" font-family="DejaVu Sans" font-size="12.00" fill="#5f6368">NVARCHAR(50)</text>
+<polygon fill="none" stroke="black" points="1193.63,-728.62 1193.63,-752.62 1221.63,-752.62 1221.63,-728.62 1193.63,-728.62"/>
+<polygon fill="none" stroke="black" points="1221.63,-728.62 1221.63,-752.62 1276.63,-752.62 1276.63,-728.62 1221.63,-728.62"/>
+</g>
+<!-- Usuarios -->
+<g id="node2" class="node">
+<title>Usuarios</title>
+<polygon fill="white" stroke="none" points="566.63,-620.62 566.63,-959.62 949.63,-959.62 949.63,-620.62 566.63,-620.62"/>
+<polygon fill="#1a73e8" stroke="none" points="566.63,-932.62 566.63,-959.62 949.63,-959.62 949.63,-932.62 566.63,-932.62"/>
+<polygon fill="none" stroke="black" points="566.63,-932.62 566.63,-959.62 949.63,-959.62 949.63,-932.62 566.63,-932.62"/>
+<text text-anchor="start" x="724.01" y="-942.33" font-family="DejaVu Sans" font-weight="bold" font-size="14.00" fill="white">Usuarios</text>
+<polygon fill="none" stroke="black" points="566.63,-908.62 566.63,-932.62 675.63,-932.62 675.63,-908.62 566.63,-908.62"/>
+<text text-anchor="start" x="571.63" y="-917.23" font-family="DejaVu Sans" font-weight="bold" font-size="12.00">IDUsuario</text>
+<polygon fill="none" stroke="black" points="675.63,-908.62 675.63,-932.62 782.63,-932.62 782.63,-908.62 675.63,-908.62"/>
+<text text-anchor="start" x="680.63" y="-916.23" font-family="DejaVu Sans" font-size="12.00" fill="#5f6368">INT</text>
+<polygon fill="none" stroke="black" points="782.63,-908.62 782.63,-932.62 810.63,-932.62 810.63,-908.62 782.63,-908.62"/>
+<text text-anchor="start" x="787.63" y="-917.23" font-family="DejaVu Sans" font-weight="bold" font-size="12.00" fill="#1a73e8">PK</text>
+<polygon fill="none" stroke="black" points="810.63,-908.62 810.63,-932.62 949.63,-932.62 949.63,-908.62 810.63,-908.62"/>
+<text text-anchor="start" x="815.63" y="-917.5" font-family="DejaVu Sans" font-size="10.00" fill="#80868b">IDENTITY</text>
+<polygon fill="none" stroke="black" points="566.63,-884.62 566.63,-908.62 675.63,-908.62 675.63,-884.62 566.63,-884.62"/>
+<text text-anchor="start" x="571.63" y="-893.23" font-family="DejaVu Sans" font-style="italic" font-size="12.00">IDRol</text>
+<polygon fill="none" stroke="black" points="675.63,-884.62 675.63,-908.62 782.63,-908.62 782.63,-884.62 675.63,-884.62"/>
+<text text-anchor="start" x="680.63" y="-892.23" font-family="DejaVu Sans" font-size="12.00" fill="#5f6368">INT</text>
+<polygon fill="none" stroke="black" points="782.63,-884.62 782.63,-908.62 810.63,-908.62 810.63,-884.62 782.63,-884.62"/>
+<text text-anchor="start" x="787.63" y="-893.23" font-family="DejaVu Sans" font-weight="bold" font-size="12.00" fill="#1a73e8">FK</text>
+<polygon fill="none" stroke="black" points="810.63,-884.62 810.63,-908.62 949.63,-908.62 949.63,-884.62 810.63,-884.62"/>
+<polygon fill="none" stroke="black" points="566.63,-860.62 566.63,-884.62 675.63,-884.62 675.63,-860.62 566.63,-860.62"/>
+<text text-anchor="start" x="571.63" y="-868.23" font-family="DejaVu Sans" font-size="12.00">Correo</text>
+<polygon fill="none" stroke="black" points="675.63,-860.62 675.63,-884.62 782.63,-884.62 782.63,-860.62 675.63,-860.62"/>
+<text text-anchor="start" x="680.38" y="-868.23" font-family="DejaVu Sans" font-size="12.00" fill="#5f6368">NVARCHAR(254)</text>
+<polygon fill="none" stroke="black" points="782.63,-860.62 782.63,-884.62 810.63,-884.62 810.63,-860.62 782.63,-860.62"/>
+<text text-anchor="start" x="787.26" y="-869.23" font-family="DejaVu Sans" font-weight="bold" font-size="12.00" fill="#1a73e8">UK</text>
+<polygon fill="none" stroke="black" points="810.63,-860.62 810.63,-884.62 949.63,-884.62 949.63,-860.62 810.63,-860.62"/>
+<polygon fill="none" stroke="black" points="566.63,-836.62 566.63,-860.62 675.63,-860.62 675.63,-836.62 566.63,-836.62"/>
+<text text-anchor="start" x="571.63" y="-844.23" font-family="DejaVu Sans" font-size="12.00">HashContrasena</text>
+<polygon fill="none" stroke="black" points="675.63,-836.62 675.63,-860.62 782.63,-860.62 782.63,-836.62 675.63,-836.62"/>
+<text text-anchor="start" x="680.63" y="-844.23" font-family="DejaVu Sans" font-size="12.00" fill="#5f6368">VARCHAR(255)</text>
+<polygon fill="none" stroke="black" points="782.63,-836.62 782.63,-860.62 810.63,-860.62 810.63,-836.62 782.63,-836.62"/>
+<polygon fill="none" stroke="black" points="810.63,-836.62 810.63,-860.62 949.63,-860.62 949.63,-836.62 810.63,-836.62"/>
+<polygon fill="none" stroke="black" points="566.63,-812.62 566.63,-836.62 675.63,-836.62 675.63,-812.62 566.63,-812.62"/>
+<text text-anchor="start" x="571.63" y="-820.23" font-family="DejaVu Sans" font-size="12.00">Nombres</text>
+<polygon fill="none" stroke="black" points="675.63,-812.62 675.63,-836.62 782.63,-836.62 782.63,-812.62 675.63,-812.62"/>
+<text text-anchor="start" x="680.38" y="-820.23" font-family="DejaVu Sans" font-size="12.00" fill="#5f6368">NVARCHAR(100)</text>
+<polygon fill="none" stroke="black" points="782.63,-812.62 782.63,-836.62 810.63,-836.62 810.63,-812.62 782.63,-812.62"/>
+<polygon fill="none" stroke="black" points="810.63,-812.62 810.63,-836.62 949.63,-836.62 949.63,-812.62 810.63,-812.62"/>
+<polygon fill="none" stroke="black" points="566.63,-788.62 566.63,-812.62 675.63,-812.62 675.63,-788.62 566.63,-788.62"/>
+<text text-anchor="start" x="571.63" y="-796.23" font-family="DejaVu Sans" font-size="12.00">Apellidos</text>
+<polygon fill="none" stroke="black" points="675.63,-788.62 675.63,-812.62 782.63,-812.62 782.63,-788.62 675.63,-788.62"/>
+<text text-anchor="start" x="680.38" y="-796.23" font-family="DejaVu Sans" font-size="12.00" fill="#5f6368">NVARCHAR(100)</text>
+<polygon fill="none" stroke="black" points="782.63,-788.62 782.63,-812.62 810.63,-812.62 810.63,-788.62 782.63,-788.62"/>
+<polygon fill="none" stroke="black" points="810.63,-788.62 810.63,-812.62 949.63,-812.62 949.63,-788.62 810.63,-788.62"/>
+<polygon fill="none" stroke="black" points="566.63,-764.62 566.63,-788.62 675.63,-788.62 675.63,-764.62 566.63,-764.62"/>
+<text text-anchor="start" x="571.63" y="-772.23" font-family="DejaVu Sans" font-size="12.00">Telefono</text>
+<polygon fill="none" stroke="black" points="675.63,-764.62 675.63,-788.62 782.63,-788.62 782.63,-764.62 675.63,-764.62"/>
+<text text-anchor="start" x="680.63" y="-772.23" font-family="DejaVu Sans" font-size="12.00" fill="#5f6368">VARCHAR(20)</text>
+<polygon fill="none" stroke="black" points="782.63,-764.62 782.63,-788.62 810.63,-788.62 810.63,-764.62 782.63,-764.62"/>
+<polygon fill="none" stroke="black" points="810.63,-764.62 810.63,-788.62 949.63,-788.62 949.63,-764.62 810.63,-764.62"/>
+<text text-anchor="start" x="815.63" y="-773.5" font-family="DejaVu Sans" font-size="10.00" fill="#80868b">NULL</text>
+<polygon fill="none" stroke="black" points="566.63,-740.62 566.63,-764.62 675.63,-764.62 675.63,-740.62 566.63,-740.62"/>
+<text text-anchor="start" x="571.63" y="-748.23" font-family="DejaVu Sans" font-size="12.00">Activo</text>
+<polygon fill="none" stroke="black" points="675.63,-740.62 675.63,-764.62 782.63,-764.62 782.63,-740.62 675.63,-740.62"/>
+<text text-anchor="start" x="680.63" y="-748.23" font-family="DejaVu Sans" font-size="12.00" fill="#5f6368">BIT</text>
+<polygon fill="none" stroke="black" points="782.63,-740.62 782.63,-764.62 810.63,-764.62 810.63,-740.62 782.63,-740.62"/>
+<polygon fill="none" stroke="black" points="810.63,-740.62 810.63,-764.62 949.63,-764.62 949.63,-740.62 810.63,-740.62"/>
+<text text-anchor="start" x="815.63" y="-749.5" font-family="DejaVu Sans" font-size="10.00" fill="#80868b">DEFAULT 1</text>
+<polygon fill="none" stroke="black" points="566.63,-716.62 566.63,-740.62 675.63,-740.62 675.63,-716.62 566.63,-716.62"/>
+<text text-anchor="start" x="571.63" y="-724.23" font-family="DejaVu Sans" font-size="12.00">IntentosFallidos</text>
+<polygon fill="none" stroke="black" points="675.63,-716.62 675.63,-740.62 782.63,-740.62 782.63,-716.62 675.63,-716.62"/>
+<text text-anchor="start" x="680.63" y="-724.23" font-family="DejaVu Sans" font-size="12.00" fill="#5f6368">TINYINT</text>
+<polygon fill="none" stroke="black" points="782.63,-716.62 782.63,-740.62 810.63,-740.62 810.63,-716.62 782.63,-716.62"/>
+<polygon fill="none" stroke="black" points="810.63,-716.62 810.63,-740.62 949.63,-740.62 949.63,-716.62 810.63,-716.62"/>
+<text text-anchor="start" x="815.63" y="-725.5" font-family="DejaVu Sans" font-size="10.00" fill="#80868b">DEFAULT 0</text>
+<polygon fill="none" stroke="black" points="566.63,-692.62 566.63,-716.62 675.63,-716.62 675.63,-692.62 566.63,-692.62"/>
+<text text-anchor="start" x="571.63" y="-700.23" font-family="DejaVu Sans" font-size="12.00">BloqueadoHasta</text>
+<polygon fill="none" stroke="black" points="675.63,-692.62 675.63,-716.62 782.63,-716.62 782.63,-692.62 675.63,-692.62"/>
+<text text-anchor="start" x="680.63" y="-700.23" font-family="DejaVu Sans" font-size="12.00" fill="#5f6368">DATETIME2(3)</text>
+<polygon fill="none" stroke="black" points="782.63,-692.62 782.63,-716.62 810.63,-716.62 810.63,-692.62 782.63,-692.62"/>
+<polygon fill="none" stroke="black" points="810.63,-692.62 810.63,-716.62 949.63,-716.62 949.63,-692.62 810.63,-692.62"/>
+<text text-anchor="start" x="815.63" y="-701.5" font-family="DejaVu Sans" font-size="10.00" fill="#80868b">NULL</text>
+<polygon fill="none" stroke="black" points="566.63,-668.62 566.63,-692.62 675.63,-692.62 675.63,-668.62 566.63,-668.62"/>
+<text text-anchor="start" x="571.63" y="-676.23" font-family="DejaVu Sans" font-size="12.00">UltimoAccesoEn</text>
+<polygon fill="none" stroke="black" points="675.63,-668.62 675.63,-692.62 782.63,-692.62 782.63,-668.62 675.63,-668.62"/>
+<text text-anchor="start" x="680.63" y="-676.23" font-family="DejaVu Sans" font-size="12.00" fill="#5f6368">DATETIME2(3)</text>
+<polygon fill="none" stroke="black" points="782.63,-668.62 782.63,-692.62 810.63,-692.62 810.63,-668.62 782.63,-668.62"/>
+<polygon fill="none" stroke="black" points="810.63,-668.62 810.63,-692.62 949.63,-692.62 949.63,-668.62 810.63,-668.62"/>
+<text text-anchor="start" x="815.63" y="-677.5" font-family="DejaVu Sans" font-size="10.00" fill="#80868b">NULL</text>
+<polygon fill="none" stroke="black" points="566.63,-644.62 566.63,-668.62 675.63,-668.62 675.63,-644.62 566.63,-644.62"/>
+<text text-anchor="start" x="571.63" y="-652.23" font-family="DejaVu Sans" font-size="12.00">CreadoEn</text>
+<polygon fill="none" stroke="black" points="675.63,-644.62 675.63,-668.62 782.63,-668.62 782.63,-644.62 675.63,-644.62"/>
+<text text-anchor="start" x="680.63" y="-652.23" font-family="DejaVu Sans" font-size="12.00" fill="#5f6368">DATETIME2(3)</text>
+<polygon fill="none" stroke="black" points="782.63,-644.62 782.63,-668.62 810.63,-668.62 810.63,-644.62 782.63,-644.62"/>
+<polygon fill="none" stroke="black" points="810.63,-644.62 810.63,-668.62 949.63,-668.62 949.63,-644.62 810.63,-644.62"/>
+<text text-anchor="start" x="815.63" y="-653.5" font-family="DejaVu Sans" font-size="10.00" fill="#80868b">DEFAULT sysutcdatetime()</text>
+<polygon fill="none" stroke="black" points="566.63,-620.62 566.63,-644.62 675.63,-644.62 675.63,-620.62 566.63,-620.62"/>
+<text text-anchor="start" x="571.63" y="-628.23" font-family="DejaVu Sans" font-size="12.00">ActualizadoEn</text>
+<polygon fill="none" stroke="black" points="675.63,-620.62 675.63,-644.62 782.63,-644.62 782.63,-620.62 675.63,-620.62"/>
+<text text-anchor="start" x="680.63" y="-628.23" font-family="DejaVu Sans" font-size="12.00" fill="#5f6368">DATETIME2(3)</text>
+<polygon fill="none" stroke="black" points="782.63,-620.62 782.63,-644.62 810.63,-644.62 810.63,-620.62 782.63,-620.62"/>
+<polygon fill="none" stroke="black" points="810.63,-620.62 810.63,-644.62 949.63,-644.62 949.63,-620.62 810.63,-620.62"/>
+<text text-anchor="start" x="815.63" y="-629.5" font-family="DejaVu Sans" font-size="10.00" fill="#80868b">DEFAULT sysutcdatetime()</text>
+</g>
+<!-- Usuarios&#45;&gt;Roles -->
+<g id="edge1" class="edge">
+<title>Usuarios:IDRol&#45;&gt;Roles:IDRol</title>
+<g id="a_edge1"><a xlink:title="Usuarios(IDRol) → Roles(IDRol)">
+<path fill="none" stroke="#5f6368" stroke-width="1.2" d="M549.84,-905.85C543.26,-919.46 551.9,-945.62 566.13,-959.62 626.87,-1019.4 877.06,-1004.3 949.63,-959.62 1019.22,-916.78 955.84,-798.36 1026.81,-789.63"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="556.97,-901.78 566.79,-900.84 561.22,-899.36 564.44,-897.52 564.44,-897.52 564.44,-897.52 561.22,-899.36 562.78,-893.81 556.97,-901.78"/>
+<ellipse fill="none" stroke="#5f6368" stroke-width="1.2" cx="552.05" cy="-904.59" rx="3.6" ry="3.6"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="1034.47,-784.68 1034.99,-793.67 1033.2,-793.77 1032.68,-784.79 1034.47,-784.68"/>
+<polyline fill="none" stroke="#5f6368" stroke-width="1.2" points="1035.63,-789.12 1031.14,-789.38"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="1029.98,-784.94 1030.5,-793.93 1028.7,-794.03 1028.18,-785.05 1029.98,-784.94"/>
+<polyline fill="none" stroke="#5f6368" stroke-width="1.2" points="1031.14,-789.38 1026.65,-789.64"/>
+</a>
+</g>
+</g>
+<!-- RefreshTokens -->
+<g id="node3" class="node">
+<title>RefreshTokens</title>
+<polygon fill="white" stroke="none" points="18.63,-692.62 18.63,-959.62 480.63,-959.62 480.63,-692.62 18.63,-692.62"/>
+<polygon fill="#1a73e8" stroke="none" points="18.63,-932.62 18.63,-959.62 480.63,-959.62 480.63,-932.62 18.63,-932.62"/>
+<polygon fill="none" stroke="black" points="18.63,-932.62 18.63,-959.62 480.63,-959.62 480.63,-932.62 18.63,-932.62"/>
+<text text-anchor="start" x="192.26" y="-942.33" font-family="DejaVu Sans" font-weight="bold" font-size="14.00" fill="white">RefreshTokens</text>
+<polygon fill="none" stroke="black" points="18.63,-908.62 18.63,-932.62 189.63,-932.62 189.63,-908.62 18.63,-908.62"/>
+<text text-anchor="start" x="23.63" y="-917.23" font-family="DejaVu Sans" font-weight="bold" font-size="12.00">IDRefreshToken</text>
+<polygon fill="none" stroke="black" points="189.63,-908.62 189.63,-932.62 313.63,-932.62 313.63,-908.62 189.63,-908.62"/>
+<text text-anchor="start" x="194.63" y="-916.23" font-family="DejaVu Sans" font-size="12.00" fill="#5f6368">BIGINT</text>
+<polygon fill="none" stroke="black" points="313.63,-908.62 313.63,-932.62 341.63,-932.62 341.63,-908.62 313.63,-908.62"/>
+<text text-anchor="start" x="318.63" y="-917.23" font-family="DejaVu Sans" font-weight="bold" font-size="12.00" fill="#1a73e8">PK</text>
+<polygon fill="none" stroke="black" points="341.63,-908.62 341.63,-932.62 480.63,-932.62 480.63,-908.62 341.63,-908.62"/>
+<text text-anchor="start" x="346.63" y="-917.5" font-family="DejaVu Sans" font-size="10.00" fill="#80868b">IDENTITY</text>
+<polygon fill="none" stroke="black" points="18.63,-884.62 18.63,-908.62 189.63,-908.62 189.63,-884.62 18.63,-884.62"/>
+<text text-anchor="start" x="23.63" y="-893.23" font-family="DejaVu Sans" font-style="italic" font-size="12.00">IDUsuario</text>
+<polygon fill="none" stroke="black" points="189.63,-884.62 189.63,-908.62 313.63,-908.62 313.63,-884.62 189.63,-884.62"/>
+<text text-anchor="start" x="194.63" y="-892.23" font-family="DejaVu Sans" font-size="12.00" fill="#5f6368">INT</text>
+<polygon fill="none" stroke="black" points="313.63,-884.62 313.63,-908.62 341.63,-908.62 341.63,-884.62 313.63,-884.62"/>
+<text text-anchor="start" x="318.63" y="-893.23" font-family="DejaVu Sans" font-weight="bold" font-size="12.00" fill="#1a73e8">FK</text>
+<polygon fill="none" stroke="black" points="341.63,-884.62 341.63,-908.62 480.63,-908.62 480.63,-884.62 341.63,-884.62"/>
+<polygon fill="none" stroke="black" points="18.63,-860.62 18.63,-884.62 189.63,-884.62 189.63,-860.62 18.63,-860.62"/>
+<text text-anchor="start" x="23.63" y="-868.23" font-family="DejaVu Sans" font-size="12.00">HashToken</text>
+<polygon fill="none" stroke="black" points="189.63,-860.62 189.63,-884.62 313.63,-884.62 313.63,-860.62 189.63,-860.62"/>
+<text text-anchor="start" x="194.63" y="-868.23" font-family="DejaVu Sans" font-size="12.00" fill="#5f6368">BINARY(32)</text>
+<polygon fill="none" stroke="black" points="313.63,-860.62 313.63,-884.62 341.63,-884.62 341.63,-860.62 313.63,-860.62"/>
+<text text-anchor="start" x="318.26" y="-869.23" font-family="DejaVu Sans" font-weight="bold" font-size="12.00" fill="#1a73e8">UK</text>
+<polygon fill="none" stroke="black" points="341.63,-860.62 341.63,-884.62 480.63,-884.62 480.63,-860.62 341.63,-860.62"/>
+<polygon fill="none" stroke="black" points="18.63,-836.62 18.63,-860.62 189.63,-860.62 189.63,-836.62 18.63,-836.62"/>
+<text text-anchor="start" x="23.63" y="-844.23" font-family="DejaVu Sans" font-size="12.00">Familia</text>
+<polygon fill="none" stroke="black" points="189.63,-836.62 189.63,-860.62 313.63,-860.62 313.63,-836.62 189.63,-836.62"/>
+<text text-anchor="start" x="194.26" y="-844.23" font-family="DejaVu Sans" font-size="12.00" fill="#5f6368">UNIQUEIDENTIFIER</text>
+<polygon fill="none" stroke="black" points="313.63,-836.62 313.63,-860.62 341.63,-860.62 341.63,-836.62 313.63,-836.62"/>
+<polygon fill="none" stroke="black" points="341.63,-836.62 341.63,-860.62 480.63,-860.62 480.63,-836.62 341.63,-836.62"/>
+<polygon fill="none" stroke="black" points="18.63,-812.62 18.63,-836.62 189.63,-836.62 189.63,-812.62 18.63,-812.62"/>
+<text text-anchor="start" x="23.63" y="-820.23" font-family="DejaVu Sans" font-size="12.00">ExpiraEn</text>
+<polygon fill="none" stroke="black" points="189.63,-812.62 189.63,-836.62 313.63,-836.62 313.63,-812.62 189.63,-812.62"/>
+<text text-anchor="start" x="194.63" y="-820.23" font-family="DejaVu Sans" font-size="12.00" fill="#5f6368">DATETIME2(3)</text>
+<polygon fill="none" stroke="black" points="313.63,-812.62 313.63,-836.62 341.63,-836.62 341.63,-812.62 313.63,-812.62"/>
+<polygon fill="none" stroke="black" points="341.63,-812.62 341.63,-836.62 480.63,-836.62 480.63,-812.62 341.63,-812.62"/>
+<polygon fill="none" stroke="black" points="18.63,-788.62 18.63,-812.62 189.63,-812.62 189.63,-788.62 18.63,-788.62"/>
+<text text-anchor="start" x="23.63" y="-796.23" font-family="DejaVu Sans" font-size="12.00">CreadoEn</text>
+<polygon fill="none" stroke="black" points="189.63,-788.62 189.63,-812.62 313.63,-812.62 313.63,-788.62 189.63,-788.62"/>
+<text text-anchor="start" x="194.63" y="-796.23" font-family="DejaVu Sans" font-size="12.00" fill="#5f6368">DATETIME2(3)</text>
+<polygon fill="none" stroke="black" points="313.63,-788.62 313.63,-812.62 341.63,-812.62 341.63,-788.62 313.63,-788.62"/>
+<polygon fill="none" stroke="black" points="341.63,-788.62 341.63,-812.62 480.63,-812.62 480.63,-788.62 341.63,-788.62"/>
+<text text-anchor="start" x="346.63" y="-797.5" font-family="DejaVu Sans" font-size="10.00" fill="#80868b">DEFAULT sysutcdatetime()</text>
+<polygon fill="none" stroke="black" points="18.63,-764.62 18.63,-788.62 189.63,-788.62 189.63,-764.62 18.63,-764.62"/>
+<text text-anchor="start" x="23.63" y="-772.23" font-family="DejaVu Sans" font-size="12.00">UsadoEn</text>
+<polygon fill="none" stroke="black" points="189.63,-764.62 189.63,-788.62 313.63,-788.62 313.63,-764.62 189.63,-764.62"/>
+<text text-anchor="start" x="194.63" y="-772.23" font-family="DejaVu Sans" font-size="12.00" fill="#5f6368">DATETIME2(3)</text>
+<polygon fill="none" stroke="black" points="313.63,-764.62 313.63,-788.62 341.63,-788.62 341.63,-764.62 313.63,-764.62"/>
+<polygon fill="none" stroke="black" points="341.63,-764.62 341.63,-788.62 480.63,-788.62 480.63,-764.62 341.63,-764.62"/>
+<text text-anchor="start" x="346.63" y="-773.5" font-family="DejaVu Sans" font-size="10.00" fill="#80868b">NULL</text>
+<polygon fill="none" stroke="black" points="18.63,-740.62 18.63,-764.62 189.63,-764.62 189.63,-740.62 18.63,-740.62"/>
+<text text-anchor="start" x="23.63" y="-748.23" font-family="DejaVu Sans" font-size="12.00">RevocadoEn</text>
+<polygon fill="none" stroke="black" points="189.63,-740.62 189.63,-764.62 313.63,-764.62 313.63,-740.62 189.63,-740.62"/>
+<text text-anchor="start" x="194.63" y="-748.23" font-family="DejaVu Sans" font-size="12.00" fill="#5f6368">DATETIME2(3)</text>
+<polygon fill="none" stroke="black" points="313.63,-740.62 313.63,-764.62 341.63,-764.62 341.63,-740.62 313.63,-740.62"/>
+<polygon fill="none" stroke="black" points="341.63,-740.62 341.63,-764.62 480.63,-764.62 480.63,-740.62 341.63,-740.62"/>
+<text text-anchor="start" x="346.63" y="-749.5" font-family="DejaVu Sans" font-size="10.00" fill="#80868b">NULL</text>
+<polygon fill="none" stroke="black" points="18.63,-716.62 18.63,-740.62 189.63,-740.62 189.63,-716.62 18.63,-716.62"/>
+<text text-anchor="start" x="23.63" y="-724.23" font-family="DejaVu Sans" font-size="12.00">MotivoRevocacion</text>
+<polygon fill="none" stroke="black" points="189.63,-716.62 189.63,-740.62 313.63,-740.62 313.63,-716.62 189.63,-716.62"/>
+<text text-anchor="start" x="194.63" y="-724.23" font-family="DejaVu Sans" font-size="12.00" fill="#5f6368">VARCHAR(20)</text>
+<polygon fill="none" stroke="black" points="313.63,-716.62 313.63,-740.62 341.63,-740.62 341.63,-716.62 313.63,-716.62"/>
+<polygon fill="none" stroke="black" points="341.63,-716.62 341.63,-740.62 480.63,-740.62 480.63,-716.62 341.63,-716.62"/>
+<text text-anchor="start" x="346.63" y="-725.5" font-family="DejaVu Sans" font-size="10.00" fill="#80868b">NULL</text>
+<polygon fill="none" stroke="black" points="18.63,-692.62 18.63,-716.62 189.63,-716.62 189.63,-692.62 18.63,-692.62"/>
+<text text-anchor="start" x="23.51" y="-701.23" font-family="DejaVu Sans" font-style="italic" font-size="12.00">IDRefreshTokenReemplazo</text>
+<polygon fill="none" stroke="black" points="189.63,-692.62 189.63,-716.62 313.63,-716.62 313.63,-692.62 189.63,-692.62"/>
+<text text-anchor="start" x="194.63" y="-700.23" font-family="DejaVu Sans" font-size="12.00" fill="#5f6368">BIGINT</text>
+<polygon fill="none" stroke="black" points="313.63,-692.62 313.63,-716.62 341.63,-716.62 341.63,-692.62 313.63,-692.62"/>
+<text text-anchor="start" x="318.63" y="-701.23" font-family="DejaVu Sans" font-weight="bold" font-size="12.00" fill="#1a73e8">FK</text>
+<polygon fill="none" stroke="black" points="341.63,-692.62 341.63,-716.62 480.63,-716.62 480.63,-692.62 341.63,-692.62"/>
+<text text-anchor="start" x="346.63" y="-701.5" font-family="DejaVu Sans" font-size="10.00" fill="#80868b">NULL</text>
+</g>
+<!-- RefreshTokens&#45;&gt;Usuarios -->
+<g id="edge2" class="edge">
+<title>RefreshTokens:IDUsuario&#45;&gt;Usuarios:IDUsuario</title>
+<g id="a_edge2"><a xlink:title="RefreshTokens(IDUsuario) → Usuarios(IDUsuario)">
+<path fill="none" stroke="#5f6368" stroke-width="1.2" d="M2.34,-905.85C-4.24,-919.46 4.4,-945.62 18.63,-959.62 91.81,-1031.64 380.23,-981.07 480.63,-959.62 518.55,-951.53 524.08,-925.43 557.92,-921.6"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="9.47,-901.78 19.29,-900.84 13.72,-899.36 16.94,-897.52 16.94,-897.52 16.94,-897.52 13.72,-899.36 15.28,-893.81 9.47,-901.78"/>
+<ellipse fill="none" stroke="#5f6368" stroke-width="1.2" cx="4.55" cy="-904.59" rx="3.6" ry="3.6"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="565.49,-916.68 565.98,-925.67 564.18,-925.76 563.69,-916.78 565.49,-916.68"/>
+<polyline fill="none" stroke="#5f6368" stroke-width="1.2" points="566.63,-921.12 562.14,-921.37"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="561,-916.92 561.48,-925.91 559.69,-926.01 559.2,-917.02 561,-916.92"/>
+<polyline fill="none" stroke="#5f6368" stroke-width="1.2" points="562.14,-921.37 557.65,-921.61"/>
+</a>
+</g>
+</g>
+<!-- RefreshTokens&#45;&gt;RefreshTokens -->
+<g id="edge3" class="edge">
+<title>RefreshTokens:IDRefreshTokenReemplazo&#45;&gt;RefreshTokens:IDRefreshToken</title>
+<g id="a_edge3"><a xlink:title="RefreshTokens(IDRefreshTokenReemplazo) → RefreshTokens(IDRefreshToken)">
+<path fill="none" stroke="#5f6368" stroke-width="1.2" stroke-dasharray="5,2" d="M34.24,-687.51C-16.22,-670.52 6.91,-656.62 103.63,-656.62 218.62,-656.62 229.6,-826.8 136.57,-901.11"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="42.32,-689.93 49.78,-696.39 47.02,-691.34 50.56,-692.4 50.56,-692.4 50.56,-692.4 47.02,-691.34 52.1,-688.63 42.32,-689.93"/>
+<ellipse fill="none" stroke="#5f6368" stroke-width="1.2" cx="36.9" cy="-688.31" rx="3.6" ry="3.6"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="129.69,-911.73 124.37,-904.46 125.82,-903.4 131.14,-910.66 129.69,-911.73"/>
+<polyline fill="none" stroke="#5f6368" stroke-width="1.2" points="126.3,-908.63 129.94,-905.97"/>
+<ellipse fill="none" stroke="#5f6368" stroke-width="1.2" cx="133.32" cy="-903.49" rx="3.6" ry="3.6"/>
+</a>
+</g>
+</g>
+<!-- Direcciones -->
+<g id="node4" class="node">
+<title>Direcciones</title>
+<polygon fill="#f1f3f4" stroke="none" points="204.01,-576 204.01,-604.25 295.26,-604.25 295.26,-576 204.01,-576"/>
+<polygon fill="none" stroke="black" points="204.01,-576 204.01,-604.25 295.26,-604.25 295.26,-576 204.01,-576"/>
+<text text-anchor="start" x="211.01" y="-586.85" font-family="DejaVu Sans" font-weight="bold" font-size="12.00" fill="#5f6368">Direcciones</text>
+</g>
+<!-- Direcciones&#45;&gt;Usuarios -->
+<g id="edge4" class="edge">
+<title>Direcciones&#45;&gt;Usuarios:IDUsuario</title>
+<g id="a_edge4"><a xlink:title="Direcciones(IDUsuario) → Usuarios(IDUsuario)">
+<path fill="none" stroke="#5f6368" stroke-width="1.2" d="M312.5,-577.14C363.35,-570.26 434.33,-569.88 480.63,-608.12 589.47,-698.02 429.52,-911.68 557.76,-920.82"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="304.38,-578.41 294.86,-575.79 299.54,-579.16 295.88,-579.73 295.88,-579.73 295.88,-579.73 299.54,-579.16 296.11,-583.79 304.38,-578.41"/>
+<ellipse fill="none" stroke="#5f6368" stroke-width="1.2" cx="309.97" cy="-577.54" rx="3.6" ry="3.6"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="565.89,-916.6 565.58,-925.59 563.78,-925.53 564.09,-916.54 565.89,-916.6"/>
+<polyline fill="none" stroke="#5f6368" stroke-width="1.2" points="566.63,-921.12 562.14,-920.97"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="561.39,-916.44 561.08,-925.44 559.28,-925.38 559.59,-916.38 561.39,-916.44"/>
+<polyline fill="none" stroke="#5f6368" stroke-width="1.2" points="562.14,-920.97 557.64,-920.82"/>
+</a>
+</g>
+</g>
+<!-- CuponUsos -->
+<g id="node5" class="node">
+<title>CuponUsos</title>
+<polygon fill="#f1f3f4" stroke="none" points="205.13,-512 205.13,-540.25 294.13,-540.25 294.13,-512 205.13,-512"/>
+<polygon fill="none" stroke="black" points="205.13,-512 205.13,-540.25 294.13,-540.25 294.13,-512 205.13,-512"/>
+<text text-anchor="start" x="212.13" y="-522.85" font-family="DejaVu Sans" font-weight="bold" font-size="12.00" fill="#5f6368">CuponUsos</text>
+</g>
+<!-- CuponUsos&#45;&gt;Usuarios -->
+<g id="edge5" class="edge">
+<title>CuponUsos&#45;&gt;Usuarios:IDUsuario</title>
+<g id="a_edge5"><a xlink:title="CuponUsos(IDUsuario) → Usuarios(IDUsuario)">
+<path fill="none" stroke="#5f6368" stroke-width="1.2" d="M311.49,-517.24C362.97,-513.35 435.38,-516.96 480.63,-558.12 600.99,-667.63 408.23,-911.84 557.78,-920.87"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="303.26,-518.02 293.91,-514.85 298.38,-518.49 294.7,-518.84 294.7,-518.84 294.7,-518.84 298.38,-518.49 294.68,-522.91 303.26,-518.02"/>
+<ellipse fill="none" stroke="#5f6368" stroke-width="1.2" cx="308.89" cy="-517.49" rx="3.6" ry="3.6"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="565.86,-916.6 565.6,-925.6 563.8,-925.54 564.06,-916.55 565.86,-916.6"/>
+<polyline fill="none" stroke="#5f6368" stroke-width="1.2" points="566.63,-921.12 562.13,-920.99"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="561.37,-916.47 561.1,-925.47 559.3,-925.41 559.57,-916.42 561.37,-916.47"/>
+<polyline fill="none" stroke="#5f6368" stroke-width="1.2" points="562.13,-920.99 557.64,-920.86"/>
+</a>
+</g>
+</g>
+<!-- Carritos -->
+<g id="node6" class="node">
+<title>Carritos</title>
+<polygon fill="#f1f3f4" stroke="none" points="215.26,-448 215.26,-476.25 284.01,-476.25 284.01,-448 215.26,-448"/>
+<polygon fill="none" stroke="black" points="215.26,-448 215.26,-476.25 284.01,-476.25 284.01,-448 215.26,-448"/>
+<text text-anchor="start" x="222.26" y="-458.85" font-family="DejaVu Sans" font-weight="bold" font-size="12.00" fill="#5f6368">Carritos</text>
+</g>
+<!-- Carritos&#45;&gt;Usuarios -->
+<g id="edge6" class="edge">
+<title>Carritos&#45;&gt;Usuarios:IDUsuario</title>
+<g id="a_edge6"><a xlink:title="Carritos(IDUsuario) → Usuarios(IDUsuario)">
+<path fill="none" stroke="#5f6368" stroke-width="1.2" stroke-dasharray="5,2" d="M301.56,-453.8C353.51,-448.44 433.05,-449.34 480.63,-494.12 618.36,-623.76 384.25,-907.7 553.99,-920.67"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="293.11,-454.84 283.69,-451.93 288.25,-455.44 284.58,-455.9 284.58,-455.9 284.58,-455.9 288.25,-455.44 284.68,-459.96 293.11,-454.84"/>
+<ellipse fill="none" stroke="#5f6368" stroke-width="1.2" cx="298.73" cy="-454.15" rx="3.6" ry="3.6"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="565.9,-916.6 565.57,-925.59 563.77,-925.52 564.1,-916.53 565.9,-916.6"/>
+<polyline fill="none" stroke="#5f6368" stroke-width="1.2" points="566.63,-921.12 562.14,-920.96"/>
+<ellipse fill="none" stroke="#5f6368" stroke-width="1.2" cx="557.94" cy="-920.81" rx="3.6" ry="3.6"/>
+</a>
+</g>
+</g>
+<!-- TransicionPedidoRoles -->
+<g id="node7" class="node">
+<title>TransicionPedidoRoles</title>
+<polygon fill="#f1f3f4" stroke="none" points="676.13,-556 676.13,-584.25 840.13,-584.25 840.13,-556 676.13,-556"/>
+<polygon fill="none" stroke="black" points="676.13,-556 676.13,-584.25 840.13,-584.25 840.13,-556 676.13,-556"/>
+<text text-anchor="start" x="683.13" y="-566.85" font-family="DejaVu Sans" font-weight="bold" font-size="12.00" fill="#5f6368">TransicionPedidoRoles</text>
+</g>
+<!-- TransicionPedidoRoles&#45;&gt;Roles -->
+<g id="edge7" class="edge">
+<title>TransicionPedidoRoles&#45;&gt;Roles:IDRol</title>
+<g id="a_edge7"><a xlink:title="TransicionPedidoRoles(IDRol) → Roles(IDRol)">
+<path fill="none" stroke="#5f6368" stroke-width="1.2" d="M857.56,-569.45C889.59,-573.59 923.57,-583.12 949.63,-603.12 1019.48,-656.74 949.53,-780.54 1027.11,-788.7"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="849.38,-568.62 840.83,-563.68 844.5,-568.12 840.82,-567.75 840.82,-567.75 840.82,-567.75 844.5,-568.12 840.02,-571.74 849.38,-568.62"/>
+<ellipse fill="none" stroke="#5f6368" stroke-width="1.2" cx="855.01" cy="-569.19" rx="3.6" ry="3.6"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="1034.96,-784.59 1034.51,-793.57 1032.71,-793.49 1033.16,-784.5 1034.96,-784.59"/>
+<polyline fill="none" stroke="#5f6368" stroke-width="1.2" points="1035.63,-789.12 1031.14,-788.9"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="1030.46,-784.36 1030.02,-793.35 1028.22,-793.26 1028.67,-784.27 1030.46,-784.36"/>
+<polyline fill="none" stroke="#5f6368" stroke-width="1.2" points="1031.14,-788.9 1026.64,-788.68"/>
+</a>
+</g>
+</g>
+<!-- Checkouts -->
+<g id="node8" class="node">
+<title>Checkouts</title>
+<polygon fill="#f1f3f4" stroke="none" points="207.76,-384 207.76,-412.25 291.51,-412.25 291.51,-384 207.76,-384"/>
+<polygon fill="none" stroke="black" points="207.76,-384 207.76,-412.25 291.51,-412.25 291.51,-384 207.76,-384"/>
+<text text-anchor="start" x="214.76" y="-394.85" font-family="DejaVu Sans" font-weight="bold" font-size="12.00" fill="#5f6368">Checkouts</text>
+</g>
+<!-- Checkouts&#45;&gt;Usuarios -->
+<g id="edge8" class="edge">
+<title>Checkouts&#45;&gt;Usuarios:IDUsuario</title>
+<g id="a_edge8"><a xlink:title="Checkouts(IDUsuario) → Usuarios(IDUsuario)">
+<path fill="none" stroke="#5f6368" stroke-width="1.2" d="M308.93,-388.86C360.98,-384.15 435.72,-386.76 480.63,-430.12 558.07,-504.89 461.63,-897.94 557.73,-920.15"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="300.56,-389.78 291.17,-386.75 295.69,-390.32 292.02,-390.73 292.02,-390.73 292.02,-390.73 295.69,-390.32 292.06,-394.8 300.56,-389.78"/>
+<ellipse fill="none" stroke="#5f6368" stroke-width="1.2" cx="306.19" cy="-389.16" rx="3.6" ry="3.6"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="566.23,-916.55 565.25,-925.5 563.46,-925.3 564.44,-916.36 566.23,-916.55"/>
+<polyline fill="none" stroke="#5f6368" stroke-width="1.2" points="566.63,-921.12 562.16,-920.63"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="561.76,-916.06 560.77,-925.01 558.98,-924.81 559.97,-915.86 561.76,-916.06"/>
+<polyline fill="none" stroke="#5f6368" stroke-width="1.2" points="562.16,-920.63 557.69,-920.14"/>
+</a>
+</g>
+</g>
+<!-- Pedidos -->
+<g id="node9" class="node">
+<title>Pedidos</title>
+<polygon fill="#f1f3f4" stroke="none" points="216.01,-320 216.01,-348.25 283.26,-348.25 283.26,-320 216.01,-320"/>
+<polygon fill="none" stroke="black" points="216.01,-320 216.01,-348.25 283.26,-348.25 283.26,-320 216.01,-320"/>
+<text text-anchor="start" x="223.01" y="-330.85" font-family="DejaVu Sans" font-weight="bold" font-size="12.00" fill="#5f6368">Pedidos</text>
+</g>
+<!-- Pedidos&#45;&gt;Usuarios -->
+<g id="edge9" class="edge">
+<title>Pedidos&#45;&gt;Usuarios:IDUsuario</title>
+<g id="a_edge9"><a xlink:title="Pedidos(IDUsuario) → Usuarios(IDUsuario)">
+<path fill="none" stroke="#5f6368" stroke-width="1.2" d="M300.77,-325.51C353.03,-319.65 433.71,-319.92 480.63,-366.12 567.39,-451.55 447.94,-898.53 557.94,-920.3"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="292.57,-326.59 283.12,-323.75 287.71,-327.23 284.04,-327.72 284.04,-327.72 284.04,-327.72 287.71,-327.23 284.18,-331.78 292.57,-326.59"/>
+<ellipse fill="none" stroke="#5f6368" stroke-width="1.2" cx="298.18" cy="-325.85" rx="3.6" ry="3.6"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="566.16,-916.56 565.31,-925.52 563.52,-925.35 564.37,-916.39 566.16,-916.56"/>
+<polyline fill="none" stroke="#5f6368" stroke-width="1.2" points="566.63,-921.12 562.15,-920.7"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="561.68,-916.14 560.83,-925.1 559.04,-924.93 559.89,-915.97 561.68,-916.14"/>
+<polyline fill="none" stroke="#5f6368" stroke-width="1.2" points="562.15,-920.7 557.67,-920.28"/>
+</a>
+</g>
+</g>
+<!-- PedidoHistorialEstados -->
+<g id="node10" class="node">
+<title>PedidoHistorialEstados</title>
+<polygon fill="#f1f3f4" stroke="none" points="164.26,-256 164.26,-284.25 335.01,-284.25 335.01,-256 164.26,-256"/>
+<polygon fill="none" stroke="black" points="164.26,-256 164.26,-284.25 335.01,-284.25 335.01,-256 164.26,-256"/>
+<text text-anchor="start" x="171.26" y="-266.85" font-family="DejaVu Sans" font-weight="bold" font-size="12.00" fill="#5f6368">PedidoHistorialEstados</text>
+</g>
+<!-- PedidoHistorialEstados&#45;&gt;Usuarios -->
+<g id="edge10" class="edge">
+<title>PedidoHistorialEstados&#45;&gt;Usuarios:IDUsuario</title>
+<g id="a_edge10"><a xlink:title="PedidoHistorialEstados(IDUsuario) → Usuarios(IDUsuario)">
+<path fill="none" stroke="#5f6368" stroke-width="1.2" stroke-dasharray="5,2" d="M352.8,-258.71C397.77,-259.48 447.74,-269.23 480.63,-302.12 575.66,-397.17 437.23,-888 554.09,-919.53"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="344.28,-258.77 335.25,-254.8 339.38,-258.81 335.68,-258.84 335.68,-258.84 335.68,-258.84 339.38,-258.81 335.32,-262.9 344.28,-258.77"/>
+<ellipse fill="none" stroke="#5f6368" stroke-width="1.2" cx="349.95" cy="-258.73" rx="3.6" ry="3.6"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="566.31,-916.55 565.17,-925.48 563.39,-925.25 564.52,-916.32 566.31,-916.55"/>
+<polyline fill="none" stroke="#5f6368" stroke-width="1.2" points="566.63,-921.12 562.17,-920.56"/>
+<ellipse fill="none" stroke="#5f6368" stroke-width="1.2" cx="558" cy="-920.03" rx="3.6" ry="3.6"/>
+</a>
+</g>
+</g>
+<!-- Devoluciones -->
+<g id="node11" class="node">
+<title>Devoluciones</title>
+<polygon fill="#f1f3f4" stroke="none" points="198.38,-192 198.38,-220.25 300.88,-220.25 300.88,-192 198.38,-192"/>
+<polygon fill="none" stroke="black" points="198.38,-192 198.38,-220.25 300.88,-220.25 300.88,-192 198.38,-192"/>
+<text text-anchor="start" x="205.38" y="-202.85" font-family="DejaVu Sans" font-weight="bold" font-size="12.00" fill="#5f6368">Devoluciones</text>
+</g>
+<!-- Devoluciones&#45;&gt;Usuarios -->
+<g id="edge11" class="edge">
+<title>Devoluciones&#45;&gt;Usuarios:IDUsuario</title>
+<g id="a_edge11"><a xlink:title="Devoluciones(IDUsuario) → Usuarios(IDUsuario)">
+<path fill="none" stroke="#5f6368" stroke-width="1.2" d="M318.7,-195.56C370.35,-191.72 439.3,-196.25 480.63,-238.12 586,-344.87 420.36,-898.88 558.04,-920.48"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="310.24,-196.37 300.9,-193.2 305.36,-196.84 301.68,-197.19 301.68,-197.19 301.68,-197.19 305.36,-196.84 301.67,-201.26 310.24,-196.37"/>
+<ellipse fill="none" stroke="#5f6368" stroke-width="1.2" cx="315.88" cy="-195.83" rx="3.6" ry="3.6"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="566.07,-916.57 565.4,-925.54 563.6,-925.41 564.28,-916.43 566.07,-916.57"/>
+<polyline fill="none" stroke="#5f6368" stroke-width="1.2" points="566.63,-921.12 562.15,-920.79"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="561.59,-916.23 560.91,-925.21 559.11,-925.07 559.79,-916.1 561.59,-916.23"/>
+<polyline fill="none" stroke="#5f6368" stroke-width="1.2" points="562.15,-920.79 557.66,-920.45"/>
+</a>
+</g>
+</g>
+<!-- ClavesIdempotencia -->
+<g id="node12" class="node">
+<title>ClavesIdempotencia</title>
+<polygon fill="#f1f3f4" stroke="none" points="174.76,-128 174.76,-156.25 324.51,-156.25 324.51,-128 174.76,-128"/>
+<polygon fill="none" stroke="black" points="174.76,-128 174.76,-156.25 324.51,-156.25 324.51,-128 174.76,-128"/>
+<text text-anchor="start" x="181.76" y="-138.85" font-family="DejaVu Sans" font-weight="bold" font-size="12.00" fill="#5f6368">ClavesIdempotencia</text>
+</g>
+<!-- ClavesIdempotencia&#45;&gt;Usuarios -->
+<g id="edge12" class="edge">
+<title>ClavesIdempotencia&#45;&gt;Usuarios:IDUsuario</title>
+<g id="a_edge12"><a xlink:title="ClavesIdempotencia(IDUsuario) → Usuarios(IDUsuario)">
+<path fill="none" stroke="#5f6368" stroke-width="1.2" d="M342.24,-130.36C389.93,-129.62 445.48,-138.13 480.63,-174.12 595.22,-291.45 406.77,-898.02 557.7,-920.48"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="333.79,-130.69 324.64,-127 328.9,-130.88 325.2,-131.03 325.2,-131.03 325.2,-131.03 328.9,-130.88 324.96,-135.09 333.79,-130.69"/>
+<ellipse fill="none" stroke="#5f6368" stroke-width="1.2" cx="339.45" cy="-130.47" rx="3.6" ry="3.6"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="566.06,-916.57 565.41,-925.55 563.62,-925.42 564.26,-916.44 566.06,-916.57"/>
+<polyline fill="none" stroke="#5f6368" stroke-width="1.2" points="566.63,-921.12 562.14,-920.8"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="561.57,-916.25 560.92,-925.23 559.13,-925.1 559.77,-916.12 561.57,-916.25"/>
+<polyline fill="none" stroke="#5f6368" stroke-width="1.2" points="562.14,-920.8 557.66,-920.48"/>
+</a>
+</g>
+</g>
+<!-- Kardex -->
+<g id="node13" class="node">
+<title>Kardex</title>
+<polygon fill="#f1f3f4" stroke="none" points="219.01,-64 219.01,-92.25 280.26,-92.25 280.26,-64 219.01,-64"/>
+<polygon fill="none" stroke="black" points="219.01,-64 219.01,-92.25 280.26,-92.25 280.26,-64 219.01,-64"/>
+<text text-anchor="start" x="226.01" y="-74.85" font-family="DejaVu Sans" font-weight="bold" font-size="12.00" fill="#5f6368">Kardex</text>
+</g>
+<!-- Kardex&#45;&gt;Usuarios -->
+<g id="edge13" class="edge">
+<title>Kardex&#45;&gt;Usuarios:IDUsuario</title>
+<g id="a_edge13"><a xlink:title="Kardex(IDUsuario) → Usuarios(IDUsuario)">
+<path fill="none" stroke="#5f6368" stroke-width="1.2" stroke-dasharray="5,2" d="M297.38,-69.54C349.84,-62.88 433.71,-61.64 480.63,-110.12 603.6,-237.17 396,-888.21 554.07,-919.93"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="289.23,-70.74 279.74,-68.04 284.38,-71.45 280.72,-71.99 280.72,-71.99 280.72,-71.99 284.38,-71.45 280.92,-76.05 289.23,-70.74"/>
+<ellipse fill="none" stroke="#5f6368" stroke-width="1.2" cx="294.83" cy="-69.92" rx="3.6" ry="3.6"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="566.16,-916.56 565.31,-925.52 563.52,-925.35 564.37,-916.39 566.16,-916.56"/>
+<polyline fill="none" stroke="#5f6368" stroke-width="1.2" points="566.63,-921.12 562.15,-920.7"/>
+<ellipse fill="none" stroke="#5f6368" stroke-width="1.2" cx="557.97" cy="-920.3" rx="3.6" ry="3.6"/>
+</a>
+</g>
+</g>
+<!-- Bitacora -->
+<g id="node14" class="node">
+<title>Bitacora</title>
+<polygon fill="#f1f3f4" stroke="none" points="214.51,0 214.51,-28.25 284.76,-28.25 284.76,0 214.51,0"/>
+<polygon fill="none" stroke="black" points="214.51,0 214.51,-28.25 284.76,-28.25 284.76,0 214.51,0"/>
+<text text-anchor="start" x="221.51" y="-10.85" font-family="DejaVu Sans" font-weight="bold" font-size="12.00" fill="#5f6368">Bitacora</text>
+</g>
+<!-- Bitacora&#45;&gt;Usuarios -->
+<g id="edge14" class="edge">
+<title>Bitacora&#45;&gt;Usuarios:IDUsuario</title>
+<g id="a_edge14"><a xlink:title="Bitacora(IDUsuario) → Usuarios(IDUsuario)">
+<path fill="none" stroke="#5f6368" stroke-width="1.2" stroke-dasharray="5,2" d="M302.15,-4.9C354.86,1.28 435.26,1.11 480.63,-46.12 612.87,-183.8 382.28,-887.74 553.87,-919.98"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="293.75,-6.05 284.28,-3.27 288.89,-6.72 285.23,-7.23 285.23,-7.23 285.23,-7.23 288.89,-6.72 285.38,-11.29 293.75,-6.05"/>
+<ellipse fill="none" stroke="#5f6368" stroke-width="1.2" cx="299.36" cy="-5.28" rx="3.6" ry="3.6"/>
+<polygon fill="#5f6368" stroke="#5f6368" stroke-width="1.2" points="566.14,-916.56 565.33,-925.53 563.54,-925.37 564.34,-916.4 566.14,-916.56"/>
+<polyline fill="none" stroke="#5f6368" stroke-width="1.2" points="566.63,-921.12 562.15,-920.72"/>
+<ellipse fill="none" stroke="#5f6368" stroke-width="1.2" cx="557.97" cy="-920.35" rx="3.6" ry="3.6"/>
+</a>
+</g>
+</g>
+</g>
+</svg>

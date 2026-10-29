@@ -11,6 +11,10 @@ no hace falta instalar Node.js ni SQL Server en tu computadora.
 > carrito, los cupones, el checkout con pago, la gestión de pedidos con devoluciones, los reportes del
 > dashboard y la bitácora de auditoría. Es la Fase 1 completa (base de datos y API).
 
+**Diagrama entidad-relación:** [PDF](database/er/ShopCart.pdf) · [SVG](database/er/ShopCart.svg) ·
+[PNG](database/er/ShopCart.png) · explicado en la sección [8. Modelo de datos](#8-modelo-de-datos). Se genera
+desde el esquema real de SQL Server (`database/er/generar.sh`).
+
 ---
 
 ## Índice
@@ -355,22 +359,23 @@ UTC. Toda llave foránea de una tabla de movimientos tiene su índice.
 
 <!-- ER:INICIO (generado por database/er/generar.sh; no editar a mano) -->
 **31 tablas, 244 columnas y 54 llaves foráneas**, dibujadas a partir del
-catálogo de SQL Server (no a mano). Clic en la imagen para abrirla en SVG y ampliarla sin perder calidad.
+catálogo de SQL Server (no a mano) y agrupadas por módulo. Clic en la imagen para abrirla a tamaño real.
 
 [![Modelo entidad-relación completo de ShopCart](database/er/ShopCart.svg)](database/er/ShopCart.svg)
 
-Descargas: [SVG](database/er/ShopCart.svg) · [PNG alta resolución](database/er/ShopCart.png) ·
-[fuente Mermaid](database/er/ShopCart.mmd).
+Descargas: [PDF](database/er/ShopCart.pdf) · [SVG](database/er/ShopCart.svg) ·
+[fuente Graphviz](database/er/ShopCart.dot).
 
-**Cómo leerlo:** `PK` llave primaria · `FK` llave foránea · `UK` valor único · `NULL` acepta nulos
+**Cómo leerlo:** cada recuadro de color es un módulo. En cada tabla, **negrita** = llave primaria,
+*cursiva* = llave foránea; `PK` llave primaria · `FK` llave foránea · `UK` valor único · `NULL` acepta nulos
 (si no lo dice, es `NOT NULL`) · `DEFAULT` valor por defecto · `único (A, B)` restricción única compuesta.
-En las líneas, `||` = exactamente uno, `|o` = cero o uno, `o{` = cero o muchos; la etiqueta es la columna
-de la llave foránea.
+Cada línea va de la columna FK a la columna que referencia: la pata de gallo marca el lado "muchos",
+la línea doble el lado "uno", y la línea punteada indica que la FK es opcional (acepta `NULL`).
 
 #### Por módulo
 
-Cada imagen muestra las tablas del módulo con sus columnas y, sin columnas, las tablas de otros
-módulos con las que se relaciona.
+Cada imagen muestra las tablas del módulo con sus columnas y, en gris, las tablas de otros módulos
+con las que se relaciona.
 
 <details><summary><b>Seguridad</b> — Roles, Usuarios, RefreshTokens</summary>
 
