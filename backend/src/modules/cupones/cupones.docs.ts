@@ -1,6 +1,5 @@
 import type { Operacion } from '../../docs/openapi.js';
-import { idParams } from '../../http/esquemas.js';
-import { cuponActualizarBody, cuponBody, cuponesQuery } from './cupones.schemas.js';
+import * as controlador from './cupones.controller.js';
 
 const etiqueta = 'Cupones';
 const acceso: Operacion['acceso'] = ['ADMIN'];
@@ -25,7 +24,7 @@ export const operaciones: Operacion[] = [
     resumen: 'Listar cupones',
     descripcion: 'Busca por código o descripción. `estado` es VIGENTE, PROGRAMADO, VENCIDO, AGOTADO o INACTIVO.',
     acceso,
-    query: cuponesQuery,
+    controlador: controlador.listar,
     respuestas: { 200: '`{ items, page, pageSize, total }`' },
   },
   {
@@ -36,7 +35,7 @@ export const operaciones: Operacion[] = [
     descripcion:
       'PORCENTAJE (hasta 100) o MONTO fijo. Con `idCategoria` solo descuenta los productos de esa categoría y el mínimo se mide contra ellos. Los límites `null` son ilimitados.',
     acceso,
-    body: cuponBody,
+    controlador: controlador.crear,
     ejemplo: { codigo: 'NOVIEMBRE15', ...ejemplo },
     respuestas: { 201: '`{ cupon }`', 409: 'Ya existe un cupón con ese código (`CUPON_DUPLICADO`)' },
   },
@@ -46,7 +45,7 @@ export const operaciones: Operacion[] = [
     etiqueta,
     resumen: 'Detalle de un cupón',
     acceso,
-    params: idParams,
+    controlador: controlador.obtener,
     respuestas: { 200: '`{ cupon }`', 404: NO_EXISTE },
   },
   {
@@ -56,8 +55,7 @@ export const operaciones: Operacion[] = [
     resumen: 'Modificar o desactivar cupón',
     descripcion: 'El código no cambia. El límite total no puede quedar por debajo de los usos actuales.',
     acceso,
-    params: idParams,
-    body: cuponActualizarBody,
+    controlador: controlador.actualizar,
     ejemplo: { ...ejemplo, activo: true },
     respuestas: { 200: '`{ cupon }`', 404: NO_EXISTE },
   },
@@ -68,7 +66,7 @@ export const operaciones: Operacion[] = [
     resumen: 'Eliminar o desactivar cupón',
     descripcion: 'Con usos o pedidos se desactiva; sin historial se borra y se quita de los carritos.',
     acceso,
-    params: idParams,
+    controlador: controlador.eliminar,
     respuestas: { 200: '`{ accion: "ELIMINADO" | "DESACTIVADO" }`', 404: NO_EXISTE },
   },
 ];

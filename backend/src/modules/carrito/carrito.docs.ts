@@ -1,10 +1,8 @@
 import type { Operacion } from '../../docs/openapi.js';
-import { aplicarCuponBody } from '../cupones/cupones.schemas.js';
-import { agregarBody, cantidadBody, carritoHeaders, tokenObligatorio, varianteParams } from './carrito.schemas.js';
+import * as controlador from './carrito.controller.js';
 
 const etiqueta = 'Carrito';
 const acceso: Operacion['acceso'] = 'opcional';
-const headers = carritoHeaders;
 const CARRITO =
   '`{ carrito: { tokenInvitado, lineas, cupon, resumen: { cantidadArticulos, subtotal, descuento, total } } }`';
 const SOLO_CLIENTES = 'Un OPERADOR o ADMIN no tiene carrito (`PERMISO_DENEGADO`)';
@@ -21,7 +19,7 @@ export const operaciones: Operacion[] = [
     resumen: 'Ver el carrito',
     descripcion: `${DUENO} Sin carrito devuelve uno vacío. Cada línea trae \`problema\` (\`NO_DISPONIBLE\` o \`EXISTENCIA_INSUFICIENTE\`) si no se podría pagar; lo que ya no se vende no suma al total.`,
     acceso,
-    headers,
+    controlador: controlador.obtener,
     respuestas: { 200: CARRITO, 403: SOLO_CLIENTES },
   },
   {
@@ -31,8 +29,7 @@ export const operaciones: Operacion[] = [
     resumen: 'Agregar un producto',
     descripcion: `${DUENO} Si el producto ya está, se suman las unidades. Un invitado sin token recibe uno nuevo en \`tokenInvitado\`: guárdelo y envíelo en las siguientes peticiones.`,
     acceso,
-    headers,
-    body: agregarBody,
+    controlador: controlador.agregar,
     ejemplo: { idVariante: 1, cantidad: 2 },
     respuestas: {
       200: CARRITO,
@@ -47,9 +44,7 @@ export const operaciones: Operacion[] = [
     etiqueta,
     resumen: 'Cambiar la cantidad',
     acceso,
-    headers,
-    params: varianteParams,
-    body: cantidadBody,
+    controlador: controlador.cambiarCantidad,
     ejemplo: { cantidad: 3 },
     respuestas: { 200: CARRITO, 403: SOLO_CLIENTES, 404: NO_ESTA, 422: SIN_EXISTENCIA },
   },
@@ -59,8 +54,7 @@ export const operaciones: Operacion[] = [
     etiqueta,
     resumen: 'Quitar un producto',
     acceso,
-    headers,
-    params: varianteParams,
+    controlador: controlador.quitar,
     respuestas: { 200: CARRITO, 403: SOLO_CLIENTES, 404: 'El producto no está en el carrito (`NO_ENCONTRADO`)' },
   },
   {
@@ -69,7 +63,7 @@ export const operaciones: Operacion[] = [
     etiqueta,
     resumen: 'Vaciar el carrito',
     acceso,
-    headers,
+    controlador: controlador.vaciar,
     respuestas: { 200: CARRITO, 403: SOLO_CLIENTES },
   },
   {
@@ -80,7 +74,7 @@ export const operaciones: Operacion[] = [
     descripcion:
       'Se llama justo después de iniciar sesión. Suma las cantidades sin pasar de lo disponible y descarta lo que ya no se vende. El token de invitado deja de servir; repetir la llamada no duplica nada.',
     acceso: ['CLIENTE'],
-    headers: tokenObligatorio,
+    controlador: controlador.fusionar,
     respuestas: { 200: CARRITO },
   },
   {
@@ -91,7 +85,7 @@ export const operaciones: Operacion[] = [
     descripcion:
       'Un cupón por carrito: aplicar otro lo reemplaza. El descuento lo calcula la base y nunca deja el total por debajo de 0. Si después el carrito deja de cumplir (por ejemplo, baja del mínimo), el cupón queda con `problema` y sin descuento. El uso se cuenta al crear el pedido.',
     acceso: ['CLIENTE'],
-    body: aplicarCuponBody,
+    controlador: controlador.aplicarCupon,
     ejemplo: { codigo: 'NOVIEMBRE15' },
     respuestas: {
       200: CARRITO,
@@ -105,6 +99,7 @@ export const operaciones: Operacion[] = [
     etiqueta,
     resumen: 'Quitar el cupón',
     acceso: ['CLIENTE'],
+    controlador: controlador.quitarCupon,
     respuestas: { 200: CARRITO },
   },
 ];

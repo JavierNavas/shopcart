@@ -1,6 +1,5 @@
 import type { Operacion } from '../../docs/openapi.js';
-import { idParams } from '../../http/esquemas.js';
-import { cambiarEstadoBody, devolucionBody, pedidosQuery } from './pedidos.schemas.js';
+import * as controlador from './pedidos.controller.js';
 
 const etiqueta = 'Pedidos';
 const PEDIDO =
@@ -16,7 +15,7 @@ export const operaciones: Operacion[] = [
     descripcion:
       'Un cliente ve solo los suyos (el filtro `idCliente` no le sirve para ver los de otro). Operador y administrador ven todos y filtran por estado, cliente y fechas (`desde` incluida, `hasta` excluida).',
     acceso: 'sesion',
-    query: pedidosQuery,
+    controlador: controlador.listar,
     respuestas: {
       200: '`{ items: [{ idPedido, numeroPedido, estado, total, cantidadArticulos, creadoEn, cliente }], page, pageSize, total }`',
     },
@@ -28,7 +27,7 @@ export const operaciones: Operacion[] = [
     resumen: 'Detalle con historial',
     descripcion: 'Cada cambio de estado trae quién lo hizo (`usuario: null` = el sistema), cuándo y el comentario.',
     acceso: 'sesion',
-    params: idParams,
+    controlador: controlador.obtener,
     respuestas: { 200: PEDIDO, 404: NO_EXISTE },
   },
   {
@@ -41,8 +40,7 @@ export const operaciones: Operacion[] = [
       'Cancelar devuelve la existencia al inventario (kardex `CANCELACION`) y libera el uso del cupón. Las devoluciones van por su propia ruta.',
     ].join('\n\n'),
     acceso: 'sesion',
-    params: idParams,
-    body: cambiarEstadoBody,
+    controlador: controlador.cambiarEstado,
     ejemplo: { estado: 'EnPreparacion', comentario: 'Armando el paquete' },
     respuestas: {
       200: PEDIDO,
@@ -59,8 +57,7 @@ export const operaciones: Operacion[] = [
     descripcion:
       'Total o parcial por línea, desde Entregado o DevueltoParcial. Devuelve la existencia (kardex `DEVOLUCION`) y calcula el reintegro de cada línea con su parte del descuento; el envío no se reintegra. El pedido pasa a DevueltoParcial, o a Devuelto cuando ya no queda nada por devolver.',
     acceso: ['OPERADOR', 'ADMIN'],
-    params: idParams,
-    body: devolucionBody,
+    controlador: controlador.registrarDevolucion,
     ejemplo: { motivo: 'Talla incorrecta', lineas: [{ idPedidoDetalle: 1, cantidad: 1 }] },
     respuestas: {
       201: PEDIDO,

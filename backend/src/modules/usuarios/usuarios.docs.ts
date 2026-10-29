@@ -1,6 +1,5 @@
 import type { Operacion } from '../../docs/openapi.js';
-import { idParams } from '../../http/esquemas.js';
-import { crearBody, estadoBody, listarQuery, rolBody } from './usuarios.schemas.js';
+import * as controlador from './usuarios.controller.js';
 
 const etiqueta = 'Usuarios';
 const acceso: Operacion['acceso'] = ['ADMIN'];
@@ -14,7 +13,7 @@ export const operaciones: Operacion[] = [
     resumen: 'Listar usuarios',
     descripcion: 'Filtros por texto (correo o nombre), rol y estado; paginado y ordenado.',
     acceso,
-    query: listarQuery,
+    controlador: controlador.listar,
     respuestas: { 200: '`{ items, page, pageSize, total }`' },
   },
   {
@@ -23,7 +22,7 @@ export const operaciones: Operacion[] = [
     etiqueta,
     resumen: 'Crear usuario con cualquier rol',
     acceso,
-    body: crearBody,
+    controlador: controlador.crear,
     ejemplo: {
       correo: 'bodega@shopcart.gt',
       contrasena: 'Bodega123',
@@ -39,7 +38,7 @@ export const operaciones: Operacion[] = [
     etiqueta,
     resumen: 'Detalle de un usuario',
     acceso,
-    params: idParams,
+    controlador: controlador.obtener,
     respuestas: { 200: '`{ usuario }`', 404: 'No existe (`NO_ENCONTRADO`)' },
   },
   {
@@ -49,8 +48,7 @@ export const operaciones: Operacion[] = [
     resumen: 'Activar o desactivar',
     descripcion: 'Desactivar cierra todas las sesiones del usuario.',
     acceso,
-    params: idParams,
-    body: estadoBody,
+    controlador: controlador.cambiarEstado,
     ejemplo: { activo: false },
     respuestas: { 200: '`{ usuario }`', 404: 'No existe (`NO_ENCONTRADO`)', 422: ULTIMO_ADMIN },
   },
@@ -61,8 +59,7 @@ export const operaciones: Operacion[] = [
     resumen: 'Cambiar el rol',
     descripcion: 'Cierra las sesiones del usuario para que el nuevo rol aplique de inmediato.',
     acceso,
-    params: idParams,
-    body: rolBody,
+    controlador: controlador.cambiarRol,
     ejemplo: { rol: 'OPERADOR' },
     respuestas: { 200: '`{ usuario }`', 404: 'No existe (`NO_ENCONTRADO`)', 422: ULTIMO_ADMIN },
   },

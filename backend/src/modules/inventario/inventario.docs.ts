@@ -1,6 +1,5 @@
 import type { Operacion } from '../../docs/openapi.js';
-import { idParams } from '../../http/esquemas.js';
-import { ajusteBody, entradaBody, existenciasQuery, kardexQuery } from './inventario.schemas.js';
+import * as controlador from './inventario.controller.js';
 
 const etiqueta = 'Inventario';
 const acceso: Operacion['acceso'] = ['OPERADOR', 'ADMIN'];
@@ -14,7 +13,7 @@ export const operaciones: Operacion[] = [
     resumen: 'Existencias por variante',
     descripcion: 'Física, reservada y disponible. `soloAgotados=true` deja las que no tienen disponible.',
     acceso,
-    query: existenciasQuery,
+    controlador: controlador.existencias,
     respuestas: { 200: '`{ items, page, pageSize, total }`' },
   },
   {
@@ -24,6 +23,7 @@ export const operaciones: Operacion[] = [
     resumen: 'Verificar que el kardex cuadra',
     descripcion: 'Compara la existencia de cada variante con la suma de sus movimientos.',
     acceso,
+    controlador: controlador.verificacion,
     respuestas: { 200: '`{ cuadra, diferencias }`' },
   },
   {
@@ -32,8 +32,7 @@ export const operaciones: Operacion[] = [
     etiqueta,
     resumen: 'Registrar entrada de mercadería',
     acceso,
-    params: idParams,
-    body: entradaBody,
+    controlador: controlador.entrada,
     ejemplo: { cantidad: 20, motivo: 'Factura 1234' },
     respuestas: { 201: '`{ existencia }`', 404: VARIANTE },
   },
@@ -45,8 +44,7 @@ export const operaciones: Operacion[] = [
     descripcion:
       'Cantidad con signo (+ suma, − resta) y motivo obligatorio. No puede dejar la existencia negativa ni menor a lo reservado.',
     acceso,
-    params: idParams,
-    body: ajusteBody,
+    controlador: controlador.ajuste,
     ejemplo: { cantidad: -2, motivo: 'Producto dañado' },
     respuestas: {
       201: '`{ existencia }`',
@@ -61,8 +59,7 @@ export const operaciones: Operacion[] = [
     resumen: 'Kardex de una variante',
     descripcion: 'Movimientos del más reciente al más antiguo, con existencia anterior y resultante, motivo y usuario.',
     acceso,
-    params: idParams,
-    query: kardexQuery,
+    controlador: controlador.kardex,
     respuestas: { 200: '`{ items, page, pageSize, total }`', 404: VARIANTE },
   },
 ];
