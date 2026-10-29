@@ -1,14 +1,5 @@
 import type { Operacion } from '../../docs/openapi.js';
-import { idParams } from '../../http/esquemas.js';
-import {
-  busquedaQuery,
-  categoriaActualizarBody,
-  categoriaBody,
-  productoActualizarBody,
-  productoBody,
-  varianteActualizarBody,
-  varianteBody,
-} from './catalogo.schemas.js';
+import * as controlador from './catalogo.controller.js';
 
 const tienda = 'Tienda';
 const admin = 'Administración del catálogo';
@@ -24,6 +15,7 @@ export const operaciones: Operacion[] = [
     resumen: 'Categorías activas',
     descripcion: '`cantidadProductos` cuenta solo los productos visibles en la tienda.',
     acceso: 'publico',
+    controlador: controlador.categorias,
     respuestas: { 200: '`{ items }`' },
   },
   {
@@ -34,7 +26,7 @@ export const operaciones: Operacion[] = [
     descripcion:
       'Texto en nombre, descripción o SKU. El precio de un producto es el menor de sus variantes activas; `disponibles=true` deja solo los que tienen existencia.',
     acceso: 'publico',
-    query: busquedaQuery,
+    controlador: controlador.buscar,
     respuestas: { 200: PAGINA },
   },
   {
@@ -45,7 +37,7 @@ export const operaciones: Operacion[] = [
     descripcion:
       'Imágenes y variantes activas con su existencia disponible (no muestra existencia física ni reservada).',
     acceso: 'publico',
-    params: idParams,
+    controlador: controlador.detalle,
     respuestas: { 200: '`{ producto }`', 404: 'No existe o no está activo (`NO_ENCONTRADO`)' },
   },
 
@@ -56,6 +48,7 @@ export const operaciones: Operacion[] = [
     resumen: 'Todas las categorías',
     descripcion: 'Incluye las inactivas, con productos totales y visibles.',
     acceso,
+    controlador: controlador.todasLasCategorias,
     respuestas: { 200: '`{ items }`' },
   },
   {
@@ -64,7 +57,7 @@ export const operaciones: Operacion[] = [
     etiqueta: admin,
     resumen: 'Crear categoría',
     acceso,
-    body: categoriaBody,
+    controlador: controlador.crearCategoria,
     ejemplo: { nombre: 'Mascotas', descripcion: 'Alimento y accesorios' },
     respuestas: { 201: '`{ categoria }`', 409: 'Ya existe una con ese nombre (`CATEGORIA_DUPLICADA`)' },
   },
@@ -75,8 +68,7 @@ export const operaciones: Operacion[] = [
     resumen: 'Modificar o desactivar categoría',
     descripcion: 'Una categoría inactiva oculta sus productos en la tienda.',
     acceso,
-    params: idParams,
-    body: categoriaActualizarBody,
+    controlador: controlador.actualizarCategoria,
     ejemplo: { nombre: 'Mascotas', descripcion: null, activa: false },
     respuestas: { 200: '`{ categoria }`', 404: NO_EXISTE, 409: 'Ya existe una con ese nombre (`CATEGORIA_DUPLICADA`)' },
   },
@@ -86,7 +78,7 @@ export const operaciones: Operacion[] = [
     etiqueta: admin,
     resumen: 'Eliminar categoría',
     acceso,
-    params: idParams,
+    controlador: controlador.eliminarCategoria,
     respuestas: {
       204: 'Eliminada',
       404: NO_EXISTE,
@@ -99,7 +91,7 @@ export const operaciones: Operacion[] = [
     etiqueta: admin,
     resumen: 'Buscar productos (incluye inactivos)',
     acceso,
-    query: busquedaQuery,
+    controlador: controlador.buscarAdmin,
     respuestas: { 200: PAGINA },
   },
   {
@@ -110,7 +102,7 @@ export const operaciones: Operacion[] = [
     descripcion:
       'Todo en una transacción. El SKU se guarda en mayúsculas y solo admite `A-Z 0-9 . - _`. La existencia inicial entra al kardex como `ENTRADA`.',
     acceso,
-    body: productoBody,
+    controlador: controlador.crearProducto,
     ejemplo: {
       idCategoria: 1,
       nombre: 'Camisa de lino',
@@ -134,7 +126,7 @@ export const operaciones: Operacion[] = [
     resumen: 'Detalle completo de un producto',
     descripcion: 'Incluye variantes inactivas y existencia física y reservada.',
     acceso,
-    params: idParams,
+    controlador: controlador.detalleAdmin,
     respuestas: { 200: '`{ producto }`', 404: NO_EXISTE },
   },
   {
@@ -144,8 +136,7 @@ export const operaciones: Operacion[] = [
     resumen: 'Modificar producto',
     descripcion: 'Si no se envía `imagenes`, las imágenes no cambian.',
     acceso,
-    params: idParams,
-    body: productoActualizarBody,
+    controlador: controlador.actualizarProducto,
     ejemplo: { idCategoria: 1, nombre: 'Camisa de lino', descripcion: 'Fresca para el calor', activo: true },
     respuestas: { 200: '`{ producto }`', 404: NO_EXISTE },
   },
@@ -156,7 +147,7 @@ export const operaciones: Operacion[] = [
     resumen: 'Eliminar o desactivar producto',
     descripcion: 'Con historial (kardex, pedidos, carritos) se desactiva; sin historial se borra.',
     acceso,
-    params: idParams,
+    controlador: controlador.eliminarProducto,
     respuestas: { 200: '`{ accion: "ELIMINADO" | "DESACTIVADO" }`', 404: NO_EXISTE },
   },
   {
@@ -165,8 +156,7 @@ export const operaciones: Operacion[] = [
     etiqueta: admin,
     resumen: 'Agregar variante',
     acceso,
-    params: idParams,
-    body: varianteBody,
+    controlador: controlador.agregarVariante,
     ejemplo: { sku: 'LIN-XL-BLA', precio: 219.9, existenciaInicial: 3, atributos: { Talla: 'XL', Color: 'Blanco' } },
     respuestas: {
       201: '`{ producto }`',
@@ -182,8 +172,7 @@ export const operaciones: Operacion[] = [
     descripcion:
       'El cambio de precio queda en bitácora con el valor anterior y el nuevo. El SKU y los atributos no cambian.',
     acceso,
-    params: idParams,
-    body: varianteActualizarBody,
+    controlador: controlador.actualizarVariante,
     ejemplo: { precio: 189.9, activa: true },
     respuestas: { 200: '`{ producto }`', 404: 'La variante no existe (`NO_ENCONTRADO`)' },
   },

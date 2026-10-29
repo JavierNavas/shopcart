@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Controlador } from '../http/manejador.js';
 import type { CodigoRol } from '../types/express.js';
 
 // El documento OpenAPI se arma con los mismos esquemas zod que validan cada ruta, así la
@@ -18,10 +19,8 @@ export interface Operacion {
    * usuario con sesión o solo ciertos roles.
    */
   acceso: 'publico' | 'opcional' | 'sesion' | CodigoRol[];
-  body?: z.ZodType;
-  query?: z.ZodType;
-  params?: z.ZodType;
-  headers?: z.ZodType;
+  /** Controlador que atiende la ruta: de él salen los esquemas de body, query, ruta y cabeceras. */
+  controlador?: Controlador;
   /** Respuesta correcta y errores propios de la operación; 400, 401 y 403 se agregan solos. */
   respuestas: Record<number, string>;
   /** Ejemplo del cuerpo para "probar" desde Scalar. */
@@ -67,7 +66,8 @@ function respuestas(o: Operacion) {
   const agregar = (estado: number, descripcion: string) => {
     todas[estado] ??= { description: descripcion, content: ERROR };
   };
-  if (o.body || o.query || o.params || o.headers)
+  const e = o.controlador?.esquemas ?? {};
+  if (e.body || e.query || e.params || e.headers)
     agregar(400, 'Datos no válidos (`VALIDACION`, con el detalle por campo)');
   if (o.acceso === 'opcional')
     agregar(401, 'Se envió un token de sesión inválido o vencido (`TOKEN_INVALIDO`, `TOKEN_EXPIRADO`)');
@@ -86,18 +86,19 @@ function operacion(o: Operacion) {
           ? 'Requiere sesión.'
           : `Rol: ${o.acceso.join(', ')}.`;
   const seguridad = { publico: [], opcional: [{}, { bearerAuth: [] }], sesion: [{ bearerAuth: [] }] };
+  const e = o.controlador?.esquemas ?? {};
   return {
     operationId: `${o.metodo}${o.ruta.replace(/[/:](\w)/g, (_, letra: string) => letra.toUpperCase())}`,
     summary: o.resumen,
     description: [acceso, o.descripcion].filter(Boolean).join('\n\n'),
     tags: [o.etiqueta],
     security: Array.isArray(o.acceso) ? [{ bearerAuth: [] }] : seguridad[o.acceso],
-    parameters: [...parametros(o.params, 'path'), ...parametros(o.query, 'query'), ...parametros(o.headers, 'header')],
-    ...(o.body && {
+    parameters: [...parametros(e.params, 'path'), ...parametros(e.query, 'query'), ...parametros(e.headers, 'header')],
+    ...(e.body && {
       requestBody: {
         required: true,
         content: {
-          'application/json': { schema: aJsonSchema(o.body), ...(o.ejemplo !== undefined && { example: o.ejemplo }) },
+          'application/json': { schema: aJsonSchema(e.body), ...(o.ejemplo !== undefined && { example: o.ejemplo }) },
         },
       },
     }),
