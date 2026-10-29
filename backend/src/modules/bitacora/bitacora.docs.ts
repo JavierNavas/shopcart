@@ -1,5 +1,5 @@
 import type { Operacion } from '../../docs/openapi.js';
-import { bitacoraQuery } from './bitacora.schemas.js';
+import * as controlador from './bitacora.controller.js';
 
 export const operaciones: Operacion[] = [
   {
@@ -12,7 +12,7 @@ export const operaciones: Operacion[] = [
       'Filtros: `modulo`, `entidad` con `idEntidad` (por ejemplo `Pedido` y `15`), `idUsuario`, `accion`, `desde` (incluida) y `hasta` (excluida) con zona horaria. Del más reciente al más antiguo. `usuario: null` = el sistema.',
     ].join('\n\n'),
     acceso: ['ADMIN'],
-    query: bitacoraQuery,
+    controlador: controlador.listar,
     respuestas: {
       200: '`{ items: [{ idBitacora, modulo, entidad, idEntidad, accion, valorAnterior, valorNuevo, usuario: { idUsuario, nombre, correo, rol }, fecha }], page, pageSize, total }`',
     },

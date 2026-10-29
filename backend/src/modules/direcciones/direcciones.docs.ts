@@ -1,6 +1,5 @@
 import type { Operacion } from '../../docs/openapi.js';
-import { idParams } from '../../http/esquemas.js';
-import { direccionBody } from './direcciones.schemas.js';
+import * as controlador from './direcciones.controller.js';
 
 const etiqueta = 'Direcciones';
 const acceso: Operacion['acceso'] = ['CLIENTE'];
@@ -23,6 +22,7 @@ export const operaciones: Operacion[] = [
     etiqueta,
     resumen: 'Mis direcciones',
     acceso,
+    controlador: controlador.listar,
     respuestas: { 200: '`{ items: [direccion] }`' },
   },
   {
@@ -31,7 +31,7 @@ export const operaciones: Operacion[] = [
     etiqueta,
     resumen: 'Registrar una dirección',
     acceso,
-    body: direccionBody,
+    controlador: controlador.crear,
     ejemplo,
     respuestas: { 201: '`{ direccion }`' },
   },
@@ -42,8 +42,7 @@ export const operaciones: Operacion[] = [
     resumen: 'Modificar una dirección',
     descripcion: 'Los pedidos ya hechos conservan la dirección con la que se compraron.',
     acceso,
-    params: idParams,
-    body: direccionBody,
+    controlador: controlador.actualizar,
     ejemplo,
     respuestas: { 200: '`{ direccion }`', 404: NO_EXISTE },
   },
@@ -54,7 +53,7 @@ export const operaciones: Operacion[] = [
     resumen: 'Eliminar una dirección',
     descripcion: 'Deja de aparecer en la lista; los pedidos que la usaron no cambian.',
     acceso,
-    params: idParams,
+    controlador: controlador.eliminar,
     respuestas: { 204: 'Eliminada', 404: NO_EXISTE },
   },
 ];

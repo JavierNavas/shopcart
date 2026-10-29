@@ -1,6 +1,5 @@
 import type { Operacion } from '../../docs/openapi.js';
-import { idParams } from '../../http/esquemas.js';
-import { iniciarBody, pagarBody, pagarHeaders } from './checkout.schemas.js';
+import * as controlador from './checkout.controller.js';
 
 const etiqueta = 'Checkout';
 const acceso: Operacion['acceso'] = ['CLIENTE'];
@@ -17,7 +16,7 @@ export const operaciones: Operacion[] = [
     descripcion:
       'Congela precios, descuento y envío, y **reserva la existencia por 15 minutos**. Un checkout activo por cliente: iniciar otro cancela el anterior. Si dos clientes van por la última unidad a la vez, solo uno la reserva; el otro recibe `EXISTENCIA_INSUFICIENTE`. Envío Q35, gratis desde Q250 (después del descuento).',
     acceso,
-    body: iniciarBody,
+    controlador: controlador.iniciar,
     ejemplo: { idDireccion: 1 },
     respuestas: {
       201: CHECKOUT,
@@ -32,7 +31,7 @@ export const operaciones: Operacion[] = [
     resumen: 'Ver un checkout',
     descripcion: '`segundosRestantes` sirve para el temporizador de la reserva.',
     acceso,
-    params: idParams,
+    controlador: controlador.obtener,
     respuestas: { 200: CHECKOUT, 404: NO_EXISTE },
   },
   {
@@ -42,7 +41,7 @@ export const operaciones: Operacion[] = [
     resumen: 'Cancelar el checkout',
     descripcion: 'Libera la reserva de inmediato (por ejemplo, al volver al carrito).',
     acceso,
-    params: idParams,
+    controlador: controlador.cancelar,
     respuestas: { 200: CHECKOUT, 404: NO_EXISTE, 409: 'Ya no está activo (`CHECKOUT_NO_ACTIVO`)' },
   },
   {
@@ -56,9 +55,7 @@ export const operaciones: Operacion[] = [
       '**Idempotencia:** envíe un UUID nuevo en `Idempotency-Key` por cada intento. Repetir la misma petición (doble clic, reintento por red) devuelve el mismo pedido con `200` y la cabecera `Idempotent-Replayed: true`, sin otro cobro. La misma clave con otros datos responde `422 IDEMPOTENCIA_CONTENIDO_DISTINTO`. Un rechazo queda ligado a su clave: para reintentar use una clave nueva.',
     ].join('\n\n'),
     acceso,
-    params: idParams,
-    headers: pagarHeaders,
-    body: pagarBody,
+    controlador: controlador.pagar,
     ejemplo: { totalEsperado: 155, tarjeta: { ultimosDigitos: '4242' } },
     respuestas: {
       201: '`{ pedido: { idPedido, numeroPedido, estado, direccion, lineas, resumen: { subtotal, descuento, costoEnvio, total, iva } } }`',

@@ -64,25 +64,24 @@ const ETIQUETAS = [
   { name: 'Sistema', description: 'Salud del servidor y documentación.' },
 ];
 
+/** Todas las operaciones del API, en el orden en que aparecen en la documentación. */
+export const operacionesDocumentadas: Operacion[] = [
+  ...auth,
+  ...usuarios,
+  ...catalogo,
+  ...inventario,
+  ...carrito,
+  ...cupones,
+  ...direcciones,
+  ...checkout,
+  ...pedidos,
+  ...reportes,
+  ...bitacora,
+  ...sistema,
+];
+
 let documento: ReturnType<typeof generarOpenApi> | undefined;
-const openApi = () =>
-  (documento ??= generarOpenApi(
-    [
-      ...auth,
-      ...usuarios,
-      ...catalogo,
-      ...inventario,
-      ...carrito,
-      ...cupones,
-      ...direcciones,
-      ...checkout,
-      ...pedidos,
-      ...reportes,
-      ...bitacora,
-      ...sistema,
-    ],
-    ETIQUETAS,
-  ));
+const openApi = () => (documento ??= generarOpenApi(operacionesDocumentadas, ETIQUETAS));
 
 export function crearRutasDocs(): Router {
   const rutas = Router();

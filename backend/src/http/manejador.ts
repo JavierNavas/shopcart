@@ -13,6 +13,9 @@ export type Contexto<E extends Esquemas> = Validado<E> & {
   readonly sesion: UsuarioSesion;
 };
 
+/** Pasos que Express ejecuta (validar y atender), con los esquemas que valida. */
+export type Controlador<E extends Esquemas = Esquemas> = RequestHandler[] & { readonly esquemas: E };
+
 /**
  * Controlador con sus esquemas: valida body, query, params y cabeceras, y entrega los datos ya tipados.
  * Si un esquema cambia, TypeScript obliga a corregir el controlador (no hay conversiones con `as`).
@@ -20,8 +23,8 @@ export type Contexto<E extends Esquemas> = Validado<E> & {
 export function manejador<E extends Esquemas>(
   esquemas: E,
   fn: (ctx: Contexto<E>, res: Response) => Promise<void> | void,
-): RequestHandler[] {
-  return [
+): Controlador<E> {
+  const pasos: RequestHandler[] = [
     validate(esquemas),
     async (req, res) => {
       const ctx: Contexto<E> = {
@@ -34,4 +37,6 @@ export function manejador<E extends Esquemas>(
       await fn(ctx, res);
     },
   ];
+  // Los esquemas quedan a la vista: la documentación OpenAPI los lee de aquí, no de una copia.
+  return Object.assign(pasos, { esquemas });
 }
