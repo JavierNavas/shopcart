@@ -12,8 +12,10 @@ const detenerReservas = iniciarLiberacionDeReservas();
 async function apagar(senal: string) {
   logger.info(`${senal} recibido, cerrando`);
   detenerReservas();
-  servidor.close();
+  // Primero se deja terminar lo que está en curso; después se cierra la conexión a la base.
+  await new Promise<void>((listo) => servidor.close(() => listo()));
   await cerrarPool();
+  logger.info('API detenida');
   process.exit(0);
 }
 
