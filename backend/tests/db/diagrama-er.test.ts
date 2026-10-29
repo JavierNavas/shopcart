@@ -34,15 +34,17 @@ describe('diagrama entidad-relación', () => {
 
   it('dibuja una relación por cada llave foránea', async () => {
     const fks = (
-      await admin.request().query<{ hija: string; padre: string; columna: string }>(`
+      await admin.request().query<{ hija: string; padre: string; columnas: string }>(`
         SELECT OBJECT_NAME(fk.parent_object_id) AS hija, OBJECT_NAME(fk.referenced_object_id) AS padre,
-               COL_NAME(fkc.parent_object_id, fkc.parent_column_id) AS columna
+               STRING_AGG(COL_NAME(fkc.parent_object_id, fkc.parent_column_id), ', ')
+                 WITHIN GROUP (ORDER BY fkc.constraint_column_id) AS columnas
         FROM sys.foreign_keys fk
-        JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id = fk.object_id`)
+        JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id = fk.object_id
+        GROUP BY fk.object_id, fk.parent_object_id, fk.referenced_object_id`)
     ).recordset;
     expect(fks.length).toBeGreaterThan(0);
-    for (const { hija, padre, columna } of fks) {
-      expect(diagramas.completo).toMatch(new RegExp(`\\n {4}${padre} \\S{6} ${hija} : "${columna}"`));
+    for (const { hija, padre, columnas } of fks) {
+      expect(diagramas.completo).toMatch(new RegExp(`\\n {4}${padre} \\S{6} ${hija} : "${columnas}"`));
     }
   });
 
