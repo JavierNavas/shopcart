@@ -14,7 +14,8 @@
     "format": "prettier --write .",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
-    "dev": "tsx watch src/server.ts"
+    "dev": "tsx watch src/server.ts",
+    "er": "tsx scripts/diagrama-er.ts"
   },
   "dependencies": {
     "@scalar/express-api-reference": "0.10.29",

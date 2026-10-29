@@ -33,6 +33,11 @@ export const dinero = z
   .max(1_000_000_000, 'Monto demasiado grande')
   .refine(dosDecimales, 'Máximo 2 decimales');
 
+/** Fecha ISO 8601 con zona horaria: no hay dudas de a qué hora del día se refiere. */
+export const fechaConZona = z.iso
+  .datetime({ offset: true, error: 'Fecha ISO 8601 con zona horaria, por ejemplo 2026-11-01T00:00:00-06:00' })
+  .transform((texto) => new Date(texto));
+
 export interface Pagina<T> {
   items: T[];
   page: number;

@@ -91,6 +91,31 @@ CROSS APPLY (
     END AS Problema) AS e;
 GO
 
+-- Número y mensaje del error de cada problema de cupón (lo usan aplicar cupón y el checkout).
+CREATE OR ALTER FUNCTION dbo.FU_Carrito_ErrorCupon (@IDCupon INT, @Problema VARCHAR(30))
+RETURNS TABLE
+AS
+RETURN
+SELECT
+    CASE @Problema
+        WHEN 'CUPON_INVALIDO' THEN 50701 WHEN 'CUPON_NO_VIGENTE' THEN 50702
+        WHEN 'CUPON_VENCIDO' THEN 50703 WHEN 'CUPON_AGOTADO' THEN 50704
+        WHEN 'CUPON_LIMITE_CLIENTE' THEN 50705 WHEN 'CUPON_MONTO_MINIMO' THEN 50706
+        ELSE 50707 END AS Numero,
+    CAST(@Problema + '|' + CASE @Problema
+        WHEN 'CUPON_INVALIDO' THEN N'El cupón no existe o no está activo'
+        WHEN 'CUPON_NO_VIGENTE' THEN CONCAT(N'El cupón es válido desde el ', FORMAT(cu.VigenteDesde, 'yyyy-MM-dd HH:mm'), N' (UTC)')
+        WHEN 'CUPON_VENCIDO' THEN CONCAT(N'El cupón venció el ', FORMAT(cu.VigenteHasta, 'yyyy-MM-dd HH:mm'), N' (UTC)')
+        WHEN 'CUPON_AGOTADO' THEN N'El cupón ya alcanzó su límite de usos'
+        WHEN 'CUPON_LIMITE_CLIENTE' THEN N'Ya usó este cupón el máximo de veces permitido'
+        WHEN 'CUPON_MONTO_MINIMO' THEN CONCAT(N'La compra mínima para este cupón es Q', FORMAT(cu.MontoMinimo, 'N2', 'en-US'),
+            CASE WHEN cu.IDCategoria IS NOT NULL THEN CONCAT(N' en productos de ', cat.Nombre) ELSE N'' END)
+        ELSE CONCAT(N'El cupón solo aplica a productos de la categoría ', cat.Nombre) END AS NVARCHAR(250)) AS Mensaje
+FROM (VALUES (1)) AS x (n)
+LEFT JOIN dbo.Cupones AS cu ON cu.IDCupon = @IDCupon
+LEFT JOIN dbo.Categorias AS cat ON cat.IDCategoria = cu.IDCategoria;
+GO
+
 -- Resumen que devuelven todos los SP del carrito: siempre una fila (un carrito inexistente es uno vacío).
 -- Lo que ya no se vende no suma al total. Un cupón que dejó de cumplir queda con su problema y sin descuento.
 CREATE OR ALTER FUNCTION dbo.FU_Carrito_Resumen (@IDCarrito INT)
@@ -393,7 +418,10 @@ BEGIN
             INSERT INTO dbo.CarritoDetalle (IDCarrito, IDVariante, Cantidad)
             SELECT @IDCarrito, e.IDVariante, LEAST(e.Cantidad, e.Disponible, 1000)
             FROM @Entrantes AS e
-            WHERE NOT EXISTS (SELECT 1 FROM dbo.CarritoDetalle AS d WHERE d.IDCarrito = @IDCarrito AND d.IDVariante = e.IDVariante);
+            WHERE NOT EXISTS (SELECT 1 FROM dbo.CarritoDetalle AS d WHERE d.IDCarrito = @IDCarrito AND d.IDVariante = e.IDVariante)
+            -- Solo nested loops: la FK se valida con un seek de su propia fila (ADR-39); un merge join recorría la tabla padre
+            -- y dos transacciones simultáneas se bloqueaban esperando cada una la fila sin confirmar de la otra.
+            OPTION (LOOP JOIN);
 
             UPDATE dbo.Carritos SET Estado = 'Fusionado', UltimaActividadEn = SYSUTCDATETIME() WHERE IDCarrito = @IDInvitado;
             UPDATE dbo.Carritos SET UltimaActividadEn = SYSUTCDATETIME() WHERE IDCarrito = @IDCarrito;
@@ -434,24 +462,7 @@ BEGIN
 
         IF @Problema IS NOT NULL
         BEGIN
-            SELECT
-                @Numero = CASE @Problema
-                    WHEN 'CUPON_INVALIDO' THEN 50701 WHEN 'CUPON_NO_VIGENTE' THEN 50702
-                    WHEN 'CUPON_VENCIDO' THEN 50703 WHEN 'CUPON_AGOTADO' THEN 50704
-                    WHEN 'CUPON_LIMITE_CLIENTE' THEN 50705 WHEN 'CUPON_MONTO_MINIMO' THEN 50706
-                    ELSE 50707 END,
-                @Mensaje = @Problema + '|' + CASE @Problema
-                    WHEN 'CUPON_INVALIDO' THEN N'El cupón no existe o no está activo'
-                    WHEN 'CUPON_NO_VIGENTE' THEN CONCAT(N'El cupón es válido desde el ', FORMAT(cu.VigenteDesde, 'yyyy-MM-dd HH:mm'), N' (UTC)')
-                    WHEN 'CUPON_VENCIDO' THEN CONCAT(N'El cupón venció el ', FORMAT(cu.VigenteHasta, 'yyyy-MM-dd HH:mm'), N' (UTC)')
-                    WHEN 'CUPON_AGOTADO' THEN N'El cupón ya alcanzó su límite de usos'
-                    WHEN 'CUPON_LIMITE_CLIENTE' THEN N'Ya usó este cupón el máximo de veces permitido'
-                    WHEN 'CUPON_MONTO_MINIMO' THEN CONCAT(N'La compra mínima para este cupón es Q', FORMAT(cu.MontoMinimo, 'N2', 'en-US'),
-                        CASE WHEN cu.IDCategoria IS NOT NULL THEN CONCAT(N' en productos de ', cat.Nombre) ELSE N'' END)
-                    ELSE CONCAT(N'El cupón solo aplica a productos de la categoría ', cat.Nombre) END
-            FROM (VALUES (1)) AS x (n)
-            LEFT JOIN dbo.Cupones AS cu ON cu.IDCupon = @IDCupon
-            LEFT JOIN dbo.Categorias AS cat ON cat.IDCategoria = cu.IDCategoria;
+            SELECT @Numero = Numero, @Mensaje = Mensaje FROM dbo.FU_Carrito_ErrorCupon(@IDCupon, @Problema);
             THROW @Numero, @Mensaje, 1;
         END
 

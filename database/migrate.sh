@@ -36,6 +36,12 @@ migrar() {
   echo ">> Creando base de datos ${db} si no existe"
   "$SQLCMD" "${CONN[@]}" -v DbName="$db" -Q "IF DB_ID(N'\$(DbName)') IS NULL CREATE DATABASE [\$(DbName)];"
 
+  # Lecturas sin bloqueos (ADR-35): leen la última versión confirmada en lugar de esperar a las escrituras
+  # de otras transacciones. Lo que exige exclusión (reservas, cupones, claves) usa UPDLOCK o UPDATE condicional.
+  "$SQLCMD" "${CONN[@]}" -v DbName="$db" -Q "
+  IF EXISTS (SELECT 1 FROM sys.databases WHERE name = N'\$(DbName)' AND is_read_committed_snapshot_on = 0)
+      ALTER DATABASE [\$(DbName)] SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE;"
+
   "$SQLCMD" "${CONN[@]}" -d "$db" -Q "
   IF OBJECT_ID(N'dbo.SchemaVersiones', N'U') IS NULL
   CREATE TABLE dbo.SchemaVersiones (
@@ -59,8 +65,14 @@ migrar() {
       if [[ -z "$registrado" ]] || { es_repetible "$name" && [[ "$registrado" != "$hash" ]]; }; then
         echo ">> [$db] Aplicando $name"
         # -I: QUOTED_IDENTIFIER ON (lo exigen índices filtrados, columnas calculadas y los SP que los usan)
-        "$SQLCMD" "${CONN[@]}" -I -d "$db" -i "$file" \
-          -v DbName="$db" AppUser="${DB_APP_USER:-shopcart_app}" AppPassword="${DB_APP_PASSWORD:-}"
+        if [[ "$dir" == seeds ]]; then
+          # Las semillas llaman a los mismos SP que el API y cada uno devuelve filas: se descartan y solo se
+          # ven los mensajes (-r1 manda errores y PRINT a stderr).
+          "$SQLCMD" "${CONN[@]}" -I -r1 -d "$db" -i "$file" > /dev/null
+        else
+          "$SQLCMD" "${CONN[@]}" -I -d "$db" -i "$file" \
+            -v DbName="$db" AppUser="${DB_APP_USER:-shopcart_app}" AppPassword="${DB_APP_PASSWORD:-}"
+        fi
         "$SQLCMD" "${CONN[@]}" -d "$db" -v Archivo="$name" Hash="$hash" -Q "
         SET NOCOUNT ON;
         MERGE dbo.SchemaVersiones AS t

@@ -10,10 +10,15 @@ import { crearRutasDocs } from './docs/docs.routes.js';
 import { errorHandler, noEncontrado } from './errors/errorHandler.js';
 import { logger } from './logger.js';
 import { crearRutasAuth } from './modules/auth/auth.routes.js';
+import { crearRutasBitacora } from './modules/bitacora/bitacora.routes.js';
 import { crearRutasCarrito } from './modules/carrito/carrito.routes.js';
+import { crearRutasCheckout } from './modules/checkout/checkout.routes.js';
 import { crearRutasCupones } from './modules/cupones/cupones.routes.js';
+import { crearRutasDirecciones } from './modules/direcciones/direcciones.routes.js';
 import { crearRutasAdminCatalogo, crearRutasTienda } from './modules/catalogo/catalogo.routes.js';
 import { crearRutasInventario } from './modules/inventario/inventario.routes.js';
+import { crearRutasPedidos } from './modules/pedidos/pedidos.routes.js';
+import { crearRutasReportes } from './modules/reportes/reportes.routes.js';
 import { crearRutasUsuarios } from './modules/usuarios/usuarios.routes.js';
 
 export interface OpcionesApp {
@@ -39,8 +44,8 @@ export function crearApp(opciones: OpcionesApp = {}) {
       // Solo el origen del frontend; cualquier otro no recibe cabeceras CORS.
       origin: (origen, callback) => callback(null, origen === env.CORS_ORIGIN ? origen : false),
       credentials: true,
-      // El frontend lee el identificador de la petición para mostrarlo en los errores.
-      exposedHeaders: ['X-Request-Id'],
+      // El frontend lee el identificador de la petición (para los errores) y si un pago fue una repetición.
+      exposedHeaders: ['X-Request-Id', 'Idempotent-Replayed'],
     }),
   );
   app.use((_req, res, next) => {
@@ -83,6 +88,11 @@ export function crearApp(opciones: OpcionesApp = {}) {
   api.use('/inventario', crearRutasInventario());
   api.use('/carrito', crearRutasCarrito());
   api.use('/admin/cupones', crearRutasCupones());
+  api.use('/direcciones', crearRutasDirecciones());
+  api.use('/checkout', crearRutasCheckout());
+  api.use('/pedidos', crearRutasPedidos());
+  api.use('/admin/reportes', crearRutasReportes());
+  api.use('/admin/bitacora', crearRutasBitacora());
   if (opciones.rutasExtra) api.use(opciones.rutasExtra);
 
   app.use('/api', api);

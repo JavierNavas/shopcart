@@ -377,7 +377,10 @@ BEGIN
         SET @IDVariante = SCOPE_IDENTITY();
 
         INSERT INTO dbo.VarianteAtributos (IDVariante, IDAtributo, IDAtributoValor)
-        SELECT @IDVariante, IDAtributo, IDAtributoValor FROM @Atributos WHERE Fila = @Fila;
+        SELECT @IDVariante, IDAtributo, IDAtributoValor FROM @Atributos WHERE Fila = @Fila
+        -- Solo nested loops: la FK se valida con un seek de su propia fila (ADR-39); un merge join recorría la tabla padre
+        -- y dos transacciones simultáneas se bloqueaban esperando cada una la fila sin confirmar de la otra.
+        OPTION (LOOP JOIN);
 
         SET @Existencia = (SELECT ExistenciaInicial FROM @Lista WHERE Fila = @Fila);
         IF @Existencia > 0

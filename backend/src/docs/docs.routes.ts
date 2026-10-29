@@ -2,10 +2,15 @@ import { randomBytes } from 'node:crypto';
 import { apiReference } from '@scalar/express-api-reference';
 import { Router, type RequestHandler } from 'express';
 import { operaciones as auth } from '../modules/auth/auth.docs.js';
+import { operaciones as bitacora } from '../modules/bitacora/bitacora.docs.js';
 import { operaciones as carrito } from '../modules/carrito/carrito.docs.js';
+import { operaciones as checkout } from '../modules/checkout/checkout.docs.js';
 import { operaciones as cupones } from '../modules/cupones/cupones.docs.js';
+import { operaciones as direcciones } from '../modules/direcciones/direcciones.docs.js';
 import { operaciones as catalogo } from '../modules/catalogo/catalogo.docs.js';
 import { operaciones as inventario } from '../modules/inventario/inventario.docs.js';
+import { operaciones as pedidos } from '../modules/pedidos/pedidos.docs.js';
+import { operaciones as reportes } from '../modules/reportes/reportes.docs.js';
 import { operaciones as usuarios } from '../modules/usuarios/usuarios.docs.js';
 import { generarOpenApi, type Operacion } from './openapi.js';
 
@@ -27,11 +32,16 @@ const ETIQUETAS = [
   { name: 'Inventario', description: 'Entradas, ajustes, kardex y verificación de existencias (RF-03).' },
   { name: 'Carrito', description: 'Carrito de cliente o de invitado, con totales calculados en la base (RF-04).' },
   { name: 'Cupones', description: 'Gestión de cupones de porcentaje o monto fijo (RF-05).' },
+  { name: 'Direcciones', description: 'Direcciones de entrega del cliente (RF-06).' },
+  { name: 'Checkout', description: 'Reserva de 15 minutos y pago idempotente que crea el pedido (RF-06).' },
+  { name: 'Pedidos', description: 'Seguimiento, cambios de estado con historial, cancelación y devoluciones (RF-07).' },
+  { name: 'Reportes', description: 'Ventas, categorías, productos más vendidos y carritos abandonados para el dashboard (RF-08).' },
+  { name: 'Bitácora', description: 'Auditoría inmutable de los cambios, consultable por el administrador (RF-09).' },
   { name: 'Sistema', description: 'Salud del servidor y documentación.' },
 ];
 
 let documento: ReturnType<typeof generarOpenApi> | undefined;
-const openApi = () => (documento ??= generarOpenApi([...auth, ...usuarios, ...catalogo, ...inventario, ...carrito, ...cupones, ...sistema], ETIQUETAS));
+const openApi = () => (documento ??= generarOpenApi([...auth, ...usuarios, ...catalogo, ...inventario, ...carrito, ...cupones, ...direcciones, ...checkout, ...pedidos, ...reportes, ...bitacora, ...sistema], ETIQUETAS));
 
 export function crearRutasDocs(): Router {
   const rutas = Router();

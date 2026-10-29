@@ -1,10 +1,8 @@
 import { z } from 'zod';
-import { dinero, id, montoNoNegativo, paginacion } from '../../http/comunes.js';
+import { dinero, fechaConZona, id, montoNoNegativo, paginacion } from '../../http/comunes.js';
 
 // Las fechas llevan zona horaria para que no haya dudas de cuándo empieza y termina el cupón.
-const fecha = z.iso
-  .datetime({ offset: true, error: 'Fecha ISO 8601 con zona horaria, por ejemplo 2026-11-01T00:00:00-06:00' })
-  .transform((texto) => new Date(texto));
+const fecha = fechaConZona;
 const limite = z.number().int('Debe ser un entero').positive('Debe ser mayor que cero').max(1_000_000).nullish();
 
 const datos = z.object({

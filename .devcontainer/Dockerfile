@@ -11,3 +11,7 @@ RUN mkdir -p /workspace/backend/node_modules /workspace/frontend/node_modules \
 
 USER node
 WORKDIR /workspace
+
+COPY --chmod=755 .devcontainer/entrypoint.sh /usr/local/bin/entrypoint-dev.sh
+ENTRYPOINT ["/usr/local/bin/entrypoint-dev.sh"]
+CMD ["bash"]
