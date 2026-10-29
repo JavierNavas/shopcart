@@ -1,5 +1,5 @@
 import type { Operacion } from '../../docs/openapi.js';
-import { idParams } from '../../http/comunes.js';
+import { idParams } from '../../http/esquemas.js';
 import { cambiarEstadoBody, devolucionBody, pedidosQuery } from './pedidos.schemas.js';
 
 const etiqueta = 'Pedidos';

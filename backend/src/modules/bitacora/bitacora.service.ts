@@ -1,5 +1,5 @@
 import { leerObjeto } from '../../db/json.js';
-import { consultarPagina } from '../../http/comunes.js';
+import { consultarPagina } from '../../http/paginacion.js';
 import * as repo from './bitacora.repository.js';
 import type { BitacoraQuery } from './bitacora.schemas.js';
 

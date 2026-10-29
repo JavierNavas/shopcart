@@ -1,5 +1,4 @@
-import { leerLista } from '../../db/json.js';
-import { atributosComoObjeto } from '../../http/comunes.js';
+import { atributosComoObjeto, leerLista } from '../../db/json.js';
 import * as repo from './carrito.repository.js';
 
 interface LineaJson {

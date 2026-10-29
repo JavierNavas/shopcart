@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { paginacion } from '../../http/comunes.js';
+import { paginacion } from '../../http/esquemas.js';
 
 const cantidad = z.number('Debe ser un número').int('Debe ser un entero').min(-1_000_000).max(1_000_000);
 const motivo = z.string().trim().max(250, 'Máximo 250 caracteres');

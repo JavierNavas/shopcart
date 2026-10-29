@@ -1,4 +1,4 @@
-import { idParams } from '../../http/comunes.js';
+import { idParams } from '../../http/esquemas.js';
 import { manejador } from '../../http/manejador.js';
 import { direccionBody } from './direcciones.schemas.js';
 import * as servicio from './direcciones.service.js';

@@ -1,5 +1,5 @@
-import { leerLista } from '../../db/json.js';
-import { atributosComoObjeto, consultarPagina, direccionSql } from '../../http/comunes.js';
+import { atributosComoObjeto, leerLista } from '../../db/json.js';
+import { consultarPagina, direccionSql } from '../../http/paginacion.js';
 import * as repo from './catalogo.repository.js';
 import type {
   BusquedaQuery,

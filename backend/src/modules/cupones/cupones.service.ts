@@ -1,4 +1,4 @@
-import { consultarPagina } from '../../http/comunes.js';
+import { consultarPagina } from '../../http/paginacion.js';
 import * as repo from './cupones.repository.js';
 import type { CuponActualizarBody, CuponBody, CuponesQuery } from './cupones.schemas.js';
 

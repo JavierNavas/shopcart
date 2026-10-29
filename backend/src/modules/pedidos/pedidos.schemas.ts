@@ -1,7 +1,5 @@
 import { z } from 'zod';
-import { fechaConZona, id, numeroOpcional, paginacion } from '../../http/comunes.js';
-
-const MAX_INT = 2_147_483_647;
+import { fechaConZona, id, idOpcional, paginacion } from '../../http/esquemas.js';
 
 export const ESTADOS_PEDIDO = [
   'PendientePago',
@@ -18,7 +16,7 @@ const estado = z.enum(ESTADOS_PEDIDO, `Estado no válido: ${ESTADOS_PEDIDO.join(
 /** Un cliente siempre ve solo los suyos: `idCliente` lo ignora la base. */
 export const pedidosQuery = z.object({
   estado: estado.optional(),
-  idCliente: numeroOpcional(z.number().int('Id no válido').positive('Id no válido').max(MAX_INT, 'Id no válido')),
+  idCliente: idOpcional,
   desde: fechaConZona.optional(),
   hasta: fechaConZona.optional(),
   ...paginacion,

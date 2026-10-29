@@ -1,5 +1,5 @@
 import { leerLista, leerObjeto } from '../../db/json.js';
-import { consultarPagina } from '../../http/comunes.js';
+import { consultarPagina } from '../../http/paginacion.js';
 import type { DireccionFila } from '../direcciones/direcciones.repository.js';
 import { direccion } from '../direcciones/direcciones.service.js';
 import * as repo from './pedidos.repository.js';

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { dinero, fechaConZona, id, montoNoNegativo, paginacion } from '../../http/comunes.js';
+import { dinero, fechaConZona, id, montoNoNegativo, paginacion } from '../../http/esquemas.js';
 
 // Las fechas llevan zona horaria para que no haya dudas de cuándo empieza y termina el cupón.
 const fecha = fechaConZona;

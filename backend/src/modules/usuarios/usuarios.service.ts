@@ -1,4 +1,4 @@
-import { consultarPagina, direccionSql } from '../../http/comunes.js';
+import { consultarPagina, direccionSql } from '../../http/paginacion.js';
 import { hashContrasena } from '../auth/auth.service.js';
 import type { CodigoRol } from '../../types/express.js';
 import * as repo from './usuarios.repository.js';

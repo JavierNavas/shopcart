@@ -1,4 +1,4 @@
-import { idParams } from '../../http/comunes.js';
+import { idParams } from '../../http/esquemas.js';
 import { manejador } from '../../http/manejador.js';
 import { iniciarBody, pagarBody, pagarHeaders } from './checkout.schemas.js';
 import * as servicio from './checkout.service.js';

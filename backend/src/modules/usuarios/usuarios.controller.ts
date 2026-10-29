@@ -1,4 +1,4 @@
-import { idParams } from '../../http/comunes.js';
+import { idParams } from '../../http/esquemas.js';
 import { manejador } from '../../http/manejador.js';
 import { crearBody, estadoBody, listarQuery, rolBody } from './usuarios.schemas.js';
 import * as servicio from './usuarios.service.js';

@@ -1,4 +1,4 @@
-import { consultarPagina } from '../../http/comunes.js';
+import { consultarPagina } from '../../http/paginacion.js';
 import * as repo from './inventario.repository.js';
 import type { AjusteBody, EntradaBody, ExistenciasQuery } from './inventario.schemas.js';
 

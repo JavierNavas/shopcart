@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { numeroOpcional, paginacion } from '../../http/comunes.js';
+import { numeroOpcional, paginacion } from '../../http/esquemas.js';
 
 /** Día de Guatemala (`YYYY-MM-DD`); viaja como DATE, sin hora ni zona. */
 const dia = z.iso
