@@ -178,7 +178,7 @@ Modelo normalizado (3FN). Cada tabla tiene llave primaria `IDNombre`, llaves for
 Nomenclatura: `SP_Modulo_Proceso`, `VW_`, `FU_`, `PK_`, `FK_`, `UQ_`, `CK_`, `DF_`, `IX_`.
 
 <!-- ER:INICIO (generado por database/er/generar.sh; no editar a mano) -->
-**31 tablas, 244 columnas y 54 llaves foráneas**, dibujadas a partir del
+**31 tablas, 245 columnas y 54 llaves foráneas**, dibujadas a partir del
 catálogo de SQL Server (no a mano) y agrupadas por módulo. Clic en la imagen para abrirla a tamaño real.
 
 [![Modelo entidad-relación completo de ShopCart](database/er/ShopCart.svg)](database/er/ShopCart.svg)
