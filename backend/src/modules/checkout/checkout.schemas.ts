@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { dinero, id } from '../../http/comunes.js';
+import { id, montoNoNegativo } from '../../http/comunes.js';
 
 export const iniciarBody = z.object({ idDireccion: id });
 
@@ -12,7 +12,7 @@ export const pagarHeaders = z.object({
 
 export const pagarBody = z.object({
   /** Lo que el cliente vio en pantalla: si no coincide con el total congelado, no se cobra. */
-  totalEsperado: dinero,
+  totalEsperado: montoNoNegativo,
   // Pasarela simulada: solo se reciben los últimos 4 dígitos, nunca el número completo.
   tarjeta: z.object({
     ultimosDigitos: z.string('Indique los últimos 4 dígitos').regex(/^\d{4}$/, 'Deben ser 4 dígitos'),
