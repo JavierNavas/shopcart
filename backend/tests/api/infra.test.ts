@@ -3,7 +3,8 @@ import { Router } from 'express';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { crearApp } from '../../src/app.js';
-import { ESTADO_POR_CODIGO, traducirErrorSql } from '../../src/db/sqlErrors.js';
+import { traducirErrorSql } from '../../src/db/sqlErrors.js';
+import { ESTADO_POR_CODIGO } from '../../src/errors/codigos.js';
 import { AppError } from '../../src/errors/AppError.js';
 
 // Rutas solo de prueba para provocar errores y ver cómo responde el manejador central.
@@ -100,7 +101,7 @@ describe('traducción de errores de SQL Server', () => {
     const codigos = new Set(
       readdirSync(dir)
         .filter((f) => f.endsWith('.sql'))
-        .flatMap((f) => [...readFileSync(new URL(f, dir), 'utf8').matchAll(/N?'([A-Z][A-Z_]+)\|/g)].map((m) => m[1])),
+        .flatMap((f) => [...readFileSync(new URL(f, dir), 'utf8').matchAll(/N?'([A-Z][A-Z_]+)\|/g)].map((m) => m[1] ?? '')),
     );
     expect(codigos.size).toBeGreaterThan(30);
     expect([...codigos].filter((c) => !(c in ESTADO_POR_CODIGO))).toEqual([]);

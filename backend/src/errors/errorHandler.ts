@@ -1,10 +1,10 @@
 import type { ErrorRequestHandler, Request, RequestHandler, Response } from 'express';
 import type { Logger } from 'pino';
 import { logger } from '../logger.js';
-import { AppError, type DetalleError } from './AppError.js';
+import { AppError, errores, type DetalleError } from './AppError.js';
 
 export const noEncontrado: RequestHandler = (_req, _res, next) => {
-  next(new AppError('NO_ENCONTRADO', 404, 'El recurso no existe'));
+  next(errores.noEncontrado());
 };
 
 /** Familia del error, para filtrar el log: qué falló y de quién es la responsabilidad. */
@@ -18,8 +18,6 @@ interface ErrorClasificado {
   sqlNumero?: number;
   stack?: string;
 }
-
-const ERROR_INTERNO = () => new AppError('ERROR_INTERNO', 500, 'Ocurrió un error inesperado');
 
 function clasificar(err: unknown): ErrorClasificado {
   if (err instanceof AppError) {
@@ -40,9 +38,9 @@ function clasificar(err: unknown): ErrorClasificado {
 
   const mensaje = e.message ?? String(err);
   if (typeof e.number === 'number') {
-    return { publico: ERROR_INTERNO(), tipo: 'BASE_DE_DATOS', mensaje, sqlNumero: e.number, stack: e.stack };
+    return { publico: errores.interno(), tipo: 'BASE_DE_DATOS', mensaje, sqlNumero: e.number, stack: e.stack };
   }
-  return { publico: ERROR_INTERNO(), tipo: 'INTERNO', mensaje, stack: e.stack };
+  return { publico: errores.interno(), tipo: 'INTERNO', mensaje, stack: e.stack };
 }
 
 function registrar(req: Request, res: Response, c: ErrorClasificado) {

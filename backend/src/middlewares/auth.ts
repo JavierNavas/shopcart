@@ -1,7 +1,7 @@
 import type { RequestHandler } from 'express';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
-import { AppError } from '../errors/AppError.js';
+import { errores } from '../errors/AppError.js';
 import { verificarAccessToken } from '../modules/auth/tokens.js';
 
 const claims = z.object({
@@ -13,7 +13,7 @@ const claims = z.object({
 export const autenticar: RequestHandler = (req, _res, next) => {
   const [esquema, token] = (req.headers.authorization ?? '').split(' ');
   if (esquema !== 'Bearer' || !token) {
-    next(new AppError('TOKEN_INVALIDO', 401, 'Debe iniciar sesión'));
+    next(errores.sesionRequerida());
     return;
   }
 
@@ -23,9 +23,7 @@ export const autenticar: RequestHandler = (req, _res, next) => {
     next();
   } catch (err) {
     next(
-      err instanceof jwt.TokenExpiredError
-        ? new AppError('TOKEN_EXPIRADO', 401, 'La sesión expiró')
-        : new AppError('TOKEN_INVALIDO', 401, 'La sesión no es válida'),
+      err instanceof jwt.TokenExpiredError ? errores.sesionExpirada() : errores.sesionInvalida(),
     );
   }
 };
@@ -41,6 +39,6 @@ export const autenticarOpcional: RequestHandler = (req, res, next) => {
 
 /** Identidad de la sesión; solo se usa en rutas que ya pasaron por autenticar. */
 export function usuarioDe(req: Parameters<RequestHandler>[0]) {
-  if (!req.usuario) throw new AppError('TOKEN_INVALIDO', 401, 'Debe iniciar sesión');
+  if (!req.usuario) throw errores.sesionRequerida();
   return req.usuario;
 }
