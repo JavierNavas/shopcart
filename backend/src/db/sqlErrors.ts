@@ -38,6 +38,8 @@ const ESTADO_POR_CODIGO: Record<string, number> = {
   PEDIDO_NO_DEVOLVIBLE: 422,
   DEVOLUCION_EXCEDIDA: 422,
   CUENTA_BLOQUEADA: 423,
+  // THROW 50000 de un SP: falla pasajera (por ejemplo, candado ocupado); el cliente puede reintentar.
+  ERROR_INTERNO: 503,
 };
 
 const PRIMER_ERROR_DE_NEGOCIO = 50000;
