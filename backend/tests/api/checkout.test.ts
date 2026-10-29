@@ -3,6 +3,7 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { crearApp } from '../../src/app.js';
 import { firmarAccessToken } from '../../src/modules/auth/tokens.js';
+import { pagarBody } from '../../src/modules/checkout/checkout.schemas.js';
 import { conexionAdmin } from '../helpers/db.js';
 import { crearUsuarioDirecto } from '../helpers/datos.js';
 import { crearVariante } from '../helpers/escenario.js';
@@ -136,5 +137,12 @@ describe('checkout y pago', () => {
 
     const otro = await clienteListo();
     expect((await request(app).post('/api/checkout').set(otro.cliente).send({ idDireccion })).status).toBe(404);
+  });
+});
+
+describe('validación del pago', () => {
+  it('RF-06: acepta un total esperado de Q0.00 (la base admite pedidos sin cobro)', () => {
+    expect(pagarBody.safeParse({ totalEsperado: 0, tarjeta: { ultimosDigitos: '4242' } }).success).toBe(true);
+    expect(pagarBody.safeParse({ totalEsperado: -1, tarjeta: { ultimosDigitos: '4242' } }).success).toBe(false);
   });
 });
