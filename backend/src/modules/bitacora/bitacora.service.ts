@@ -1,3 +1,4 @@
+import { leerObjeto } from '../../db/json.js';
 import { consultarPagina } from '../../http/comunes.js';
 import * as repo from './bitacora.repository.js';
 import type { BitacoraQuery } from './bitacora.schemas.js';
@@ -9,8 +10,8 @@ const registro = (f: repo.BitacoraFila) => ({
   entidad: f.Entidad,
   idEntidad: Number(f.IDEntidad),
   accion: f.Accion,
-  valorAnterior: f.ValorAnterior === null ? null : (JSON.parse(f.ValorAnterior) as unknown),
-  valorNuevo: f.ValorNuevo === null ? null : (JSON.parse(f.ValorNuevo) as unknown),
+  valorAnterior: f.ValorAnterior === null ? null : leerObjeto<unknown>(f.ValorAnterior),
+  valorNuevo: f.ValorNuevo === null ? null : leerObjeto<unknown>(f.ValorNuevo),
   // null = lo hizo el sistema (por ejemplo, la liberación automática de reservas).
   usuario: f.IDUsuario === null ? null : { idUsuario: f.IDUsuario, nombre: f.NombreUsuario, correo: f.CorreoUsuario, rol: f.RolUsuario },
   fecha: f.Fecha,

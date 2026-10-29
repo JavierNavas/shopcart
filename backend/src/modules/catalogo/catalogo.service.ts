@@ -1,3 +1,4 @@
+import { leerLista } from '../../db/json.js';
 import { atributosComoObjeto, consultarPagina, direccionSql } from '../../http/comunes.js';
 import * as repo from './catalogo.repository.js';
 import type {
@@ -22,8 +23,6 @@ interface VarianteJson {
   ExistenciaDisponible: number;
   Atributos?: { Atributo: string; Valor: string }[];
 }
-
-const leerJson = <T>(valor: string | null): T[] => (valor ? (JSON.parse(valor) as T[]) : []);
 
 const atributos = (v: VarianteJson) => atributosComoObjeto(v.Atributos);
 
@@ -53,7 +52,7 @@ function productoBase(fila: repo.DetalleFila) {
     categoria: fila.NombreCategoria,
     nombre: fila.Nombre,
     descripcion: fila.Descripcion,
-    imagenes: leerJson<{ Url: string }>(fila.Imagenes).map((i) => i.Url),
+    imagenes: leerLista<{ Url: string }>(fila.Imagenes).map((i) => i.Url),
   };
 }
 
@@ -63,7 +62,7 @@ function productoAdmin(fila: repo.DetalleFila) {
     activo: fila.Activo,
     creadoEn: fila.CreadoEn,
     actualizadoEn: fila.ActualizadoEn,
-    variantes: leerJson<VarianteJson>(fila.Variantes).map((v) => ({
+    variantes: leerLista<VarianteJson>(fila.Variantes).map((v) => ({
       idVariante: v.IDVariante,
       sku: v.SKU,
       precio: v.Precio,
@@ -79,7 +78,7 @@ function productoAdmin(fila: repo.DetalleFila) {
 function productoPublico(fila: repo.DetalleFila) {
   return {
     ...productoBase(fila),
-    variantes: leerJson<VarianteJson>(fila.Variantes).map((v) => ({
+    variantes: leerLista<VarianteJson>(fila.Variantes).map((v) => ({
       idVariante: v.IDVariante,
       sku: v.SKU,
       precio: v.Precio,

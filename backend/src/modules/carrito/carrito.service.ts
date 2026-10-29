@@ -1,3 +1,4 @@
+import { leerLista } from '../../db/json.js';
 import { atributosComoObjeto } from '../../http/comunes.js';
 import * as repo from './carrito.repository.js';
 
@@ -16,7 +17,7 @@ interface LineaJson {
 
 // Los montos ya vienen calculados por la BD (DECIMAL(18,2)); aquí solo se cambia la forma.
 function carrito(fila: repo.CarritoFila) {
-  const lineas = fila.Lineas ? (JSON.parse(fila.Lineas) as LineaJson[]) : [];
+  const lineas = leerLista<LineaJson>(fila.Lineas);
   return {
     tokenInvitado: fila.TokenInvitado?.toLowerCase() ?? null,
     lineas: lineas.map((l) => ({

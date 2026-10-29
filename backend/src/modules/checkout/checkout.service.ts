@@ -1,3 +1,4 @@
+import { leerLista, leerObjeto } from '../../db/json.js';
 import { direccion } from '../direcciones/direcciones.service.js';
 import type { DireccionFila } from '../direcciones/direcciones.repository.js';
 import { pedido } from '../pedidos/pedidos.service.js';
@@ -31,9 +32,9 @@ function checkout(f: repo.CheckoutFila) {
     estado: f.Estado,
     expiraEn: f.ExpiraEn,
     segundosRestantes: f.SegundosRestantes,
-    direccion: direccion(JSON.parse(f.Direccion) as DireccionFila),
+    direccion: direccion(leerObjeto<DireccionFila>(f.Direccion)),
     cupon: f.CodigoCupon,
-    lineas: (JSON.parse(f.Lineas) as LineaCheckoutJson[]).map(linea),
+    lineas: leerLista<LineaCheckoutJson>(f.Lineas).map(linea),
     resumen: { subtotal: f.Subtotal, descuento: f.Descuento, costoEnvio: f.CostoEnvio, total: f.Total },
   };
 }
