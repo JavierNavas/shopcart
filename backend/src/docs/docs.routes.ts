@@ -78,6 +78,8 @@ export function crearRutasDocs(): Router {
       withDefaultFonts: false,
       hideClientButton: false,
       authentication: { preferredSecurityScheme: 'bearerAuth' },
+      // El token pegado se guarda en el navegador y sobrevive a recargar la página.
+      persistAuth: true,
     }) as unknown as RequestHandler;
     void pagina(req, res, next);
   });
