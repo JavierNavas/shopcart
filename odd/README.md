@@ -71,12 +71,9 @@ permisos de SQL Server; secretos y configuración.
 | [008-bitacora](tasks/008-bitacora.md) | RF-09 | Medio |
 | [idor-transversal](tasks/idor-transversal.md) | RF-01 | Alto |
 | [errores-logs](tasks/errores-logs.md) | Backend | Medio |
-| [documentacion-api](tasks/documentacion-api.md) | Backend | Bajo |
-| [datos-demostracion](tasks/datos-demostracion.md) | Semillas | Bajo |
-| [diagrama-er](tasks/diagrama-er.md) | Entregable | Bajo |
-| [readme-fase-1](tasks/readme-fase-1.md) | Entregable | Bajo |
 | [adopcion-odd](tasks/adopcion-odd.md) | Proceso | Bajo |
 
-Los documentos de la Fase 1 se escribieron después de entregarla, a partir de los commits y de una
+Los cambios de riesgo bajo que se entienden con su commit (README, diagrama entidad-relación,
+documentación del API, datos de demostración) no llevan documento. Los documentos de la Fase 1 se escribieron después de entregarla, a partir de los commits y de una
 corrida de la suite (382/382 el 2026-10-29). El orden prueba → código se comprobó en Git; el rojo de
 cada prueba no se volvió a ejecutar.
