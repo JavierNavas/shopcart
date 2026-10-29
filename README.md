@@ -31,7 +31,7 @@ proyecto encendido).
 
 ## 1. Instalación
 
-**Necesitas:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) abierto (con 4 GB de RAM
+**Requisitos:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) abierto (con 4 GB de RAM
 para Docker), [Git](https://git-scm.com/downloads) y una terminal. Nada más.
 
 ```bash
@@ -41,7 +41,7 @@ cp .env.example .env            # Windows PowerShell: Copy-Item .env.example .en
 docker compose up -d --build
 ```
 
-Los valores de `.env.example` sirven tal cual para probar. En un servidor real cambia `MSSQL_SA_PASSWORD`,
+Los valores de `.env.example` sirven tal cual para probar. En un servidor real cambie `MSSQL_SA_PASSWORD`,
 `DB_APP_PASSWORD` y `JWT_ACCESS_SECRET`. El archivo `.env` nunca se sube a Git.
 
 `docker compose up` enciende tres servicios, en orden:
@@ -52,14 +52,14 @@ Los valores de `.env.example` sirven tal cual para probar. En un servidor real c
 3. **`api`**: el servidor, en el puerto 3000.
 
 La primera vez tarda unos minutos (descarga imágenes). En Mac con chip Apple, SQL Server corre emulado
-(activa *Use Rosetta* en Docker Desktop). Está listo cuando `docker compose ps` muestra `api` como
+(active *Use Rosetta* en Docker Desktop). Está listo cuando `docker compose ps` muestra `api` como
 **healthy**.
 
 **Comprobar que funciona:**
 
 - <http://localhost:3000/api/salud> responde `{"estado":"ok"}`.
-- <http://localhost:3000/api/docs> abre la documentación interactiva (Scalar): busca *Autenticación →
-  Iniciar sesión*, pulsa **Test Request → Send**, copia el `accessToken` y pégalo en *Authentication →
+- <http://localhost:3000/api/docs> abre la documentación interactiva (Scalar): busque *Autenticación →
+  Iniciar sesión*, pulse **Test Request → Send**, copie el `accessToken` y péguelo en *Authentication →
   Bearer Token* para probar el resto. El OpenAPI 3.1 está en <http://localhost:3000/api/openapi.json>
   (se importa en Postman o Insomnia).
 
@@ -115,10 +115,10 @@ docker compose down -v                           # apaga y borra todo, incluidos
 
 | Problema | Solución |
 |----------|----------|
-| `port is already allocated` | Otro programa usa el puerto 3000 o 14333: cambia `API_PORT` o `DB_PORT_HOST` en `.env` |
-| `db` se reinicia una y otra vez | Dale 4 GB a Docker; la contraseña de `sa` necesita 8+ caracteres con mayúscula, minúscula, número y símbolo |
+| `port is already allocated` | Otro programa usa el puerto 3000 o 14333: cambie `API_PORT` o `DB_PORT_HOST` en `.env` |
+| `db` se reinicia una y otra vez | Asigne 4 GB a Docker; la contraseña de `sa` necesita 8+ caracteres con mayúscula, minúscula, número y símbolo |
 | `db-migrate` o `api` fallan | `docker compose logs db-migrate` o `docker compose logs api` muestran el error exacto |
-| `Cannot connect to the Docker daemon` | Abre Docker Desktop y espera a *Engine running* |
+| `Cannot connect to the Docker daemon` | Abra Docker Desktop y espere a *Engine running* |
 
 Cliente gráfico de base de datos (Azure Data Studio, DBeaver): servidor `localhost`, puerto `14333`,
 usuario `sa`, contraseña la de `MSSQL_SA_PASSWORD`, con *trust server certificate*.
@@ -337,12 +337,13 @@ errores y ejemplos para probar) está en <http://localhost:3000/api/docs>.**
 | Reportes | `/admin/reportes/resumen`, `/ventas`, `/ventas-por-categoria`, `/top-productos`, `/carritos-abandonados` | Administrador |
 | Bitácora | `GET /admin/bitacora` (filtros por módulo, entidad, usuario, acción y fechas) | Administrador |
 
-**Para probar una compra completa en Scalar:** inicia sesión como `cliente1@shopcart.gt`, agrega un
-producto al carrito, registra una dirección, inicia el checkout y paga con cualquier UUID en
-`Idempotency-Key`. Repite el mismo pago: obtienes el mismo pedido con `Idempotent-Replayed: true`.
+**Para probar una compra completa en Scalar:** inicie sesión como `cliente1@shopcart.gt`, agregue un
+producto al carrito, registre una dirección, inicie el checkout y pague con cualquier UUID en
+`Idempotency-Key`. Si repite el mismo pago, obtiene el mismo pedido con `Idempotent-Replayed: true`.
+La guía completa, paso a paso, está en la portada de <http://localhost:3000/api/docs>.
 
 **Códigos de respuesta:** `400` datos inválidos · `401` sin sesión · `402` pago rechazado · `403` el rol no
-tiene permiso · `404` no existe (o no es tuyo) · `409` conflicto · `422` regla de negocio · `423` cuenta
+tiene permiso · `404` no existe (o no le pertenece) · `409` conflicto · `422` regla de negocio · `423` cuenta
 bloqueada · `429` demasiados intentos.
 
 ---
