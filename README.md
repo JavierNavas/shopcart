@@ -97,7 +97,7 @@ de pedidos, inventario, catálogo y bitácora entre 17 y 64 ms; reportes del das
 docker compose --profile dev run --build --rm dev npm --prefix backend test
 ```
 
-Corren 380 pruebas contra `ShopCart_Test`: restricciones de las tablas, cada procedimiento almacenado,
+Corren 382 pruebas contra `ShopCart_Test`: restricciones de las tablas, cada procedimiento almacenado,
 cada endpoint, concurrencia (última unidad, cupones y pagos simultáneos), idempotencia y que un cliente
 nunca alcance datos de otro. La primera vez instala dependencias (un par de minutos). Al final debe decir
 **Tests … passed**. También: `npm --prefix backend run typecheck` y `run lint` con el mismo prefijo.
@@ -353,6 +353,10 @@ bloqueada · `429` demasiados intentos.
 Git Flow: `main` recibe solo las entregas (tag `fase-1`), `develop` integra lo terminado, y cada cambio se
 hace en una rama `feature/`, `fix/`, `docs/` o `test/` que vuelve a `develop` con `git merge --no-ff`.
 Commits pequeños con Conventional Commits en español (`feat(api): …`, `test(bd): …`, `docs: …`).
+
+El trabajo se sigue con ODD (Organic Driven Development): cada funcionalidad tiene un documento en
+[`odd/tasks/`](odd/README.md) con los requisitos que cubre, sus tareas con los commits que las
+resolvieron, su nivel de riesgo y la evidencia de sus pruebas.
 
 El diagrama entidad-relación se regenera desde el esquema real con `database/er/generar.sh` (con la base
 levantada); una prueba automática falla si la imagen no coincide con la base.
