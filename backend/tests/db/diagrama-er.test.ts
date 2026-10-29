@@ -72,9 +72,15 @@ describe('diagrama entidad-relación', () => {
     expect((await leer(join(DIR_ER, 'huella.txt'))).trim()).toBe(hash.digest('hex'));
   });
 
+  it('el diagrama completo se entrega también en PDF', async () => {
+    expect(await readdir(DIR_ER)).toContain('ShopCart.pdf');
+  });
+
   it('el README muestra la imagen completa y la de cada módulo', async () => {
     const readme = await leer(join(RAIZ, 'README.md'));
     expect(readme).toContain('database/er/ShopCart.svg');
+    expect(readme.indexOf('database/er/ShopCart.pdf')).toBeGreaterThan(-1);
+    expect(readme.indexOf('database/er/ShopCart.pdf')).toBeLessThan(readme.indexOf('## Índice'));
     for (const { archivo } of diagramas.modulos) {
       expect(readme).toContain(`database/er/${archivo.replace(/\.mmd$/, '.svg')}`);
     }
