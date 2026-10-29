@@ -22,7 +22,11 @@ export const registroBody = z.object({
   contrasena: contrasenaSegura,
   nombres: nombre,
   apellidos: nombre,
-  telefono: z.string().trim().regex(/^[0-9]{8,15}$/, 'Teléfono de 8 a 15 dígitos').optional(),
+  telefono: z
+    .string()
+    .trim()
+    .regex(/^[0-9]{8,15}$/, 'Teléfono de 8 a 15 dígitos')
+    .optional(),
 });
 
 export const loginBody = z.object({

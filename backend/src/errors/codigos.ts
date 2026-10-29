@@ -48,11 +48,7 @@ export type CodigoBase = keyof typeof ESTADO_POR_CODIGO;
 
 /** Códigos que arma el propio API (sesión, límites y cuerpo de la petición). */
 export type CodigoApi =
-  | 'TOKEN_INVALIDO'
-  | 'TOKEN_EXPIRADO'
-  | 'DEMASIADOS_INTENTOS'
-  | 'CUERPO_DEMASIADO_GRANDE'
-  | 'SOLICITUD_INVALIDA';
+  'TOKEN_INVALIDO' | 'TOKEN_EXPIRADO' | 'DEMASIADOS_INTENTOS' | 'CUERPO_DEMASIADO_GRANDE' | 'SOLICITUD_INVALIDA';
 
 /** Todo código que puede recibir el frontend en `error.code`. */
 export type CodigoError = CodigoBase | CodigoApi;

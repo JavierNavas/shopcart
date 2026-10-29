@@ -46,13 +46,20 @@ async function devolverUna(c: Compra) {
     IDUsuarioAccion: entero(operador),
     IDPedido: entero(c.idPedido),
     Motivo: { type: sql.NVarChar(250), value: 'Prueba de reportes' },
-    Lineas: { type: sql.NVarChar(sql.MAX), value: JSON.stringify([{ IDPedidoDetalle: c.lineas[0]?.idPedidoDetalle, Cantidad: 1 }]) },
+    Lineas: {
+      type: sql.NVarChar(sql.MAX),
+      value: JSON.stringify([{ IDPedidoDetalle: c.lineas[0]?.idPedidoDetalle, Cantidad: 1 }]),
+    },
   });
 }
 
 const periodo = (desde: Date, hasta: Date) => ({ Desde: fecha(desde), Hasta: fecha(hasta) });
 
-async function reporte<T>(sp: string, params: Record<string, { type: sql.ISqlType | (() => sql.ISqlType); value: unknown }>, quien = idAdmin) {
+async function reporte<T>(
+  sp: string,
+  params: Record<string, { type: sql.ISqlType | (() => sql.ISqlType); value: unknown }>,
+  quien = idAdmin,
+) {
   return (await ejecutarSp<T>(app, sp, { IDUsuarioAccion: entero(quien), ...params })).recordset;
 }
 
@@ -83,7 +90,12 @@ async function semanaDePrueba() {
   if (!a || !b || !c || !d) throw new Error('compras incompletas');
   await cambiar(c.idPedido, 'Cancelado');
   await devolverUna(d);
-  await Promise.all([mover(a, mas(lunes, 0, 12)), mover(b, mas(lunes, 1, 3)), mover(c, mas(lunes, 0, 13)), mover(d, mas(lunes, 2, 12))]);
+  await Promise.all([
+    mover(a, mas(lunes, 0, 12)),
+    mover(b, mas(lunes, 1, 3)),
+    mover(c, mas(lunes, 0, 13)),
+    mover(d, mas(lunes, 2, 12)),
+  ]);
   return { lunes, a, b, c, d };
 }
 
@@ -107,7 +119,15 @@ describe('FR-701: ventas por día, semana y mes', () => {
       Agrupacion: { type: sql.VarChar(10), value: 'SEMANA' },
       ...periodo(lunes, mas(lunes, 6)),
     });
-    expect(semanas).toEqual([expect.objectContaining({ Pedidos: 3, VentasBrutas: 455, Devoluciones: 100, VentasNetas: 355, TicketPromedio: 118.33 })]);
+    expect(semanas).toEqual([
+      expect.objectContaining({
+        Pedidos: 3,
+        VentasBrutas: 455,
+        Devoluciones: 100,
+        VentasNetas: 355,
+        TicketPromedio: 118.33,
+      }),
+    ]);
 
     const meses = await reporte<FilaVentas>('dbo.SP_Reportes_Ventas', {
       Agrupacion: { type: sql.VarChar(10), value: 'MES' },
@@ -135,24 +155,33 @@ describe('FR-701: ventas por día, semana y mes', () => {
 describe('FR-703..704: categorías y productos más vendidos', () => {
   it('ventas netas por categoría (sin envío) y top de productos por unidades netas', async () => {
     const { lunes, a, b } = await semanaDePrueba();
-    const categorias = await reporte<{ IDCategoria: number; Unidades: number; Ventas: number; Pedidos: number; Porcentaje: number }>(
-      'dbo.SP_Reportes_VentasPorCategoria',
-      periodo(lunes, mas(lunes, 6)),
-    );
+    const categorias = await reporte<{
+      IDCategoria: number;
+      Unidades: number;
+      Ventas: number;
+      Pedidos: number;
+      Porcentaje: number;
+    }>('dbo.SP_Reportes_VentasPorCategoria', periodo(lunes, mas(lunes, 6)));
     const idCategoria = async (c: Compra) =>
-      (await admin.request().input('id', c.lineas[0]?.idPedidoDetalle).query<{ ID: number }>(
-        'SELECT IDCategoria AS ID FROM dbo.PedidoDetalle WHERE IDPedidoDetalle = @id',
-      )).recordset[0]?.ID;
+      (
+        await admin
+          .request()
+          .input('id', c.lineas[0]?.idPedidoDetalle)
+          .query<{ ID: number }>('SELECT IDCategoria AS ID FROM dbo.PedidoDetalle WHERE IDPedidoDetalle = @id')
+      ).recordset[0]?.ID;
     // La categoría de D no aparece: su única unidad se devolvió.
     expect(categorias.map((x) => [x.IDCategoria, x.Pedidos, x.Unidades, x.Ventas, x.Porcentaje])).toEqual([
       [await idCategoria(a), 1, 2, 200, 80],
       [await idCategoria(b), 1, 1, 50, 20],
     ]);
 
-    const top = await reporte<{ IDProducto: number; Unidades: number; Ventas: number }>('dbo.SP_Reportes_TopProductos', {
-      ...periodo(lunes, mas(lunes, 6)),
-      Limite: entero(10),
-    });
+    const top = await reporte<{ IDProducto: number; Unidades: number; Ventas: number }>(
+      'dbo.SP_Reportes_TopProductos',
+      {
+        ...periodo(lunes, mas(lunes, 6)),
+        Limite: entero(10),
+      },
+    );
     expect(top.map((t) => [t.Unidades, t.Ventas])).toEqual([
       [2, 200],
       [1, 50],
@@ -179,15 +208,28 @@ describe('FR-705: carritos abandonados', () => {
       });
     await agregar(idUsuario);
     const token = (await agregar(null)).recordset[0]?.TokenInvitado;
-    await admin.request().input('id', idUsuario).input('cuando', mas(lunes, 0, 12))
+    await admin
+      .request()
+      .input('id', idUsuario)
+      .input('cuando', mas(lunes, 0, 12))
       .query("UPDATE dbo.Carritos SET UltimaActividadEn = @cuando WHERE IDUsuario = @id AND Estado = 'Activo'");
-    await admin.request().input('token', token).input('cuando', mas(lunes, 0, 15))
+    await admin
+      .request()
+      .input('token', token)
+      .input('cuando', mas(lunes, 0, 15))
       .query('UPDATE dbo.Carritos SET UltimaActividadEn = @cuando WHERE TokenInvitado = @token');
 
-    const lista = await reporte<{ IDCliente: number | null; CantidadArticulos: number; Subtotal: number; TotalFilas: number }>(
-      'dbo.SP_Reportes_CarritosAbandonados',
-      { Horas: entero(null), ...periodo(lunes, lunes), Pagina: entero(1), TamanoPagina: entero(20) },
-    );
+    const lista = await reporte<{
+      IDCliente: number | null;
+      CantidadArticulos: number;
+      Subtotal: number;
+      TotalFilas: number;
+    }>('dbo.SP_Reportes_CarritosAbandonados', {
+      Horas: entero(null),
+      ...periodo(lunes, lunes),
+      Pagina: entero(1),
+      TamanoPagina: entero(20),
+    });
     expect(lista).toEqual([
       expect.objectContaining({ IDCliente: null, CantidadArticulos: 3, Subtotal: 75, TotalFilas: 2 }),
       expect.objectContaining({ IDCliente: idUsuario, CantidadArticulos: 3, Subtotal: 75 }),
@@ -203,17 +245,22 @@ describe('FR-705: carritos abandonados', () => {
       IDVariante: entero(idVariante),
       Cantidad: entero(1),
     });
-    await admin.request().input('id', idUsuario).input('cuando', new Date(Date.now() - 3 * 3_600_000))
+    await admin
+      .request()
+      .input('id', idUsuario)
+      .input('cuando', new Date(Date.now() - 3 * 3_600_000))
       .query("UPDATE dbo.Carritos SET UltimaActividadEn = @cuando WHERE IDUsuario = @id AND Estado = 'Activo'");
     const hoy = new Date(Date.now() - 6 * 3_600_000);
     const hoyLocal = new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth(), hoy.getUTCDate()));
     const buscar = async (horas: number) =>
-      (await reporte<{ IDCliente: number | null }>('dbo.SP_Reportes_CarritosAbandonados', {
-        Horas: entero(horas),
-        ...periodo(mas(hoyLocal, -1), hoyLocal),
-        Pagina: entero(1),
-        TamanoPagina: entero(100),
-      })).some((c) => c.IDCliente === idUsuario);
+      (
+        await reporte<{ IDCliente: number | null }>('dbo.SP_Reportes_CarritosAbandonados', {
+          Horas: entero(horas),
+          ...periodo(mas(hoyLocal, -1), hoyLocal),
+          Pagina: entero(1),
+          TamanoPagina: entero(100),
+        })
+      ).some((c) => c.IDCliente === idUsuario);
 
     expect(await buscar(2)).toBe(true);
     expect(await buscar(24)).toBe(false);

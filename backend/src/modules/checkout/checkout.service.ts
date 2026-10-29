@@ -39,9 +39,12 @@ function checkout(f: repo.CheckoutFila) {
   };
 }
 
-export const iniciar = async (idUsuario: number, idDireccion: number) => checkout(await repo.iniciar(idUsuario, idDireccion));
-export const obtener = async (idUsuario: number, idCheckout: number) => checkout(await repo.obtener(idUsuario, idCheckout));
-export const cancelar = async (idUsuario: number, idCheckout: number) => checkout(await repo.cancelar(idUsuario, idCheckout));
+export const iniciar = async (idUsuario: number, idDireccion: number) =>
+  checkout(await repo.iniciar(idUsuario, idDireccion));
+export const obtener = async (idUsuario: number, idCheckout: number) =>
+  checkout(await repo.obtener(idUsuario, idCheckout));
+export const cancelar = async (idUsuario: number, idCheckout: number) =>
+  checkout(await repo.cancelar(idUsuario, idCheckout));
 
 export async function pagar(idUsuario: number, idCheckout: number, clave: string, datos: PagarBody) {
   const fila = await repo.pagar(idUsuario, idCheckout, clave, datos.totalEsperado, datos.tarjeta.ultimosDigitos);

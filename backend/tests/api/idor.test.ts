@@ -51,7 +51,8 @@ beforeAll(async () => {
 });
 
 const direccionDeB = () => fila('SELECT * FROM dbo.Direcciones WHERE IDDireccion = @id', deB.idDireccion);
-const checkoutDeB = () => fila('SELECT Estado, Total, ExpiraEn FROM dbo.Checkouts WHERE IDCheckout = @id', deB.idCheckout);
+const checkoutDeB = () =>
+  fila('SELECT Estado, Total, ExpiraEn FROM dbo.Checkouts WHERE IDCheckout = @id', deB.idCheckout);
 const pedidoDeB = () =>
   fila('SELECT IDEstadoPedido, Total, ActualizadoEn FROM dbo.Pedidos WHERE IDPedido = @id', deB.pedido.idPedido);
 
@@ -65,8 +66,21 @@ describe('un cliente no alcanza los recursos de otro', () => {
       departamento: 'Guatemala',
       telefono: '55550000',
     };
-    await probarIdor({ app, metodo: 'put', rutaRecursoDeB: `/api/direcciones/${deB.idDireccion}`, tokenDeA, body, leerRecursoDeB: direccionDeB });
-    await probarIdor({ app, metodo: 'delete', rutaRecursoDeB: `/api/direcciones/${deB.idDireccion}`, tokenDeA, leerRecursoDeB: direccionDeB });
+    await probarIdor({
+      app,
+      metodo: 'put',
+      rutaRecursoDeB: `/api/direcciones/${deB.idDireccion}`,
+      tokenDeA,
+      body,
+      leerRecursoDeB: direccionDeB,
+    });
+    await probarIdor({
+      app,
+      metodo: 'delete',
+      rutaRecursoDeB: `/api/direcciones/${deB.idDireccion}`,
+      tokenDeA,
+      leerRecursoDeB: direccionDeB,
+    });
   });
 
   it('checkout: ver, cancelar y pagar el de otro → 404, sin liberar su reserva ni crear pedido', async () => {
@@ -82,7 +96,9 @@ describe('un cliente no alcanza los recursos de otro', () => {
       .send({ totalEsperado: deB.total, tarjeta: { ultimosDigitos: '4242' } });
     expect([pago.status, pago.body.error.code]).toEqual([404, 'NO_ENCONTRADO']);
     expect(await checkoutDeB()).toEqual(antes);
-    expect(await fila('SELECT COUNT(*) AS n FROM dbo.Pedidos WHERE IDCheckout = @id', deB.idCheckout)).toEqual({ n: 0 });
+    expect(await fila('SELECT COUNT(*) AS n FROM dbo.Pedidos WHERE IDCheckout = @id', deB.idCheckout)).toEqual({
+      n: 0,
+    });
   });
 
   it('pedidos: ver y cancelar el de otro → 404 y sigue igual', async () => {

@@ -93,7 +93,12 @@ describe('log de errores', () => {
     const res = await request(app).get('/api/sql');
     expect(res.status).toBe(500);
     expect(JSON.stringify(res.body)).not.toContain('NoExiste');
-    expect(errores()[0]).toMatchObject({ nivel: 'error', tipo: 'BASE_DE_DATOS', sqlNumero: 208, codigo: 'ERROR_INTERNO' });
+    expect(errores()[0]).toMatchObject({
+      nivel: 'error',
+      tipo: 'BASE_DE_DATOS',
+      sqlNumero: 208,
+      codigo: 'ERROR_INTERNO',
+    });
   });
 
   it('un error de validación guarda qué campos fallaron', async () => {

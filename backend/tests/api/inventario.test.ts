@@ -78,7 +78,10 @@ describe('consultas', () => {
     const id = await varianteVacia();
     await entrada(id, { cantidad: 5 });
     await ajuste(id, { cantidad: -1, motivo: 'Conteo' });
-    const res = await request(app).get(`/api/inventario/variantes/${id}/kardex`).query({ pageSize: 1 }).set(comoOperador);
+    const res = await request(app)
+      .get(`/api/inventario/variantes/${id}/kardex`)
+      .query({ pageSize: 1 })
+      .set(comoOperador);
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ page: 1, pageSize: 1, total: 2 });
     expect(res.body.items[0]).toMatchObject({
@@ -93,7 +96,10 @@ describe('consultas', () => {
 
   it('lista existencias con búsqueda y agotados', async () => {
     const { sku } = await crearVariante(await conexionAdmin(), { ExistenciaFisica: 0 });
-    const res = await request(app).get('/api/inventario/existencias').query({ busqueda: sku, soloAgotados: true }).set(comoOperador);
+    const res = await request(app)
+      .get('/api/inventario/existencias')
+      .query({ busqueda: sku, soloAgotados: true })
+      .set(comoOperador);
     expect(res.status).toBe(200);
     expect(res.body.items).toEqual([expect.objectContaining({ sku, existenciaDisponible: 0 })]);
   });

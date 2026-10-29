@@ -70,9 +70,12 @@ export const eliminarProducto = manejador({ params: idParams }, async ({ params,
   res.json(await servicio.eliminarProducto(sesion.idUsuario, params.id));
 });
 
-export const agregarVariante = manejador({ params: idParams, body: varianteBody }, async ({ params, body, sesion }, res) => {
-  res.status(201).json({ producto: await servicio.agregarVariante(sesion.idUsuario, params.id, body) });
-});
+export const agregarVariante = manejador(
+  { params: idParams, body: varianteBody },
+  async ({ params, body, sesion }, res) => {
+    res.status(201).json({ producto: await servicio.agregarVariante(sesion.idUsuario, params.id, body) });
+  },
+);
 
 export const actualizarVariante = manejador(
   { params: idParams, body: varianteActualizarBody },

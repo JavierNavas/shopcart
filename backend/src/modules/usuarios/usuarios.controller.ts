@@ -17,9 +17,12 @@ export const crear = manejador({ body: crearBody }, async ({ body, sesion }, res
   res.status(201).json({ usuario: await servicio.crear(sesion.idUsuario, body) });
 });
 
-export const cambiarEstado = manejador({ params: idParams, body: estadoBody }, async ({ params, body, sesion }, res) => {
-  res.json({ usuario: await servicio.cambiarEstado(sesion.idUsuario, params.id, body.activo) });
-});
+export const cambiarEstado = manejador(
+  { params: idParams, body: estadoBody },
+  async ({ params, body, sesion }, res) => {
+    res.json({ usuario: await servicio.cambiarEstado(sesion.idUsuario, params.id, body.activo) });
+  },
+);
 
 export const cambiarRol = manejador({ params: idParams, body: rolBody }, async ({ params, body, sesion }, res) => {
   res.json({ usuario: await servicio.cambiarRol(sesion.idUsuario, params.id, body.rol) });

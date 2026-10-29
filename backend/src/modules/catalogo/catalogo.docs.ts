@@ -42,7 +42,8 @@ export const operaciones: Operacion[] = [
     ruta: '/catalogo/productos/:id',
     etiqueta: tienda,
     resumen: 'Detalle de un producto',
-    descripcion: 'Imágenes y variantes activas con su existencia disponible (no muestra existencia física ni reservada).',
+    descripcion:
+      'Imágenes y variantes activas con su existencia disponible (no muestra existencia física ni reservada).',
     acceso: 'publico',
     params: idParams,
     respuestas: { 200: '`{ producto }`', 404: 'No existe o no está activo (`NO_ENCONTRADO`)' },
@@ -178,7 +179,8 @@ export const operaciones: Operacion[] = [
     ruta: '/admin/catalogo/variantes/:id',
     etiqueta: admin,
     resumen: 'Cambiar precio o estado de una variante',
-    descripcion: 'El cambio de precio queda en bitácora con el valor anterior y el nuevo. El SKU y los atributos no cambian.',
+    descripcion:
+      'El cambio de precio queda en bitácora con el valor anterior y el nuevo. El SKU y los atributos no cambian.',
     acceso,
     params: idParams,
     body: varianteActualizarBody,

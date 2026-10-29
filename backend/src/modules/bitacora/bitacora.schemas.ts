@@ -8,7 +8,9 @@ export const ACCIONES = ['CREAR', 'MODIFICAR', 'DESACTIVAR', 'REACTIVAR', 'CAMBI
 export const bitacoraQuery = z.object({
   modulo: z.enum(MODULOS, `Módulo no válido: ${MODULOS.join(', ')}`).optional(),
   entidad: z.string().trim().min(1).max(50, 'Máximo 50 caracteres').optional(),
-  idEntidad: numeroOpcional(z.number().int('Id no válido').positive('Id no válido').max(Number.MAX_SAFE_INTEGER, 'Id no válido')),
+  idEntidad: numeroOpcional(
+    z.number().int('Id no válido').positive('Id no válido').max(Number.MAX_SAFE_INTEGER, 'Id no válido'),
+  ),
   idUsuario: idOpcional,
   accion: z.enum(ACCIONES, `Acción no válida: ${ACCIONES.join(', ')}`).optional(),
   desde: fechaConZona.optional(),

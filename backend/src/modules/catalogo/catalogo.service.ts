@@ -121,7 +121,8 @@ export async function buscar(q: BusquedaQuery, incluirInactivos = false) {
   }));
 }
 
-export const detallePublico = async (idProducto: number) => productoPublico(await repo.obtenerProducto(idProducto, true));
+export const detallePublico = async (idProducto: number) =>
+  productoPublico(await repo.obtenerProducto(idProducto, true));
 export const categoriasPublicas = async () => (await repo.listarCategorias(false)).map(categoriaPublica);
 
 // ---- Administración ----
@@ -133,15 +134,20 @@ export const crearCategoria = async (idAccion: number, datos: CategoriaBody) =>
   categoria(await repo.crearCategoria(idAccion, datos.nombre, datos.descripcion ?? null));
 
 export const actualizarCategoria = async (idAccion: number, idCategoria: number, datos: CategoriaActualizarBody) =>
-  categoria(await repo.actualizarCategoria(idAccion, idCategoria, { ...datos, descripcion: datos.descripcion ?? null }));
+  categoria(
+    await repo.actualizarCategoria(idAccion, idCategoria, { ...datos, descripcion: datos.descripcion ?? null }),
+  );
 
-export const eliminarCategoria = (idAccion: number, idCategoria: number) => repo.eliminarCategoria(idAccion, idCategoria);
+export const eliminarCategoria = (idAccion: number, idCategoria: number) =>
+  repo.eliminarCategoria(idAccion, idCategoria);
 
 export const crearProducto = async (idAccion: number, datos: ProductoBody) =>
   productoAdmin(await repo.crearProducto(idAccion, { ...datos, descripcion: datos.descripcion ?? null }));
 
 export const actualizarProducto = async (idAccion: number, idProducto: number, datos: ProductoActualizarBody) =>
-  productoAdmin(await repo.actualizarProducto(idAccion, idProducto, { ...datos, descripcion: datos.descripcion ?? null }));
+  productoAdmin(
+    await repo.actualizarProducto(idAccion, idProducto, { ...datos, descripcion: datos.descripcion ?? null }),
+  );
 
 export const eliminarProducto = async (idAccion: number, idProducto: number) => ({
   accion: (await repo.eliminarProducto(idAccion, idProducto)).Accion,

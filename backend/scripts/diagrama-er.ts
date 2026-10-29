@@ -74,7 +74,9 @@ async function consultar<T>(pool: sql.ConnectionPool, consulta: string): Promise
 }
 
 async function leerCatalogo(pool: sql.ConnectionPool) {
-  const columnas = await consultar<Columna>(pool, `
+  const columnas = await consultar<Columna>(
+    pool,
+    `
     SELECT t.name AS tabla, c.name AS columna, ty.name AS tipo, c.max_length, c.precision, c.scale,
            c.is_nullable, c.is_identity, c.is_computed, dc.definition AS defecto
     FROM sys.tables t
@@ -82,8 +84,11 @@ async function leerCatalogo(pool: sql.ConnectionPool) {
     JOIN sys.types ty ON ty.user_type_id = c.user_type_id
     LEFT JOIN sys.default_constraints dc ON dc.parent_object_id = c.object_id AND dc.parent_column_id = c.column_id
     WHERE t.name <> 'SchemaVersiones'
-    ORDER BY t.name, c.column_id`);
-  const indices = await consultar<Indice>(pool, `
+    ORDER BY t.name, c.column_id`,
+  );
+  const indices = await consultar<Indice>(
+    pool,
+    `
     SELECT t.name AS tabla, i.name AS indice, i.is_primary_key, i.has_filter,
            STRING_AGG(c.name, ',') WITHIN GROUP (ORDER BY ic.key_ordinal) AS columnas
     FROM sys.indexes i
@@ -92,8 +97,11 @@ async function leerCatalogo(pool: sql.ConnectionPool) {
     JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
     WHERE i.is_unique = 1 AND t.name <> 'SchemaVersiones'
     GROUP BY t.name, i.name, i.is_primary_key, i.has_filter
-    ORDER BY t.name, i.name`);
-  const foraneas = await consultar<LlaveForanea>(pool, `
+    ORDER BY t.name, i.name`,
+  );
+  const foraneas = await consultar<LlaveForanea>(
+    pool,
+    `
     SELECT OBJECT_NAME(fk.parent_object_id) AS hija, OBJECT_NAME(fk.referenced_object_id) AS padre,
            STRING_AGG(c.name, ',') WITHIN GROUP (ORDER BY fkc.constraint_column_id) AS columnas,
            STRING_AGG(r.name, ',') WITHIN GROUP (ORDER BY fkc.constraint_column_id) AS referenciadas,
@@ -103,7 +111,8 @@ async function leerCatalogo(pool: sql.ConnectionPool) {
     JOIN sys.columns c ON c.object_id = fkc.parent_object_id AND c.column_id = fkc.parent_column_id
     JOIN sys.columns r ON r.object_id = fkc.referenced_object_id AND r.column_id = fkc.referenced_column_id
     GROUP BY fk.name, fk.parent_object_id, fk.referenced_object_id
-    ORDER BY hija, columnas`);
+    ORDER BY hija, columnas`,
+  );
   return { columnas, indices, foraneas };
 }
 
@@ -150,7 +159,9 @@ function escapar(texto: string): string {
 
 function construir(columnas: Columna[], indices: Indice[], foraneas: LlaveForanea[]) {
   const unicas = indices.filter((i) => !i.is_primary_key);
-  const enPk = new Set(indices.filter((i) => i.is_primary_key).flatMap((i) => i.columnas.split(',').map((c) => `${i.tabla}.${c}`)));
+  const enPk = new Set(
+    indices.filter((i) => i.is_primary_key).flatMap((i) => i.columnas.split(',').map((c) => `${i.tabla}.${c}`)),
+  );
   const enFk = new Set(foraneas.flatMap((f) => f.columnas.split(',').map((c) => `${f.hija}.${c}`)));
 
   function fila(c: Columna): string {
@@ -228,7 +239,9 @@ export async function generarDiagramas(pool: sql.ConnectionPool): Promise<Diagra
   const modulos = await leerModulos(new Set(columnas.map((c) => c.tabla)));
   const orden = modulos.flatMap((m) => m.tablas);
   const posicion = (t: string) => orden.indexOf(t);
-  const fks = [...foraneas].sort((a, b) => posicion(a.hija) - posicion(b.hija) || posicion(a.padre) - posicion(b.padre));
+  const fks = [...foraneas].sort(
+    (a, b) => posicion(a.hija) - posicion(b.hija) || posicion(a.padre) - posicion(b.padre),
+  );
   const { tabla, vecina, relacion } = construir(columnas, indices, fks);
 
   function grupo(m: Modulo, i: number): string[] {

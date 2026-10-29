@@ -36,8 +36,7 @@ export async function crearUsuarioDirecto(
     .input('Correo', sql.NVarChar(254), correo)
     .input('Hash', sql.VarChar(255), hashFalso())
     .input('Rol', sql.VarChar(20), opciones.rol ?? 'CLIENTE')
-    .input('Activo', sql.Bit, opciones.activo ?? true)
-    .query<{ IDUsuario: number }>(`
+    .input('Activo', sql.Bit, opciones.activo ?? true).query<{ IDUsuario: number }>(`
       INSERT INTO dbo.Usuarios (IDRol, Correo, HashContrasena, Nombres, Apellidos, Activo)
       OUTPUT inserted.IDUsuario
       SELECT IDRol, @Correo, @Hash, N'Prueba', N'Usuario', @Activo

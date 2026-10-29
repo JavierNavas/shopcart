@@ -12,7 +12,9 @@ interface Operacion {
   tags?: string[];
   security?: unknown[];
   parameters?: { name: string; in: string; required?: boolean; schema: Record<string, unknown> }[];
-  requestBody?: { content: { 'application/json': { schema: { required?: string[]; properties: Record<string, unknown> } } } };
+  requestBody?: {
+    content: { 'application/json': { schema: { required?: string[]; properties: Record<string, unknown> } } };
+  };
   responses: Record<string, unknown>;
 }
 interface Documento {
@@ -30,7 +32,9 @@ beforeAll(async () => {
 });
 
 const operaciones = () =>
-  Object.entries(doc.paths).flatMap(([ruta, metodos]) => Object.entries(metodos).map(([metodo, op]) => ({ ruta, metodo, op })));
+  Object.entries(doc.paths).flatMap(([ruta, metodos]) =>
+    Object.entries(metodos).map(([metodo, op]) => ({ ruta, metodo, op })),
+  );
 const op = (metodo: string, ruta: string) => doc.paths[ruta]?.[metodo] as Operacion;
 
 /** Cuenta las rutas registradas en Express (recorre los routers anidados). */
@@ -80,7 +84,10 @@ describe('documento OpenAPI', () => {
 
   it('la query y la ruta se documentan como parámetros', () => {
     const busqueda = op('get', '/catalogo/productos').parameters ?? [];
-    expect(busqueda.find((p) => p.name === 'sort')).toMatchObject({ in: 'query', schema: { enum: ['nombre', 'precio', 'recientes'] } });
+    expect(busqueda.find((p) => p.name === 'sort')).toMatchObject({
+      in: 'query',
+      schema: { enum: ['nombre', 'precio', 'recientes'] },
+    });
     expect(busqueda.find((p) => p.name === 'pageSize')?.schema).toMatchObject({ maximum: 100 });
 
     expect(op('get', '/catalogo/productos/{id}').parameters).toEqual([
@@ -105,8 +112,17 @@ describe('guía para probar el API', () => {
   it('la portada explica el recorrido: login, token una sola vez, cabeceras especiales y compra por rol', () => {
     const guia = doc.info.description;
     for (const texto of [
-      'admin@shopcart.gt', 'operador@shopcart.gt', 'cliente1@shopcart.gt', 'cliente2@shopcart.gt',
-      'accessToken', 'una sola vez', '15 minutos', 'Idempotency-Key', 'X-Carrito-Token', 'BIENVENIDA10', '0000',
+      'admin@shopcart.gt',
+      'operador@shopcart.gt',
+      'cliente1@shopcart.gt',
+      'cliente2@shopcart.gt',
+      'accessToken',
+      'una sola vez',
+      '15 minutos',
+      'Idempotency-Key',
+      'X-Carrito-Token',
+      'BIENVENIDA10',
+      '0000',
     ]) {
       expect(guia, texto).toContain(texto);
     }

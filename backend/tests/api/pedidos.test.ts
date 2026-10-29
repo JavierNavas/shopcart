@@ -32,7 +32,10 @@ describe('pedidos del cliente', () => {
     const cliente = bearer(compra.idUsuario, 'CLIENTE');
 
     const lista = await request(app).get('/api/pedidos').set(cliente);
-    expect(lista.body).toMatchObject({ total: 1, items: [expect.objectContaining({ idPedido: compra.idPedido, estado: 'Pagado' })] });
+    expect(lista.body).toMatchObject({
+      total: 1,
+      items: [expect.objectContaining({ idPedido: compra.idPedido, estado: 'Pagado' })],
+    });
 
     const detalle = await request(app).get(`/api/pedidos/${compra.idPedido}`).set(cliente);
     expect(detalle.body.pedido).toMatchObject({
@@ -63,13 +66,17 @@ describe('pedidos del cliente', () => {
 describe('gestión de pedidos (operador)', () => {
   it('filtra, avanza estados, rechaza transiciones inválidas y registra devoluciones', async () => {
     const compra = await comprar(app_, admin, { lineas: [{ precio: 100, cantidad: 2 }] });
-    const filtrada = await request(app).get('/api/pedidos').query({ idCliente: compra.idUsuario, estado: 'Pagado' }).set(comoOperador);
+    const filtrada = await request(app)
+      .get('/api/pedidos')
+      .query({ idCliente: compra.idUsuario, estado: 'Pagado' })
+      .set(comoOperador);
     expect(filtrada.body.items.map((p: { idPedido: number }) => p.idPedido)).toEqual([compra.idPedido]);
 
     const invalida = await estado(comoOperador, compra.idPedido, 'Entregado');
     expect([invalida.status, invalida.body.error.code]).toEqual([409, 'TRANSICION_INVALIDA']);
 
-    for (const e of ['EnPreparacion', 'Despachado', 'Entregado']) expect((await estado(comoOperador, compra.idPedido, e)).status).toBe(200);
+    for (const e of ['EnPreparacion', 'Despachado', 'Entregado'])
+      expect((await estado(comoOperador, compra.idPedido, e)).status).toBe(200);
 
     const idPedidoDetalle = compra.lineas[0]?.idPedidoDetalle;
     const devolucion = await request(app)
@@ -79,7 +86,13 @@ describe('gestión de pedidos (operador)', () => {
     expect(devolucion.status).toBe(201);
     expect(devolucion.body.pedido).toMatchObject({
       estado: 'DevueltoParcial',
-      devoluciones: [expect.objectContaining({ motivo: 'Llegó dañado', montoReintegro: 100, lineas: [{ idPedidoDetalle, cantidad: 1, montoReintegro: 100 }] })],
+      devoluciones: [
+        expect.objectContaining({
+          motivo: 'Llegó dañado',
+          montoReintegro: 100,
+          lineas: [{ idPedidoDetalle, cantidad: 1, montoReintegro: 100 }],
+        }),
+      ],
     });
 
     const excedida = await request(app)
@@ -91,8 +104,13 @@ describe('gestión de pedidos (operador)', () => {
 
   it('valida los datos y el cliente no registra devoluciones', async () => {
     const compra = await comprar(app_, admin);
-    expect((await request(app).post(`/api/pedidos/${compra.idPedido}/estado`).set(comoOperador).send({})).status).toBe(400);
-    const vacia = await request(app).post(`/api/pedidos/${compra.idPedido}/devoluciones`).set(comoOperador).send({ motivo: 'x', lineas: [] });
+    expect((await request(app).post(`/api/pedidos/${compra.idPedido}/estado`).set(comoOperador).send({})).status).toBe(
+      400,
+    );
+    const vacia = await request(app)
+      .post(`/api/pedidos/${compra.idPedido}/devoluciones`)
+      .set(comoOperador)
+      .send({ motivo: 'x', lineas: [] });
     expect(vacia.status).toBe(400);
     const cliente = bearer(compra.idUsuario, 'CLIENTE');
     const intento = await request(app)

@@ -49,22 +49,35 @@ export async function comprar(
   }
 
   const idDireccion = await crearDireccion(admin, idUsuario);
-  const { recordset: checkout } = await ejecutarSp<{ IDCheckout: number; Total: number }>(app, 'dbo.SP_Checkout_Iniciar', {
-    IDUsuario: entero(idUsuario),
-    IDDireccion: entero(idDireccion),
-  });
+  const { recordset: checkout } = await ejecutarSp<{ IDCheckout: number; Total: number }>(
+    app,
+    'dbo.SP_Checkout_Iniciar',
+    {
+      IDUsuario: entero(idUsuario),
+      IDDireccion: entero(idDireccion),
+    },
+  );
   const { IDCheckout, Total } = checkout[0] ?? { IDCheckout: 0, Total: 0 };
-  const { recordset: pedido } = await ejecutarSp<{ IDPedido: number; Lineas: string }>(app, 'dbo.SP_Pedidos_CrearPedido', {
-    IDUsuario: entero(idUsuario),
-    IDCheckout: entero(IDCheckout),
-    Clave: { type: sql.UniqueIdentifier, value: randomUUID() },
-    TotalEsperado: { type: sql.Decimal(18, 2), value: Total },
-    UltimosDigitos: { type: sql.Char(4), value: '4242' },
-  });
+  const { recordset: pedido } = await ejecutarSp<{ IDPedido: number; Lineas: string }>(
+    app,
+    'dbo.SP_Pedidos_CrearPedido',
+    {
+      IDUsuario: entero(idUsuario),
+      IDCheckout: entero(IDCheckout),
+      Clave: { type: sql.UniqueIdentifier, value: randomUUID() },
+      TotalEsperado: { type: sql.Decimal(18, 2), value: Total },
+      UltimosDigitos: { type: sql.Char(4), value: '4242' },
+    },
+  );
   const fila = pedido[0];
   if (!fila) throw new Error('La compra no devolvió el pedido');
-  const lineas = (JSON.parse(fila.Lineas) as { IDPedidoDetalle: number; IDVariante: number; Cantidad: number; TotalLinea: number }[]).map(
-    (l) => ({ idPedidoDetalle: l.IDPedidoDetalle, idVariante: l.IDVariante, cantidad: l.Cantidad, totalLinea: l.TotalLinea }),
-  );
+  const lineas = (
+    JSON.parse(fila.Lineas) as { IDPedidoDetalle: number; IDVariante: number; Cantidad: number; TotalLinea: number }[]
+  ).map((l) => ({
+    idPedidoDetalle: l.IDPedidoDetalle,
+    idVariante: l.IDVariante,
+    cantidad: l.Cantidad,
+    totalLinea: l.TotalLinea,
+  }));
   return { idUsuario, idPedido: fila.IDPedido, idCupon, lineas };
 }

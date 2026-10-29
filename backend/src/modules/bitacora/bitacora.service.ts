@@ -13,7 +13,10 @@ const registro = (f: repo.BitacoraFila) => ({
   valorAnterior: f.ValorAnterior === null ? null : leerObjeto<unknown>(f.ValorAnterior),
   valorNuevo: f.ValorNuevo === null ? null : leerObjeto<unknown>(f.ValorNuevo),
   // null = lo hizo el sistema (por ejemplo, la liberación automática de reservas).
-  usuario: f.IDUsuario === null ? null : { idUsuario: f.IDUsuario, nombre: f.NombreUsuario, correo: f.CorreoUsuario, rol: f.RolUsuario },
+  usuario:
+    f.IDUsuario === null
+      ? null
+      : { idUsuario: f.IDUsuario, nombre: f.NombreUsuario, correo: f.CorreoUsuario, rol: f.RolUsuario },
   fecha: f.Fecha,
 });
 

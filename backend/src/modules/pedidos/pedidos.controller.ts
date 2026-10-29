@@ -13,10 +13,16 @@ export const obtener = manejador({ params: idParams }, async ({ params, sesion }
   res.json({ pedido: await servicio.obtener(sesion.idUsuario, params.id) });
 });
 
-export const cambiarEstado = manejador({ params: idParams, body: cambiarEstadoBody }, async ({ params, body, sesion }, res) => {
-  res.json({ pedido: await servicio.cambiarEstado(sesion.idUsuario, params.id, body) });
-});
+export const cambiarEstado = manejador(
+  { params: idParams, body: cambiarEstadoBody },
+  async ({ params, body, sesion }, res) => {
+    res.json({ pedido: await servicio.cambiarEstado(sesion.idUsuario, params.id, body) });
+  },
+);
 
-export const registrarDevolucion = manejador({ params: idParams, body: devolucionBody }, async ({ params, body, sesion }, res) => {
-  res.status(201).json({ pedido: await servicio.registrarDevolucion(sesion.idUsuario, params.id, body) });
-});
+export const registrarDevolucion = manejador(
+  { params: idParams, body: devolucionBody },
+  async ({ params, body, sesion }, res) => {
+    res.status(201).json({ pedido: await servicio.registrarDevolucion(sesion.idUsuario, params.id, body) });
+  },
+);

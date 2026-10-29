@@ -101,7 +101,9 @@ describe('traducción de errores de SQL Server', () => {
     const codigos = new Set(
       readdirSync(dir)
         .filter((f) => f.endsWith('.sql'))
-        .flatMap((f) => [...readFileSync(new URL(f, dir), 'utf8').matchAll(/N?'([A-Z][A-Z_]+)\|/g)].map((m) => m[1] ?? '')),
+        .flatMap((f) =>
+          [...readFileSync(new URL(f, dir), 'utf8').matchAll(/N?'([A-Z][A-Z_]+)\|/g)].map((m) => m[1] ?? ''),
+        ),
     );
     expect(codigos.size).toBeGreaterThan(30);
     expect([...codigos].filter((c) => !(c in ESTADO_POR_CODIGO))).toEqual([]);

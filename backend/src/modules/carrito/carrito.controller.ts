@@ -13,9 +13,14 @@ export const obtener = manejador({ headers: carritoHeaders }, async ({ req, head
   res.json({ carrito: await servicio.obtener(duenoDe(req, headers['x-carrito-token'])) });
 });
 
-export const agregar = manejador({ headers: carritoHeaders, body: agregarBody }, async ({ req, headers, body }, res) => {
-  res.json({ carrito: await servicio.agregar(duenoDe(req, headers['x-carrito-token']), body.idVariante, body.cantidad) });
-});
+export const agregar = manejador(
+  { headers: carritoHeaders, body: agregarBody },
+  async ({ req, headers, body }, res) => {
+    res.json({
+      carrito: await servicio.agregar(duenoDe(req, headers['x-carrito-token']), body.idVariante, body.cantidad),
+    });
+  },
+);
 
 export const cambiarCantidad = manejador(
   { headers: carritoHeaders, params: varianteParams, body: cantidadBody },
@@ -25,9 +30,12 @@ export const cambiarCantidad = manejador(
   },
 );
 
-export const quitar = manejador({ headers: carritoHeaders, params: varianteParams }, async ({ req, headers, params }, res) => {
-  res.json({ carrito: await servicio.quitar(duenoDe(req, headers['x-carrito-token']), params.idVariante) });
-});
+export const quitar = manejador(
+  { headers: carritoHeaders, params: varianteParams },
+  async ({ req, headers, params }, res) => {
+    res.json({ carrito: await servicio.quitar(duenoDe(req, headers['x-carrito-token']), params.idVariante) });
+  },
+);
 
 export const vaciar = manejador({ headers: carritoHeaders }, async ({ req, headers }, res) => {
   res.json({ carrito: await servicio.vaciar(duenoDe(req, headers['x-carrito-token'])) });

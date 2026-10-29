@@ -31,10 +31,18 @@ const cantidad = (valor: number): Parametros => ({ Cantidad: { type: sql.Int, va
 export const obtener = (d: Dueno) => execSpFila<CarritoFila>('dbo.SP_Carrito_Obtener', dueno(d));
 
 export const agregar = (d: Dueno, idVariante: number, unidades: number) =>
-  execSpFila<CarritoFila>('dbo.SP_Carrito_AgregarItem', { ...dueno(d), ...variante(idVariante), ...cantidad(unidades) });
+  execSpFila<CarritoFila>('dbo.SP_Carrito_AgregarItem', {
+    ...dueno(d),
+    ...variante(idVariante),
+    ...cantidad(unidades),
+  });
 
 export const cambiarCantidad = (d: Dueno, idVariante: number, unidades: number) =>
-  execSpFila<CarritoFila>('dbo.SP_Carrito_CambiarCantidad', { ...dueno(d), ...variante(idVariante), ...cantidad(unidades) });
+  execSpFila<CarritoFila>('dbo.SP_Carrito_CambiarCantidad', {
+    ...dueno(d),
+    ...variante(idVariante),
+    ...cantidad(unidades),
+  });
 
 export const quitar = (d: Dueno, idVariante: number) =>
   execSpFila<CarritoFila>('dbo.SP_Carrito_QuitarItem', { ...dueno(d), ...variante(idVariante) });

@@ -22,9 +22,7 @@ export const autenticar: RequestHandler = (req, _res, next) => {
     req.usuario = { idUsuario: Number(sub), rol };
     next();
   } catch (err) {
-    next(
-      err instanceof jwt.TokenExpiredError ? errores.sesionExpirada() : errores.sesionInvalida(),
-    );
+    next(err instanceof jwt.TokenExpiredError ? errores.sesionExpirada() : errores.sesionInvalida());
   }
 };
 

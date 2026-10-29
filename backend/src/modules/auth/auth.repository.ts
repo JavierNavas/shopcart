@@ -50,10 +50,9 @@ export function obtenerCredenciales(correo: string): Promise<CredencialesFila | 
 export async function registrarAccesoFallido(
   idUsuario: number,
 ): Promise<{ IntentosFallidos: number; BloqueadoHasta: Date | null }> {
-  return execSpFila<{ IntentosFallidos: number; BloqueadoHasta: Date | null }>(
-    'dbo.SP_Auth_RegistrarAccesoFallido',
-    { IDUsuario: { type: sql.Int, value: idUsuario } },
-  );
+  return execSpFila<{ IntentosFallidos: number; BloqueadoHasta: Date | null }>('dbo.SP_Auth_RegistrarAccesoFallido', {
+    IDUsuario: { type: sql.Int, value: idUsuario },
+  });
 }
 
 export async function registrarAccesoExitoso(datos: {

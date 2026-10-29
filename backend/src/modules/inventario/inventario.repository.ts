@@ -30,7 +30,8 @@ export interface KardexFila {
   TotalFilas: number;
 }
 
-const movimiento = (sp: 'dbo.SP_Inventario_RegistrarEntrada' | 'dbo.SP_Inventario_AjustarExistencia') =>
+const movimiento =
+  (sp: 'dbo.SP_Inventario_RegistrarEntrada' | 'dbo.SP_Inventario_AjustarExistencia') =>
   (idAccion: number, idVariante: number, cantidad: number, motivo: string | null) =>
     execSpFila<ExistenciaFila>(sp, {
       IDUsuarioAccion: { type: sql.Int, value: idAccion },

@@ -79,7 +79,11 @@ function detalle(f: repo.PedidoDetalleFila) {
       montoReintegro: d.MontoReintegro,
       idUsuario: d.IDUsuario,
       creadoEn: d.CreadoEn,
-      lineas: d.Lineas.map((l) => ({ idPedidoDetalle: l.IDPedidoDetalle, cantidad: l.Cantidad, montoReintegro: l.MontoReintegro })),
+      lineas: d.Lineas.map((l) => ({
+        idPedidoDetalle: l.IDPedidoDetalle,
+        cantidad: l.Cantidad,
+        montoReintegro: l.MontoReintegro,
+      })),
     })),
   };
 }
@@ -96,7 +100,14 @@ const itemLista = (f: repo.PedidoListaFila) => ({
 
 export function listar(idAccion: number, q: PedidosQuery) {
   const consulta = (pagina: number, tamanoPagina: number) =>
-    repo.listar(idAccion, { estado: q.estado, idCliente: q.idCliente, desde: q.desde, hasta: q.hasta, pagina, tamanoPagina });
+    repo.listar(idAccion, {
+      estado: q.estado,
+      idCliente: q.idCliente,
+      desde: q.desde,
+      hasta: q.hasta,
+      pagina,
+      tamanoPagina,
+    });
   return consultarPagina(consulta, q.page, q.pageSize, itemLista);
 }
 

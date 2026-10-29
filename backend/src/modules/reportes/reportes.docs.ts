@@ -27,7 +27,9 @@ export const operaciones: Operacion[] = [
     descripcion: `${PERIODO}\n\nSe devuelven todos los periodos, también los que no tienen ventas (en cero). La semana empieza el lunes; \`periodo\` es su primer día.`,
     acceso,
     query: ventasQuery,
-    respuestas: { 200: '`{ agrupacion, items: [{ periodo, pedidos, ventasBrutas, devoluciones, ventasNetas, ticketPromedio }] }`' },
+    respuestas: {
+      200: '`{ agrupacion, items: [{ periodo, pedidos, ventasBrutas, devoluciones, ventasNetas, ticketPromedio }] }`',
+    },
   },
   {
     metodo: 'get',

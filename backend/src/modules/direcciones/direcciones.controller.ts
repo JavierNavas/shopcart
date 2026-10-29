@@ -13,9 +13,12 @@ export const crear = manejador({ body: direccionBody }, async ({ body, sesion },
   res.status(201).json({ direccion: await servicio.crear(sesion.idUsuario, body) });
 });
 
-export const actualizar = manejador({ params: idParams, body: direccionBody }, async ({ params, body, sesion }, res) => {
-  res.json({ direccion: await servicio.actualizar(sesion.idUsuario, params.id, body) });
-});
+export const actualizar = manejador(
+  { params: idParams, body: direccionBody },
+  async ({ params, body, sesion }, res) => {
+    res.json({ direccion: await servicio.actualizar(sesion.idUsuario, params.id, body) });
+  },
+);
 
 export const eliminar = manejador({ params: idParams }, async ({ params, sesion }, res) => {
   await servicio.eliminar(sesion.idUsuario, params.id);

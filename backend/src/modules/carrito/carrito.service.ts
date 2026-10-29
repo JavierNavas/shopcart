@@ -49,6 +49,7 @@ export const cambiarCantidad = async (d: repo.Dueno, idVariante: number, cantida
   carrito(await repo.cambiarCantidad(d, idVariante, cantidad));
 export const quitar = async (d: repo.Dueno, idVariante: number) => carrito(await repo.quitar(d, idVariante));
 export const vaciar = async (d: repo.Dueno) => carrito(await repo.vaciar(d));
-export const aplicarCupon = async (idUsuario: number, codigo: string) => carrito(await repo.aplicarCupon(idUsuario, codigo));
+export const aplicarCupon = async (idUsuario: number, codigo: string) =>
+  carrito(await repo.aplicarCupon(idUsuario, codigo));
 export const quitarCupon = async (idUsuario: number) => carrito(await repo.quitarCupon(idUsuario));
 export const fusionar = async (idUsuario: number, token: string) => carrito(await repo.fusionar(idUsuario, token));

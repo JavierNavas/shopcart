@@ -22,7 +22,11 @@ interface ErrorClasificado {
 function clasificar(err: unknown): ErrorClasificado {
   if (err instanceof AppError) {
     const tipo: TipoError =
-      err.codigo === 'VALIDACION' ? 'VALIDACION' : err.estado === 401 || err.estado === 403 ? 'AUTORIZACION' : 'NEGOCIO';
+      err.codigo === 'VALIDACION'
+        ? 'VALIDACION'
+        : err.estado === 401 || err.estado === 403
+          ? 'AUTORIZACION'
+          : 'NEGOCIO';
     return { publico: err, tipo, mensaje: err.message };
   }
 
@@ -32,7 +36,11 @@ function clasificar(err: unknown): ErrorClasificado {
     const publico =
       err instanceof SyntaxError
         ? new AppError('VALIDACION', 400, 'El cuerpo no es JSON válido')
-        : new AppError(e.status === 413 ? 'CUERPO_DEMASIADO_GRANDE' : 'SOLICITUD_INVALIDA', e.status, 'La petición no es válida');
+        : new AppError(
+            e.status === 413 ? 'CUERPO_DEMASIADO_GRANDE' : 'SOLICITUD_INVALIDA',
+            e.status,
+            'La petición no es válida',
+          );
     return { publico, tipo: 'VALIDACION', mensaje: e.message ?? publico.message };
   }
 
@@ -58,7 +66,8 @@ function registrar(req: Request, res: Response, c: ErrorClasificado) {
     duracionMs: inicio === undefined ? undefined : Math.round(performance.now() - inicio),
   };
   // Solo campo y mensaje: nunca el valor que envió el cliente (podría ser una contraseña).
-  if (c.publico.detalles.length > 0) entrada.detalles = c.publico.detalles.map(({ campo, mensaje }) => ({ campo, mensaje }));
+  if (c.publico.detalles.length > 0)
+    entrada.detalles = c.publico.detalles.map(({ campo, mensaje }) => ({ campo, mensaje }));
   if (c.sqlNumero !== undefined) entrada.sqlNumero = c.sqlNumero;
   // Si el error ocurrió antes de pino-http (p. ej. en helmet o CORS) no hay req.log.
   const log = (req.log as Logger | undefined) ?? logger;

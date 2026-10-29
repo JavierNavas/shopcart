@@ -54,7 +54,10 @@ describe('cliente con sesión', () => {
 
   it('GET /api/carrito devuelve el carrito actual', async () => {
     const yo = await comoCliente();
-    expect((await request(app).get('/api/carrito').set(yo)).body.carrito).toMatchObject({ lineas: [], resumen: { total: 0 } });
+    expect((await request(app).get('/api/carrito').set(yo)).body.carrito).toMatchObject({
+      lineas: [],
+      resumen: { total: 0 },
+    });
   });
 
   it('más de lo disponible → 422; variante que no se vende → 404; cantidad inválida → 400', async () => {
@@ -64,9 +67,13 @@ describe('cliente con sesión', () => {
     expect(res.body.error.code).toBe('EXISTENCIA_INSUFICIENTE');
 
     const inactiva = await variante({ Activa: false });
-    expect((await request(app).post('/api/carrito/items').set(cliente).send({ idVariante: inactiva, cantidad: 1 })).status).toBe(404);
+    expect(
+      (await request(app).post('/api/carrito/items').set(cliente).send({ idVariante: inactiva, cantidad: 1 })).status,
+    ).toBe(404);
     for (const cantidad of [0, 1.5, 1001, '2']) {
-      expect((await request(app).post('/api/carrito/items').set(cliente).send({ idVariante: pocas, cantidad })).status).toBe(400);
+      expect(
+        (await request(app).post('/api/carrito/items').set(cliente).send({ idVariante: pocas, cantidad })).status,
+      ).toBe(400);
     }
   });
 
@@ -90,7 +97,10 @@ describe('invitado', () => {
 
     const visto = await request(app).get('/api/carrito').set(TOKEN, token);
     expect(visto.body.carrito).toMatchObject({ tokenInvitado: token, resumen: { cantidadArticulos: 1 } });
-    expect((await request(app).put(`/api/carrito/items/${id}`).set(TOKEN, token).send({ cantidad: 3 })).body.carrito.resumen.cantidadArticulos).toBe(3);
+    expect(
+      (await request(app).put(`/api/carrito/items/${id}`).set(TOKEN, token).send({ cantidad: 3 })).body.carrito.resumen
+        .cantidadArticulos,
+    ).toBe(3);
   });
 
   it('sin token ve un carrito vacío; un token que no es UUID → 400', async () => {
@@ -103,7 +113,8 @@ describe('fusión al iniciar sesión', () => {
   it('POST /api/carrito/fusionar pasa las líneas del invitado al cliente', async () => {
     const yo = await comoCliente();
     const id = await variante();
-    const token = (await request(app).post('/api/carrito/items').send({ idVariante: id, cantidad: 2 })).body.carrito.tokenInvitado;
+    const token = (await request(app).post('/api/carrito/items').send({ idVariante: id, cantidad: 2 })).body.carrito
+      .tokenInvitado;
 
     const res = await request(app).post('/api/carrito/fusionar').set(yo).set(TOKEN, token);
     expect(res.status).toBe(200);

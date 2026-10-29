@@ -20,8 +20,14 @@ const datos = z.object({
 type Datos = z.infer<typeof datos>;
 const reglas = <T extends z.ZodType<Datos>>(esquema: T) =>
   esquema
-    .refine((c) => c.tipo !== 'PORCENTAJE' || c.valor <= 100, { message: 'Un porcentaje va de 0 a 100', path: ['valor'] })
-    .refine((c) => c.vigenteHasta > c.vigenteDesde, { message: 'Debe ser posterior a vigenteDesde', path: ['vigenteHasta'] });
+    .refine((c) => c.tipo !== 'PORCENTAJE' || c.valor <= 100, {
+      message: 'Un porcentaje va de 0 a 100',
+      path: ['valor'],
+    })
+    .refine((c) => c.vigenteHasta > c.vigenteDesde, {
+      message: 'Debe ser posterior a vigenteDesde',
+      path: ['vigenteHasta'],
+    });
 
 export const cuponBody = reglas(
   datos.extend({

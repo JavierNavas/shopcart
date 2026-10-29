@@ -13,7 +13,9 @@ export const numeroOpcional = (esquema: z.ZodNumber) =>
   z.preprocess((v) => (v === '' ? undefined : v), z.coerce.number().pipe(esquema).optional());
 
 /** Id opcional en la query string (por ejemplo, `?idCliente=`). */
-export const idOpcional = numeroOpcional(z.number().int('Id no válido').positive('Id no válido').max(MAX_INT, 'Id no válido'));
+export const idOpcional = numeroOpcional(
+  z.number().int('Id no válido').positive('Id no válido').max(MAX_INT, 'Id no válido'),
+);
 
 export const paginacion = {
   page: z.coerce.number().int().min(1).max(1_000_000).default(1),

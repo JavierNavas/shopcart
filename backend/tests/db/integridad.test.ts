@@ -2,13 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type sql from 'mssql';
 import { conexionAdmin, esperarErrorSql } from '../helpers/db.js';
 import { correoUnico, crearUsuarioDirecto, hashFalso, sufijo } from '../helpers/datos.js';
-import {
-  actualizar,
-  crearPedido,
-  crearVariante,
-  idCatalogo,
-  insertar,
-} from '../helpers/escenario.js';
+import { actualizar, crearPedido, crearVariante, idCatalogo, insertar } from '../helpers/escenario.js';
 
 // La base de datos protege sus reglas aunque alguien se salte la aplicación (SC-003).
 // 547 = violación de CHECK o FK · 2627 = UNIQUE constraint · 2601 = índice único.
@@ -94,17 +88,11 @@ describe('FR-027: cupones', () => {
   });
 
   it('rechaza una vigencia que termina antes de empezar', async () => {
-    await esperarErrorSql(
-      insertar(admin, 'Cupones', { ...base(), VigenteHasta: new Date('2025-12-31') }),
-      CHECK_O_FK,
-    );
+    await esperarErrorSql(insertar(admin, 'Cupones', { ...base(), VigenteHasta: new Date('2025-12-31') }), CHECK_O_FK);
   });
 
   it('rechaza más usos que el límite total', async () => {
-    await esperarErrorSql(
-      insertar(admin, 'Cupones', { ...base(), LimiteTotal: 5, UsosActuales: 6 }),
-      CHECK_O_FK,
-    );
+    await esperarErrorSql(insertar(admin, 'Cupones', { ...base(), LimiteTotal: 5, UsosActuales: 6 }), CHECK_O_FK);
   });
 
   it('rechaza un código en minúsculas', async () => {

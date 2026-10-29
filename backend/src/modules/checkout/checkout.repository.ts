@@ -41,7 +41,13 @@ export const obtener = (idUsuario: number, idCheckout: number) =>
 export const cancelar = (idUsuario: number, idCheckout: number) =>
   execSpFila<CheckoutFila>('dbo.SP_Checkout_Cancelar', checkout(idUsuario, idCheckout));
 
-export const pagar = (idUsuario: number, idCheckout: number, clave: string, totalEsperado: number, ultimosDigitos: string) =>
+export const pagar = (
+  idUsuario: number,
+  idCheckout: number,
+  clave: string,
+  totalEsperado: number,
+  ultimosDigitos: string,
+) =>
   execSpFila<PagoFila>('dbo.SP_Pedidos_CrearPedido', {
     ...checkout(idUsuario, idCheckout),
     Clave: { type: sql.UniqueIdentifier, value: clave },

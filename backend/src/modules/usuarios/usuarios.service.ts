@@ -23,7 +23,9 @@ function aPublico(fila: repo.UsuarioDetalleFila) {
 }
 
 export async function crear(idAccion: number, { contrasena, ...datos }: CrearBody) {
-  return aPublico(await repo.crearUsuarioInterno(idAccion, { ...datos, hashContrasena: await hashContrasena(contrasena) }));
+  return aPublico(
+    await repo.crearUsuarioInterno(idAccion, { ...datos, hashContrasena: await hashContrasena(contrasena) }),
+  );
 }
 
 export async function listar(idAccion: number, q: ListarQuery) {

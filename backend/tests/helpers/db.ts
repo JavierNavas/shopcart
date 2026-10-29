@@ -32,9 +32,7 @@ export function conexionAdmin(): Promise<sql.ConnectionPool> {
 }
 
 export function conexionApp(): Promise<sql.ConnectionPool> {
-  app ??= new sql.ConnectionPool(
-    configuracion(requerida('DB_APP_USER'), requerida('DB_APP_PASSWORD')),
-  ).connect();
+  app ??= new sql.ConnectionPool(configuracion(requerida('DB_APP_USER'), requerida('DB_APP_PASSWORD'))).connect();
   return app;
 }
 

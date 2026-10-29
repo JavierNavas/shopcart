@@ -62,7 +62,8 @@ export function crearApp(opciones: OpcionesApp = {}) {
         return id;
       },
       // El detalle de cada error lo escribe errorHandler; aquí queda el registro de acceso.
-      customLogLevel: (_req, res, err) => (err || res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info'),
+      customLogLevel: (_req, res, err) =>
+        err || res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info',
       quietReqLogger: true,
       customAttributeKeys: { reqId: 'requestId' },
       serializers: {
