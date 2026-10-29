@@ -17,7 +17,7 @@ interface Operacion {
 }
 interface Documento {
   openapi: string;
-  info: { title: string; version: string };
+  info: { title: string; version: string; description: string };
   paths: Record<string, Record<string, Operacion>>;
   components: { securitySchemes: Record<string, unknown> };
 }
@@ -101,7 +101,24 @@ describe('documento OpenAPI', () => {
   });
 });
 
+describe('guía para probar el API', () => {
+  it('la portada explica el recorrido: login, token una sola vez, cabeceras especiales y compra por rol', () => {
+    const guia = doc.info.description;
+    for (const texto of [
+      'admin@shopcart.gt', 'operador@shopcart.gt', 'cliente1@shopcart.gt', 'cliente2@shopcart.gt',
+      'accessToken', 'una sola vez', '15 minutos', 'Idempotency-Key', 'X-Carrito-Token', 'BIENVENIDA10', '0000',
+    ]) {
+      expect(guia, texto).toContain(texto);
+    }
+  });
+});
+
 describe('Scalar en /api/docs', () => {
+  it('conserva el token pegado al recargar la página', async () => {
+    const res = await request(app).get('/api/docs');
+    expect(res.text).toMatch(/"persistAuth":\s*true/);
+  });
+
   it('sirve la página que lee /api/openapi.json con una versión fija del CDN', async () => {
     const res = await request(app).get('/api/docs');
     expect(res.status).toBe(200);
