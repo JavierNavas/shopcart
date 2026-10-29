@@ -97,7 +97,7 @@ de pedidos, inventario, catálogo y bitácora entre 17 y 64 ms; reportes del das
 docker compose --profile dev run --build --rm dev npm --prefix backend test
 ```
 
-Corren 380 pruebas contra `ShopCart_Test`: restricciones de las tablas, cada procedimiento almacenado,
+Corren 382 pruebas contra `ShopCart_Test`: restricciones de las tablas, cada procedimiento almacenado,
 cada endpoint, concurrencia (última unidad, cupones y pagos simultáneos), idempotencia y que un cliente
 nunca alcance datos de otro. La primera vez instala dependencias (un par de minutos). Al final debe decir
 **Tests … passed**. También: `npm --prefix backend run typecheck` y `run lint` con el mismo prefijo.
