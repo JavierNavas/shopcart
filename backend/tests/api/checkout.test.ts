@@ -176,6 +176,6 @@ describe('dirección de entrega del pedido', () => {
     const pago = await pagar(cliente, checkout.idCheckout);
     expect(pago.status).toBe(409);
     expect(pago.body.error.code).toBe('CHECKOUT_DESACTUALIZADO');
-    expect((await request(app).get('/api/pedidos').set(cliente)).body.pedidos).toHaveLength(0);
+    expect((await request(app).get('/api/pedidos').set(cliente)).body.items).toHaveLength(0);
   });
 });
