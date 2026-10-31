@@ -26,6 +26,7 @@ proyecto encendido).
 7. [Decisiones de diseño](#7-decisiones-de-diseño)
 8. [API](#8-api)
 9. [Flujo de trabajo en el repositorio](#9-flujo-de-trabajo-en-el-repositorio)
+10. [Autor](#10-autor)
 
 ---
 
@@ -356,3 +357,9 @@ Commits pequeños con Conventional Commits en español (`feat(api): …`, `test(
 
 El diagrama entidad-relación se regenera desde el esquema real con `database/er/generar.sh` (con la base
 levantada); una prueba automática falla si la imagen no coincide con la base.
+
+---
+
+## 10. Autor
+
+**Milton Javier Navarro Fuentes** · <navasmilton7@gmail.com>
