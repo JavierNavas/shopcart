@@ -178,6 +178,12 @@ Modelo normalizado (3FN). Cada tabla tiene llave primaria `IDNombre`, llaves for
 únicos, reglas `CHECK` y valores por defecto. Montos en `DECIMAL(18,2)` (nunca `FLOAT`) y fechas en UTC.
 Nomenclatura: `SP_Modulo_Proceso`, `VW_`, `FU_`, `PK_`, `FK_`, `UQ_`, `CK_`, `DF_`, `IX_`.
 
+Única excepción a "toda llave foránea tiene índice": las que apuntan a los catálogos fijos `Roles`,
+`EstadosPedido` y `TiposMovimiento` (5 en total). Esos catálogos tienen unas diez filas que se cargan con los
+scripts y nunca se borran ni cambian de llave, así que el índice no se usaría para validar la FK y solo
+sumaría costo a cada inserción en `Kardex` y en el historial de pedidos. La prueba del esquema aplica la
+misma regla.
+
 <!-- ER:INICIO (generado por database/er/generar.sh; no editar a mano) -->
 **31 tablas, 245 columnas y 54 llaves foráneas**, dibujadas a partir del
 catálogo de SQL Server (no a mano) y agrupadas por módulo. Clic en la imagen para abrirla a tamaño real.
