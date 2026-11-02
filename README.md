@@ -198,6 +198,8 @@ Descargas: [PDF](database/er/ShopCart.pdf) · [SVG](database/er/ShopCart.svg) ·
 (si no lo dice, es `NOT NULL`) · `DEFAULT` valor por defecto · `único (A, B)` restricción única compuesta.
 Cada línea va de la columna FK a la columna que referencia: la pata de gallo marca el lado "muchos",
 la línea doble el lado "uno", y la línea punteada indica que la FK es opcional (acepta `NULL`).
+Cada línea tiene el color del módulo de la tabla que guarda la FK, para seguirla con la vista; las que
+van a `Usuarios` (quién hizo cada operación) son grises y delgadas para no tapar las demás.
 
 #### Por módulo
 

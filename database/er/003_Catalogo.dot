@@ -18,16 +18,16 @@ digraph ER {
   CheckoutDetalle [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="#f1f3f4"><tr><td><font color="#5f6368"><b>CheckoutDetalle</b></font></td></tr></table>>];
   PedidoDetalle [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="#f1f3f4"><tr><td><font color="#5f6368"><b>PedidoDetalle</b></font></td></tr></table>>];
   Kardex [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="#f1f3f4"><tr><td><font color="#5f6368"><b>Kardex</b></font></td></tr></table>>];
-  Productos:IDCategoria -> Categorias:IDCategoria [arrowtail=crowodot, arrowhead=teetee, style=solid, tooltip="Productos(IDCategoria) → Categorias(IDCategoria)"];
-  ProductoImagenes:IDProducto -> Productos:IDProducto [arrowtail=crowodot, arrowhead=teetee, style=solid, tooltip="ProductoImagenes(IDProducto) → Productos(IDProducto)"];
-  AtributoValores:IDAtributo -> Atributos:IDAtributo [arrowtail=crowodot, arrowhead=teetee, style=solid, tooltip="AtributoValores(IDAtributo) → Atributos(IDAtributo)"];
-  Variantes:IDProducto -> Productos:IDProducto [arrowtail=crowodot, arrowhead=teetee, style=solid, tooltip="Variantes(IDProducto) → Productos(IDProducto)"];
-  VarianteAtributos:IDAtributo -> AtributoValores:IDAtributo [arrowtail=crowodot, arrowhead=teetee, style=solid, tooltip="VarianteAtributos(IDAtributo,IDAtributoValor) → AtributoValores(IDAtributo,IDAtributoValor)"];
-  VarianteAtributos:IDVariante -> Variantes:IDVariante [arrowtail=crowodot, arrowhead=teetee, style=solid, tooltip="VarianteAtributos(IDVariante) → Variantes(IDVariante)"];
-  Cupones -> Categorias:IDCategoria [arrowtail=crowodot, arrowhead=teeodot, style=dashed, tooltip="Cupones(IDCategoria) → Categorias(IDCategoria)"];
-  CarritoDetalle -> Variantes:IDVariante [arrowtail=crowodot, arrowhead=teetee, style=solid, tooltip="CarritoDetalle(IDVariante) → Variantes(IDVariante)"];
-  CheckoutDetalle -> Variantes:IDVariante [arrowtail=crowodot, arrowhead=teetee, style=solid, tooltip="CheckoutDetalle(IDVariante) → Variantes(IDVariante)"];
-  PedidoDetalle -> Categorias:IDCategoria [arrowtail=crowodot, arrowhead=teetee, style=solid, tooltip="PedidoDetalle(IDCategoria) → Categorias(IDCategoria)"];
-  PedidoDetalle -> Variantes:IDVariante [arrowtail=crowodot, arrowhead=teetee, style=solid, tooltip="PedidoDetalle(IDVariante) → Variantes(IDVariante)"];
-  Kardex -> Variantes:IDVariante [arrowtail=crowodot, arrowhead=teetee, style=solid, tooltip="Kardex(IDVariante) → Variantes(IDVariante)"];
+  Productos:IDCategoria -> Categorias:IDCategoria [arrowtail=crowodot, arrowhead=teetee, style=solid, color="#188038", tooltip="Productos(IDCategoria) → Categorias(IDCategoria)"];
+  ProductoImagenes:IDProducto -> Productos:IDProducto [arrowtail=crowodot, arrowhead=teetee, style=solid, color="#188038", tooltip="ProductoImagenes(IDProducto) → Productos(IDProducto)"];
+  AtributoValores:IDAtributo -> Atributos:IDAtributo [arrowtail=crowodot, arrowhead=teetee, style=solid, color="#188038", tooltip="AtributoValores(IDAtributo) → Atributos(IDAtributo)"];
+  Variantes:IDProducto -> Productos:IDProducto [arrowtail=crowodot, arrowhead=teetee, style=solid, color="#188038", tooltip="Variantes(IDProducto) → Productos(IDProducto)"];
+  VarianteAtributos:IDAtributo -> AtributoValores:IDAtributo [arrowtail=crowodot, arrowhead=teetee, style=solid, color="#188038", tooltip="VarianteAtributos(IDAtributo,IDAtributoValor) → AtributoValores(IDAtributo,IDAtributoValor)"];
+  VarianteAtributos:IDVariante -> Variantes:IDVariante [arrowtail=crowodot, arrowhead=teetee, style=solid, color="#188038", tooltip="VarianteAtributos(IDVariante) → Variantes(IDVariante)"];
+  Cupones -> Categorias:IDCategoria [arrowtail=crowodot, arrowhead=teeodot, style=dashed, color="#8430ce", tooltip="Cupones(IDCategoria) → Categorias(IDCategoria)"];
+  CarritoDetalle -> Variantes:IDVariante [arrowtail=crowodot, arrowhead=teetee, style=solid, color="#00838f", tooltip="CarritoDetalle(IDVariante) → Variantes(IDVariante)"];
+  CheckoutDetalle -> Variantes:IDVariante [arrowtail=crowodot, arrowhead=teetee, style=solid, color="#e65100", tooltip="CheckoutDetalle(IDVariante) → Variantes(IDVariante)"];
+  PedidoDetalle -> Categorias:IDCategoria [arrowtail=crowodot, arrowhead=teetee, style=solid, color="#e65100", tooltip="PedidoDetalle(IDCategoria) → Categorias(IDCategoria)"];
+  PedidoDetalle -> Variantes:IDVariante [arrowtail=crowodot, arrowhead=teetee, style=solid, color="#e65100", tooltip="PedidoDetalle(IDVariante) → Variantes(IDVariante)"];
+  Kardex -> Variantes:IDVariante [arrowtail=crowodot, arrowhead=teetee, style=solid, color="#5e35b1", tooltip="Kardex(IDVariante) → Variantes(IDVariante)"];
 }

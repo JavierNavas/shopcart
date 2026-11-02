@@ -13,11 +13,11 @@ digraph ER {
   Carritos [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="#f1f3f4"><tr><td><font color="#5f6368"><b>Carritos</b></font></td></tr></table>>];
   Checkouts [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="#f1f3f4"><tr><td><font color="#5f6368"><b>Checkouts</b></font></td></tr></table>>];
   Pedidos [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="#f1f3f4"><tr><td><font color="#5f6368"><b>Pedidos</b></font></td></tr></table>>];
-  Cupones:IDCategoria -> Categorias [arrowtail=crowodot, arrowhead=teeodot, style=dashed, tooltip="Cupones(IDCategoria) → Categorias(IDCategoria)"];
-  CuponUsos:IDUsuario -> Usuarios [arrowtail=crowodot, arrowhead=teetee, style=solid, tooltip="CuponUsos(IDUsuario) → Usuarios(IDUsuario)"];
-  CuponUsos:IDCupon -> Cupones:IDCupon [arrowtail=crowodot, arrowhead=teetee, style=solid, tooltip="CuponUsos(IDCupon) → Cupones(IDCupon)"];
-  CuponUsos:IDPedido -> Pedidos [arrowtail=teeodot, arrowhead=teetee, style=solid, tooltip="CuponUsos(IDPedido) → Pedidos(IDPedido)"];
-  Carritos -> Cupones:IDCupon [arrowtail=crowodot, arrowhead=teeodot, style=dashed, tooltip="Carritos(IDCupon) → Cupones(IDCupon)"];
-  Checkouts -> Cupones:IDCupon [arrowtail=crowodot, arrowhead=teeodot, style=dashed, tooltip="Checkouts(IDCupon) → Cupones(IDCupon)"];
-  Pedidos -> Cupones:IDCupon [arrowtail=crowodot, arrowhead=teeodot, style=dashed, tooltip="Pedidos(IDCupon) → Cupones(IDCupon)"];
+  Cupones:IDCategoria -> Categorias [arrowtail=crowodot, arrowhead=teeodot, style=dashed, color="#8430ce", tooltip="Cupones(IDCategoria) → Categorias(IDCategoria)"];
+  CuponUsos:IDUsuario -> Usuarios [arrowtail=crowodot, arrowhead=teetee, style=solid, color="#9aa0a6", penwidth=0.8, constraint=false, tooltip="CuponUsos(IDUsuario) → Usuarios(IDUsuario)"];
+  CuponUsos:IDCupon -> Cupones:IDCupon [arrowtail=crowodot, arrowhead=teetee, style=solid, color="#8430ce", tooltip="CuponUsos(IDCupon) → Cupones(IDCupon)"];
+  CuponUsos:IDPedido -> Pedidos [arrowtail=teeodot, arrowhead=teetee, style=solid, color="#8430ce", tooltip="CuponUsos(IDPedido) → Pedidos(IDPedido)"];
+  Carritos -> Cupones:IDCupon [arrowtail=crowodot, arrowhead=teeodot, style=dashed, color="#00838f", tooltip="Carritos(IDCupon) → Cupones(IDCupon)"];
+  Checkouts -> Cupones:IDCupon [arrowtail=crowodot, arrowhead=teeodot, style=dashed, color="#e65100", tooltip="Checkouts(IDCupon) → Cupones(IDCupon)"];
+  Pedidos -> Cupones:IDCupon [arrowtail=crowodot, arrowhead=teeodot, style=dashed, color="#e65100", tooltip="Pedidos(IDCupon) → Cupones(IDCupon)"];
 }
