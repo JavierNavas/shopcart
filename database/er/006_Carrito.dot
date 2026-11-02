@@ -12,9 +12,9 @@ digraph ER {
   Variantes [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="#f1f3f4"><tr><td><font color="#5f6368"><b>Variantes</b></font></td></tr></table>>];
   Cupones [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="#f1f3f4"><tr><td><font color="#5f6368"><b>Cupones</b></font></td></tr></table>>];
   Checkouts [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="#f1f3f4"><tr><td><font color="#5f6368"><b>Checkouts</b></font></td></tr></table>>];
-  Carritos:IDUsuario -> Usuarios [arrowtail=crowodot, arrowhead=teeodot, style=dashed, tooltip="Carritos(IDUsuario) → Usuarios(IDUsuario)"];
-  Carritos:IDCupon -> Cupones [arrowtail=crowodot, arrowhead=teeodot, style=dashed, tooltip="Carritos(IDCupon) → Cupones(IDCupon)"];
-  CarritoDetalle:IDVariante -> Variantes [arrowtail=crowodot, arrowhead=teetee, style=solid, tooltip="CarritoDetalle(IDVariante) → Variantes(IDVariante)"];
-  CarritoDetalle:IDCarrito -> Carritos:IDCarrito [arrowtail=crowodot, arrowhead=teetee, style=solid, tooltip="CarritoDetalle(IDCarrito) → Carritos(IDCarrito)"];
-  Checkouts -> Carritos:IDCarrito [arrowtail=crowodot, arrowhead=teetee, style=solid, tooltip="Checkouts(IDCarrito) → Carritos(IDCarrito)"];
+  Carritos:IDUsuario -> Usuarios [arrowtail=crowodot, arrowhead=teeodot, style=dashed, color="#9aa0a6", penwidth=0.8, constraint=false, tooltip="Carritos(IDUsuario) → Usuarios(IDUsuario)"];
+  Carritos:IDCupon -> Cupones [arrowtail=crowodot, arrowhead=teeodot, style=dashed, color="#00838f", tooltip="Carritos(IDCupon) → Cupones(IDCupon)"];
+  CarritoDetalle:IDVariante -> Variantes [arrowtail=crowodot, arrowhead=teetee, style=solid, color="#00838f", tooltip="CarritoDetalle(IDVariante) → Variantes(IDVariante)"];
+  CarritoDetalle:IDCarrito -> Carritos:IDCarrito [arrowtail=crowodot, arrowhead=teetee, style=solid, color="#00838f", tooltip="CarritoDetalle(IDCarrito) → Carritos(IDCarrito)"];
+  Checkouts -> Carritos:IDCarrito [arrowtail=crowodot, arrowhead=teetee, style=solid, color="#e65100", tooltip="Checkouts(IDCarrito) → Carritos(IDCarrito)"];
 }
