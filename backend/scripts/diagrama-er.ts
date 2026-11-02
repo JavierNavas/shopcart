@@ -15,6 +15,9 @@ const INICIO = '<!-- ER:INICIO (generado por database/er/generar.sh; no editar a
 const FIN = '<!-- ER:FIN -->';
 const ENCABEZADO = '// Generado desde el esquema de SQL Server (database/er/generar.sh). No editar a mano.';
 const SIN_MODULO = { numero: '999', nombre: 'Otros' };
+// Casi todas las tablas guardan quién hizo la operación: esas líneas van tenues y no acomodan el dibujo.
+const TABLA_AUDITORIA = 'Usuarios';
+const COLOR_AUDITORIA = '#9aa0a6';
 // Color de fondo y de encabezado de cada módulo (se repiten si hay más módulos que colores).
 const COLORES = [
   ['#e8f0fe', '#1a73e8'],
@@ -157,7 +160,12 @@ function escapar(texto: string): string {
   return texto.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 }
 
-function construir(columnas: Columna[], indices: Indice[], foraneas: LlaveForanea[]) {
+function construir(
+  columnas: Columna[],
+  indices: Indice[],
+  foraneas: LlaveForanea[],
+  colorDe: (tabla: string) => string,
+) {
   const unicas = indices.filter((i) => !i.is_primary_key);
   const enPk = new Set(
     indices.filter((i) => i.is_primary_key).flatMap((i) => i.columnas.split(',').map((c) => `${i.tabla}.${c}`)),
@@ -204,15 +212,21 @@ function construir(columnas: Columna[], indices: Indice[], foraneas: LlaveForane
     return `  ${nombre} [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="#f1f3f4"><tr><td><font color="#5f6368"><b>${nombre}</b></font></td></tr></table>>];`;
   }
 
-  /** Línea de la columna FK a la columna referenciada: pata de gallo = muchos; punteada = FK opcional (NULL). */
+  /**
+   * Línea de la columna FK a la columna referenciada: pata de gallo = muchos; punteada = FK opcional (NULL).
+   * Lleva el color del módulo de la tabla hija, salvo las de auditoría hacia Usuarios (gris, sin peso en el dibujo).
+   */
   function relacion(fk: LlaveForanea, conPuerto: (t: string) => boolean): string {
     const unoAUno = indices.some((i) => i.tabla === fk.hija && i.columnas === fk.columnas && !i.has_filter);
     const origen = conPuerto(fk.hija) ? `${fk.hija}:${fk.columnas.split(',')[0]}` : fk.hija;
     const destino = conPuerto(fk.padre) ? `${fk.padre}:${fk.referenciadas.split(',')[0]}` : fk.padre;
+    const auditoria = fk.padre === TABLA_AUDITORIA;
     const atributos = [
       `arrowtail=${unoAUno ? 'teeodot' : 'crowodot'}`,
       `arrowhead=${fk.nulable ? 'teeodot' : 'teetee'}`,
       `style=${fk.nulable ? 'dashed' : 'solid'}`,
+      `color="${auditoria ? COLOR_AUDITORIA : colorDe(fk.hija)}"`,
+      ...(auditoria ? ['penwidth=0.8', 'constraint=false'] : []),
       `tooltip="${fk.hija}(${fk.columnas}) → ${fk.padre}(${fk.referenciadas})"`,
     ];
     return `  ${origen} -> ${destino} [${atributos.join(', ')}];`;
@@ -242,10 +256,12 @@ export async function generarDiagramas(pool: sql.ConnectionPool): Promise<Diagra
   const fks = [...foraneas].sort(
     (a, b) => posicion(a.hija) - posicion(b.hija) || posicion(a.padre) - posicion(b.padre),
   );
-  const { tabla, vecina, relacion } = construir(columnas, indices, fks);
+  const colores = (i: number) => COLORES[i % COLORES.length] ?? COLORES[0];
+  const cabeceraDe = new Map(modulos.flatMap((m, i) => m.tablas.map((t) => [t, colores(i)[1]] as const)));
+  const { tabla, vecina, relacion } = construir(columnas, indices, fks, (t) => cabeceraDe.get(t) ?? '#5f6368');
 
   function grupo(m: Modulo, i: number): string[] {
-    const [fondo, cabecera] = COLORES[i % COLORES.length] ?? COLORES[0];
+    const [fondo, cabecera] = colores(i);
     return [
       `  subgraph cluster_${m.numero} {`,
       `    label=<<b>${m.nombre}</b>>; fontsize=22; style="rounded,filled"; fillcolor="${fondo}"; color="${cabecera}"; penwidth=2;`,
@@ -288,6 +304,8 @@ export async function generarDiagramas(pool: sql.ConnectionPool): Promise<Diagra
     '(si no lo dice, es `NOT NULL`) · `DEFAULT` valor por defecto · `único (A, B)` restricción única compuesta.',
     'Cada línea va de la columna FK a la columna que referencia: la pata de gallo marca el lado "muchos",',
     'la línea doble el lado "uno", y la línea punteada indica que la FK es opcional (acepta `NULL`).',
+    'Cada línea tiene el color del módulo de la tabla que guarda la FK, para seguirla con la vista; las que',
+    `van a \`${TABLA_AUDITORIA}\` (quién hizo cada operación) son grises y delgadas para no tapar las demás.`,
     '',
     '#### Por módulo',
     '',
