@@ -103,6 +103,17 @@ cada endpoint, concurrencia (última unidad, cupones y pagos simultáneos), idem
 nunca alcance datos de otro. La primera vez instala dependencias (un par de minutos). Al final debe decir
 **Tests … passed**. También: `npm --prefix backend run typecheck` y `run lint` con el mismo prefijo.
 
+Para no correr todo en cada cambio, `scripts/pruebas.sh` elige las pruebas según el diff contra `develop`:
+
+| Comando | Qué corre |
+|---------|-----------|
+| `scripts/pruebas.sh` | Solo lo afectado por los cambios de la rama |
+| `scripts/pruebas.sh modulo carrito` | Un módulo y los que dependen de él |
+| `scripts/pruebas.sh todo` | Todo; se usa antes de pasar a `main`, antes de etiquetar y en un clon limpio |
+| `scripts/pruebas.sh plan <archivos>` | Muestra qué correría, sin correr nada |
+
+Si cambia un archivo crítico (tablas, permisos, sesión, Docker, dependencias) o uno sin regla, corre todo.
+
 ---
 
 ## 4. Apagar, reiniciar y problemas comunes
