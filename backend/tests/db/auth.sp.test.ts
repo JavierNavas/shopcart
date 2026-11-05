@@ -47,11 +47,12 @@ function accesoExitoso(idUsuario: number, token = hashToken(), familia = randomU
   });
 }
 
-function rotar(actual: Buffer, nuevo = hashToken()) {
+function rotar(actual: Buffer, nuevo = hashToken(), graciaSegundos = 0) {
   return ejecutarSp<{ IDUsuario: number; CodigoRol: string }>(app, 'dbo.SP_Auth_RotarRefreshToken', {
     HashTokenActual: { type: sql.VarBinary(32), value: actual },
     HashTokenNuevo: { type: sql.VarBinary(32), value: nuevo },
     ExpiraEn: { type: sql.DateTime2(3), value: enUnaSemana() },
+    GraciaSegundos: { type: sql.Int, value: graciaSegundos },
   });
 }
 
@@ -158,6 +159,66 @@ describe('SP_Auth_RegistrarAccesoExitoso', () => {
 });
 
 describe('SP_Auth_RotarRefreshToken', () => {
+  describe('ventana de gracia: el servidor rotó pero el navegador nunca recibió la cookie nueva', () => {
+    async function sesionRotada() {
+      const { idUsuario } = await crearUsuarioDirecto(admin, { rol: 'CLIENTE' });
+      const familia = randomUUID();
+      const viejo = hashToken();
+      const perdido = hashToken();
+      await accesoExitoso(idUsuario, viejo, familia);
+      await rotar(viejo, perdido);
+      return { idUsuario, familia, viejo, perdido };
+    }
+
+    it('acepta el token anterior y deja una sola cadena vigente', async () => {
+      const { idUsuario, familia, viejo, perdido } = await sesionRotada();
+      const nuevo = hashToken();
+
+      const { recordset } = await rotar(viejo, nuevo, 10);
+
+      expect(recordset[0]?.IDUsuario).toBe(idUsuario);
+      const tokens = await tokensDeFamilia(familia);
+      expect(tokens.filter((t) => t.RevocadoEn === null)).toHaveLength(1);
+      expect(tokens.some((t) => t.MotivoRevocacion === 'REUSO')).toBe(false);
+      await expect(rotar(perdido, hashToken(), 0)).rejects.toThrow(/REFRESH_REUSADO/);
+    });
+
+    it('se puede repetir dentro de la ventana: dos recargas seguidas', async () => {
+      const { viejo } = await sesionRotada();
+
+      await rotar(viejo, hashToken(), 10);
+      await expect(rotar(viejo, hashToken(), 10)).resolves.toBeDefined();
+    });
+
+    it('fuera de la ventana sigue siendo reúso y cierra la familia', async () => {
+      const { familia, viejo } = await sesionRotada();
+
+      await expect(rotar(viejo, hashToken(), 0)).rejects.toThrow(/REFRESH_REUSADO/);
+
+      const tokens = await tokensDeFamilia(familia);
+      expect(tokens.every((t) => t.RevocadoEn !== null)).toBe(true);
+    });
+
+    it('si el reemplazo ya se usó, es reúso aunque esté dentro de la ventana', async () => {
+      const { familia, viejo, perdido } = await sesionRotada();
+      await rotar(perdido, hashToken());
+
+      await expect(rotar(viejo, hashToken(), 10)).rejects.toThrow(/REFRESH_REUSADO/);
+
+      const tokens = await tokensDeFamilia(familia);
+      expect(tokens.every((t) => t.RevocadoEn !== null)).toBe(true);
+    });
+
+    it('una sesión ya cerrada no revive con el token anterior', async () => {
+      const { viejo, perdido } = await sesionRotada();
+      await ejecutarSp(app, 'dbo.SP_Auth_CerrarSesion', {
+        HashToken: { type: sql.VarBinary(32), value: perdido },
+      });
+
+      await expect(rotar(viejo, hashToken(), 10)).rejects.toThrow(/REFRESH_REUSADO/);
+    });
+  });
+
   it('FR-004: rota un token vigente y enlaza el reemplazo en la misma familia', async () => {
     const { idUsuario } = await crearUsuarioDirecto(admin, { rol: 'ADMIN' });
     const familia = randomUUID();

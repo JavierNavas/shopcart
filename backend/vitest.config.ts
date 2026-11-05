@@ -14,6 +14,7 @@ export default defineConfig({
       DB_NAME: process.env.DB_NAME_TEST ?? 'ShopCart_Test',
       RATE_LIMIT_AUTH_MAX: '1000',
       COOKIE_SECURE: 'true',
+      REFRESH_GRACIA_SEGUNDOS: '0',
     },
   },
 });
