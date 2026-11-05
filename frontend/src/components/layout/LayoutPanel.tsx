@@ -1,9 +1,10 @@
 import { LogOut, Menu, Store } from "lucide-react"
 import { useState } from "react"
-import { Link, NavLink, Outlet, useNavigate } from "react-router"
+import { Link, NavLink, Outlet } from "react-router"
 
 import { opcionesPara, type Rol } from "@/auth/roles"
 import { useSesion } from "@/auth/SesionProvider"
+import { useCerrarSesion } from "@/auth/useCerrarSesion"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 
@@ -13,8 +14,7 @@ const claseOpcion = ({ isActive }: { isActive: boolean }) =>
   }`
 
 function ContenidoMenu({ rol, alElegir }: { rol: Rol; alElegir?: () => void }) {
-  const { salir } = useSesion()
-  const navegar = useNavigate()
+  const cerrarSesion = useCerrarSesion()
 
   return (
     <div className="flex h-full flex-col gap-1 bg-(--azul) p-3 text-white">
@@ -47,7 +47,7 @@ function ContenidoMenu({ rol, alElegir }: { rol: Rol; alElegir?: () => void }) {
         <button
           type="button"
           className={claseOpcion({ isActive: false })}
-          onClick={() => void salir().then(() => navegar("/"))}
+          onClick={() => void cerrarSesion()}
         >
           <LogOut className="size-4" />
           Cerrar sesión
@@ -63,7 +63,7 @@ export function LayoutPanel() {
   if (!usuario) return null
 
   return (
-    <div className="grid min-h-svh md:grid-cols-[232px_1fr]">
+    <div className="grid min-h-svh grid-rows-[auto_1fr] md:grid-cols-[232px_1fr] md:grid-rows-none">
       <aside className="sticky top-0 hidden h-svh md:block">
         <ContenidoMenu rol={usuario.rol} />
       </aside>

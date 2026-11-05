@@ -5,18 +5,17 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react"
 
-import { alPerderSesion, fijarToken, renovarSesion } from "@/api/cliente"
+import { alPerderSesion, esperarRenovacion, fijarToken } from "@/api/cliente"
 import {
   cerrarSesion,
-  crearCuenta,
   iniciarSesion,
-  obtenerPerfil,
+  reanudarSesion,
   type Credenciales,
-  type DatosRegistro,
   type Usuario,
 } from "@/api/sesion"
 
@@ -24,20 +23,21 @@ interface Sesion {
   usuario: Usuario | null
   cargando: boolean
   entrar: (credenciales: Credenciales) => Promise<Usuario>
-  registrar: (datos: DatosRegistro) => Promise<Usuario>
+  saliendo: boolean
   salir: () => Promise<void>
+  salidaTerminada: () => void
 }
 
 const ContextoSesion = createContext<Sesion | null>(null)
 
-// Marca sin datos: solo evita pedir una renovación a quien nunca inició sesión,
-// porque ese endpoint tiene límite de intentos por minuto.
-const MARCA = "shopcart-hay-sesion"
+// Guarda solo el id: evita pedir una renovación a quien nunca inició sesión (ese endpoint tiene
+// límite por minuto) y avisa a las demás pestañas si la cuenta cambió.
+const MARCA = "shopcart-sesion"
 
-function recordarSesion(activa: boolean) {
+function recordarSesion(idUsuario: number | null) {
   try {
-    if (activa) localStorage.setItem(MARCA, "1")
-    else localStorage.removeItem(MARCA)
+    if (idUsuario === null) localStorage.removeItem(MARCA)
+    else localStorage.setItem(MARCA, String(idUsuario))
   } catch {
     // Sin almacenamiento la sesión dura lo que dure la pestaña.
   }
@@ -45,7 +45,7 @@ function recordarSesion(activa: boolean) {
 
 function habiaSesion() {
   try {
-    return localStorage.getItem(MARCA) === "1"
+    return localStorage.getItem(MARCA) !== null
   } catch {
     return false
   }
@@ -55,11 +55,17 @@ export function SesionProvider({ children }: { children: ReactNode }) {
   const consultas = useQueryClient()
   const [usuario, setUsuario] = useState<Usuario | null>(null)
   const [cargando, setCargando] = useState(habiaSesion)
+  const idActual = useRef<number | null>(null)
+  const [saliendo, setSaliendo] = useState(false)
+
+  useEffect(() => {
+    idActual.current = usuario?.idUsuario ?? null
+  }, [usuario])
 
   const limpiar = useCallback(() => {
     fijarToken(null)
     setUsuario(null)
-    recordarSesion(false)
+    recordarSesion(null)
     consultas.clear()
   }, [consultas])
 
@@ -67,16 +73,19 @@ export function SesionProvider({ children }: { children: ReactNode }) {
     alPerderSesion(limpiar)
 
     if (habiaSesion()) {
-      renovarSesion()
-        .then(obtenerPerfil)
+      reanudarSesion()
         .then(setUsuario)
         .catch(() => setUsuario(null))
         .finally(() => setCargando(false))
     }
 
-    // Cerrar sesión en una pestaña la cierra en las demás.
+    // Las pestañas comparten la cookie: si otra salió o cambió de cuenta, esta debe seguirla.
     const alCambiarOtraPestana = (evento: StorageEvent) => {
-      if (evento.key === MARCA && evento.newValue === null) limpiar()
+      if (evento.key !== MARCA) return
+      if (evento.newValue === null) limpiar()
+      else if (evento.newValue !== String(idActual.current)) {
+        window.location.reload()
+      }
     }
     window.addEventListener("storage", alCambiarOtraPestana)
     return () => window.removeEventListener("storage", alCambiarOtraPestana)
@@ -87,32 +96,26 @@ export function SesionProvider({ children }: { children: ReactNode }) {
       const sesion = await iniciarSesion(credenciales)
       consultas.clear()
       fijarToken(sesion.accessToken)
-      recordarSesion(true)
+      recordarSesion(sesion.usuario.idUsuario)
       setUsuario(sesion.usuario)
       return sesion.usuario
     },
     [consultas]
   )
 
-  const registrar = useCallback(
-    async (datos: DatosRegistro) => {
-      await crearCuenta(datos)
-      return entrar({ correo: datos.correo, contrasena: datos.contrasena })
-    },
-    [entrar]
-  )
-
   const salir = useCallback(async () => {
-    try {
-      await cerrarSesion()
-    } finally {
-      limpiar()
-    }
+    await esperarRenovacion()
+    await cerrarSesion()
+    // Quien sale va a la tienda, no a /entrar: lo resuelve RutaProtegida y lo cierra LayoutTienda.
+    setSaliendo(true)
+    limpiar()
   }, [limpiar])
 
+  const salidaTerminada = useCallback(() => setSaliendo(false), [])
+
   const valor = useMemo(
-    () => ({ usuario, cargando, entrar, registrar, salir }),
-    [usuario, cargando, entrar, registrar, salir]
+    () => ({ usuario, cargando, saliendo, entrar, salir, salidaTerminada }),
+    [usuario, cargando, saliendo, entrar, salir, salidaTerminada]
   )
 
   return <ContextoSesion value={valor}>{children}</ContextoSesion>

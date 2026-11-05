@@ -1,5 +1,6 @@
 import { LayoutDashboard, Search, ShoppingBag, User } from "lucide-react"
-import { Link, Outlet } from "react-router"
+import { useEffect } from "react"
+import { Link, Outlet, useLocation } from "react-router"
 
 import { rutaInicial } from "@/auth/roles"
 import { useSesion } from "@/auth/SesionProvider"
@@ -12,7 +13,12 @@ const claseEnlace = buttonVariants({
 })
 
 export function LayoutTienda() {
-  const { usuario, cargando } = useSesion()
+  const { usuario, cargando, saliendo, salidaTerminada } = useSesion()
+  const { pathname } = useLocation()
+
+  useEffect(() => {
+    if (saliendo && pathname === "/") salidaTerminada()
+  }, [saliendo, pathname, salidaTerminada])
 
   return (
     <div className="flex min-h-svh flex-col">
@@ -55,9 +61,9 @@ export function LayoutTienda() {
           </div>
         </div>
       </header>
-      <div className="flex-1">
+      <main className="flex-1">
         <Outlet />
-      </div>
+      </main>
     </div>
   )
 }

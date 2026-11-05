@@ -1,10 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
-import { Link, useNavigate } from "react-router"
+import { Link, useLocation } from "react-router"
 
 import { erroresDeCampo, mensajeDeError } from "@/api/errores"
-import { useSesion } from "@/auth/SesionProvider"
 import { Campo } from "@/components/comunes/Campo"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -12,10 +11,12 @@ import {
   esquemaRegistro,
   type DatosRegistroForm,
 } from "@/features/sesion/esquemas"
+import { useRegistro } from "@/features/sesion/useRegistro"
 
 export function Registro() {
-  const { registrar } = useSesion()
-  const navegar = useNavigate()
+  const ubicacion = useLocation()
+  const desde = (ubicacion.state as { desde?: string } | null)?.desde
+  const registrar = useRegistro(desde)
   const [errorGeneral, setErrorGeneral] = useState<string>()
   const {
     register,
@@ -28,7 +29,6 @@ export function Registro() {
     setErrorGeneral(undefined)
     try {
       await registrar(datos)
-      navegar("/", { replace: true })
     } catch (error) {
       const porCampo = Object.entries(erroresDeCampo(error))
       if (porCampo.length === 0) setErrorGeneral(mensajeDeError(error))
@@ -39,7 +39,7 @@ export function Registro() {
   })
 
   return (
-    <main className="mx-auto max-w-sm px-4 py-10">
+    <div className="mx-auto max-w-sm px-4 py-10">
       <h1 className="mb-6 font-heading text-3xl font-bold">Crear cuenta</h1>
       <form onSubmit={(e) => void enviar(e)} noValidate className="space-y-4">
         {errorGeneral && (
@@ -79,10 +79,14 @@ export function Registro() {
       </form>
       <p className="mt-5 text-sm text-muted-foreground">
         ¿Ya tienes cuenta?{" "}
-        <Link to="/entrar" className="font-medium text-(--azul) underline">
+        <Link
+          to="/entrar"
+          state={{ desde }}
+          className="font-medium text-(--azul) underline"
+        >
           Entrar
         </Link>
       </p>
-    </main>
+    </div>
   )
 }

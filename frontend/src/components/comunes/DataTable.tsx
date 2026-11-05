@@ -60,6 +60,18 @@ export function DataTable<T>({
 }: Props<T>) {
   if (error) return <EstadoError error={error} reintentar={reintentar} />
   if (cargando && filas.length === 0) return <Cargando />
+  if (filas.length === 0 && total > 0) {
+    return (
+      <EstadoVacio
+        titulo="Esta página ya no tiene resultados"
+        accion={
+          <Button variant="outline" onClick={() => alCambiarPagina(1)}>
+            Ir a la primera página
+          </Button>
+        }
+      />
+    )
+  }
   if (filas.length === 0) {
     return <EstadoVacio titulo={tituloVacio} descripcion={descripcionVacio} />
   }

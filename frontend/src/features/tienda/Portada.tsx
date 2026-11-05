@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button"
 
 export function Portada() {
   return (
-    <main>
+    <>
       <section className="bg-(--azul) text-white">
         <div className="mx-auto grid max-w-7xl md:grid-cols-[1fr_1.1fr]">
           <div className="px-4 py-8 md:py-10">
@@ -25,6 +25,6 @@ export function Portada() {
         </div>
         <div className="cinta-marca" />
       </section>
-    </main>
+    </>
   )
 }

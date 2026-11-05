@@ -49,6 +49,11 @@ export function renovarSesion(): Promise<string> {
   return renovacionEnCurso
 }
 
+/** Cerrar sesión debe esperar: la cookie vigente es la que deja la renovación en curso. */
+export async function esperarRenovacion() {
+  await renovacionEnCurso?.catch(() => {})
+}
+
 const encabezadoDe = (valor: string) => `Bearer ${valor}`
 
 cliente.interceptors.request.use((config) => {

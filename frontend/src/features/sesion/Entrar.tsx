@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form"
 import { Link, Navigate, useLocation, useNavigate } from "react-router"
 
 import { mensajeDeError } from "@/api/errores"
-import { rutaInicial } from "@/auth/roles"
+import { destinoTrasEntrar } from "@/auth/roles"
 import { useSesion } from "@/auth/SesionProvider"
 import { Campo } from "@/components/comunes/Campo"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -15,7 +15,8 @@ export function Entrar() {
   const { usuario, entrar } = useSesion()
   const navegar = useNavigate()
   const ubicacion = useLocation()
-  const desde = (ubicacion.state as { desde?: string } | null)?.desde
+  const { desde, aviso } =
+    (ubicacion.state as { desde?: string; aviso?: string } | null) ?? {}
   const [errorGeneral, setErrorGeneral] = useState<string>()
   const {
     register,
@@ -27,20 +28,25 @@ export function Entrar() {
     setErrorGeneral(undefined)
     try {
       const { rol } = await entrar(datos)
-      navegar(desde ?? rutaInicial(rol), { replace: true })
+      await navegar(destinoTrasEntrar(rol, desde), { replace: true })
     } catch (error) {
       setErrorGeneral(mensajeDeError(error))
     }
   })
 
   if (usuario && !isSubmitting) {
-    return <Navigate to={desde ?? rutaInicial(usuario.rol)} replace />
+    return <Navigate to={destinoTrasEntrar(usuario.rol, desde)} replace />
   }
 
   return (
-    <main className="mx-auto max-w-sm px-4 py-10">
+    <div className="mx-auto max-w-sm px-4 py-10">
       <h1 className="mb-6 font-heading text-3xl font-bold">Entrar</h1>
       <form onSubmit={(e) => void enviar(e)} noValidate className="space-y-4">
+        {aviso && !errorGeneral && (
+          <Alert>
+            <AlertDescription>{aviso}</AlertDescription>
+          </Alert>
+        )}
         {errorGeneral && (
           <Alert variant="destructive">
             <AlertDescription>{errorGeneral}</AlertDescription>
@@ -66,10 +72,14 @@ export function Entrar() {
       </form>
       <p className="mt-5 text-sm text-muted-foreground">
         ¿No tienes cuenta?{" "}
-        <Link to="/registro" className="font-medium text-(--azul) underline">
+        <Link
+          to="/registro"
+          state={{ desde }}
+          className="font-medium text-(--azul) underline"
+        >
           Crear cuenta
         </Link>
       </p>
-    </main>
+    </div>
   )
 }

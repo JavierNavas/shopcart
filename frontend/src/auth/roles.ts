@@ -59,3 +59,13 @@ export const opcionesPara = (rol: Rol) =>
 
 export const rutaInicial = (rol: Rol) =>
   rol === "CLIENTE" ? "/" : opcionesPara(rol)[0].ruta
+
+/** Un destino guardado puede ser de otra cuenta: solo se respeta si este rol puede abrirlo. */
+export function destinoTrasEntrar(rol: Rol, desde?: string) {
+  if (!desde) return rutaInicial(rol)
+  const ruta = desde.split("?")[0]
+  const opcion = OPCIONES_PANEL.find((o) => o.ruta === ruta)
+  const soloPanel = ruta.startsWith("/panel")
+  if (soloPanel && !opcion?.roles.includes(rol)) return rutaInicial(rol)
+  return desde
+}
