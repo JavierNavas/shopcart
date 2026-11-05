@@ -260,7 +260,9 @@ describe('imágenes locales del catálogo', () => {
     const { recordset } = await crearProducto(await nuevaCategoria(), [{ sku: skuUnico(), precio: 10 }], {
       imagenes: ['/catalogo/ropa.svg'],
     });
-    expect(recordset[0]?.Imagenes).toContain('/catalogo/ropa.svg');
+    expect(JSON.parse(recordset[0]?.Imagenes ?? '[]')).toEqual([
+      expect.objectContaining({ Url: '/catalogo/ropa.svg' }),
+    ]);
   });
 
   it.each(['/otra/ropa.svg', 'catalogo/ropa.svg', '/catalogo/../secreto.svg'])('rechaza %s', async (ruta) => {

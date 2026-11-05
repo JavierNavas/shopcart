@@ -3,7 +3,12 @@ import { dinero, id, numeroOpcional, paginacion } from '../../http/esquemas.js';
 
 const texto = (max: number) => z.string().trim().min(1, 'Es obligatorio').max(max, `Máximo ${max} caracteres`);
 const descripcion = (max: number) => z.string().trim().max(max, `Máximo ${max} caracteres`).nullish();
-const imagenes = z.array(z.url({ protocol: /^https?$/, error: 'Debe ser una URL http(s)' }).max(500)).max(10);
+const urlImagen = z.url({ protocol: /^https?$/ }).max(500);
+/** Imágenes que sirve la web, sin subir de carpeta. */
+const rutaLocal = z.string().regex(/^\/catalogo\/[a-z0-9-]+\.(svg|png|jpe?g|webp)$/);
+const imagenes = z
+  .array(z.union([urlImagen, rutaLocal], { error: 'Debe ser una URL http(s) o una ruta bajo /catalogo/' }))
+  .max(10);
 
 export const categoriaBody = z.object({ nombre: texto(100), descripcion: descripcion(500) });
 export const categoriaActualizarBody = categoriaBody.extend({ activa: z.boolean('Debe ser true o false') });
