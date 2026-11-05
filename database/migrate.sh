@@ -7,6 +7,8 @@
 # Crea dos bases: la de desarrollo (con semillas) y la de pruebas <DB_NAME>_Test (sin semillas;
 # cada test arma sus propios datos).
 # RESET_DB=si borra ambas bases antes de migrar (solo para desarrollo).
+# SOLO_E2E=si recrea únicamente <DB_NAME>_E2E, con semillas, para las pruebas de Playwright: cada corrida
+# empieza con existencias y pedidos conocidos, sin tocar las otras dos bases.
 set -euo pipefail
 
 SQLCMD=/opt/mssql-tools18/bin/sqlcmd
@@ -85,6 +87,13 @@ migrar() {
     done
   done
 }
+
+if [[ "${SOLO_E2E:-no}" == "si" ]]; then
+  borrar_base "${DB}_E2E"
+  migrar "${DB}_E2E" si
+  echo ">> Base de pruebas E2E lista"
+  exit 0
+fi
 
 if [[ "${RESET_DB:-no}" == "si" ]]; then
   borrar_base "$DB"

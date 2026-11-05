@@ -1,6 +1,6 @@
-# ShopCart — entorno completo. Ver doc/05-docker-entorno.md
-# El servicio web se agrega al hacer el scaffold del frontend (Fase 2).
-# Entorno de desarrollo/pruebas: `docker compose --profile dev up -d` o abrir en Dev Container.
+# ShopCart: entorno completo. La web queda en http://localhost:5173.
+# Desarrollo y pruebas: `docker compose --profile dev up -d` o abrir en Dev Container.
+# Pruebas en navegador: `scripts/pruebas.sh` (perfil e2e, con su propia base).
 name: shopcart
 
 services:
@@ -56,6 +56,17 @@ services:
       - "${API_PORT:-3000}:3000"
     restart: unless-stopped
 
+  # La web sirve el build de React y pasa /api al servicio api: todo queda en un mismo origen.
+  web:
+    build:
+      context: ./frontend
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-5173}:80"
+    restart: unless-stopped
+
   # Entorno de desarrollo y pruebas (Node 24). No necesita Node instalado en la máquina.
   #   docker compose --profile dev run --rm dev bash
   #   docker compose --profile dev run --rm dev npm --prefix backend test
@@ -78,6 +89,63 @@ services:
       - backend-node-modules:/workspace/backend/node_modules
       - frontend-node-modules:/workspace/frontend/node_modules
     command: sleep infinity
+
+  # Pruebas en navegador contra una copia aislada: base <DB_NAME>_E2E, API y web propios.
+  db-migrate-e2e:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    platform: linux/amd64
+    profiles: ["e2e"]
+    depends_on:
+      db-migrate:
+        condition: service_completed_successfully
+    environment:
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
+      DB_HOST: db
+      DB_NAME: ${DB_NAME:-ShopCart}
+      DB_APP_USER: ${DB_APP_USER}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+      SOLO_E2E: "si"
+    volumes:
+      - ./database:/database:ro
+    entrypoint: ["/bin/bash", "/database/migrate.sh"]
+    restart: "no"
+
+  api-e2e:
+    build:
+      context: ./backend
+    profiles: ["e2e"]
+    depends_on:
+      db-migrate-e2e:
+        condition: service_completed_successfully
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DB_HOST: db
+      DB_PORT: 1433
+      DB_NAME: ${DB_NAME:-ShopCart}_E2E
+      RATE_LIMIT_AUTH_MAX: 100000
+
+  web-e2e:
+    build:
+      context: ./frontend
+    profiles: ["e2e"]
+    depends_on:
+      api-e2e:
+        condition: service_healthy
+    environment:
+      API_UPSTREAM: api-e2e:3000
+
+  # Comparte la red de web-e2e: el navegador entra por http://localhost, como un usuario real.
+  # La versión de la imagen debe ser la misma de @playwright/test en frontend/package.json.
+  e2e:
+    image: mcr.microsoft.com/playwright:v1.64.1-noble
+    profiles: ["e2e"]
+    network_mode: service:web-e2e
+    working_dir: /workspace/frontend
+    entrypoint: ["sh", "/workspace/frontend/e2e/entrada.sh"]
+    volumes:
+      - .:/workspace:cached
+      - frontend-node-modules:/workspace/frontend/node_modules
 
 volumes:
   mssql-data:

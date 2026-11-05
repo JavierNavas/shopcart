@@ -140,7 +140,7 @@ archivos_cambiados() {
   } | LC_ALL=C sort -u
 }
 
-en_docker() { docker compose --profile dev run --rm dev "$@"; }
+en_docker() { docker compose --profile dev run --build --rm dev "$@"; }
 
 correr_backend() {
   case "$plan_backend" in
@@ -166,10 +166,12 @@ correr_e2e() {
     echo ">> E2E: aún no hay pruebas, se omite"
     return 0
   fi
+  # Cada corrida reconstruye la web y el API, y recrea la base E2E con sus semillas.
+  docker compose --profile e2e up --detach --build --force-recreate --wait web-e2e
   if [ "$plan_e2e" = todo ]; then
-    docker compose --profile e2e run --build --rm e2e npx playwright test --project=chromium --project=movil --project=webkit
+    docker compose --profile e2e run --rm --no-deps e2e npx playwright test
   else
-    docker compose --profile e2e run --build --rm e2e npx playwright test --grep "$plan_e2e"
+    docker compose --profile e2e run --rm --no-deps e2e npx playwright test --grep "$plan_e2e"
   fi
 }
 
