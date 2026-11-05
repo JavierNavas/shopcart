@@ -2,6 +2,7 @@ import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { crearApp } from '../../src/app.js';
+import { env } from '../../src/config/env.js';
 import { correoUnico } from '../helpers/datos.js';
 
 // Endpoints de contracts/api-auth.md contra la base de pruebas real.
@@ -97,6 +98,22 @@ describe('POST /api/auth/login', () => {
     const minutos = (new Date(res.body.expiraEn as string).getTime() - Date.now()) / 60_000;
     expect(minutos).toBeGreaterThan(14);
     expect(minutos).toBeLessThanOrEqual(15);
+  });
+
+  it('COOKIE_SECURE=false deja usar la cookie por http local, sin perder HttpOnly ni SameSite', async () => {
+    const correo = correoUnico();
+    await registrar(correo);
+    const original = env.COOKIE_SECURE;
+    env.COOKIE_SECURE = false;
+    try {
+      const cookie = cookieRt(await login(correo));
+
+      expect(cookie).not.toMatch(/Secure/i);
+      expect(cookie).toMatch(/HttpOnly/i);
+      expect(cookie).toMatch(/SameSite=Strict/i);
+    } finally {
+      env.COOKIE_SECURE = original;
+    }
   });
 
   it('FR-007: correo inexistente y contraseña incorrecta dan la misma respuesta', async () => {

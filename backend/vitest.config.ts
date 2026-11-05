@@ -13,6 +13,7 @@ export default defineConfig({
       NODE_ENV: 'test',
       DB_NAME: process.env.DB_NAME_TEST ?? 'ShopCart_Test',
       RATE_LIMIT_AUTH_MAX: '1000',
+      COOKIE_SECURE: 'true',
     },
   },
 });
