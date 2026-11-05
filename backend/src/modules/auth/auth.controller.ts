@@ -8,15 +8,15 @@ import * as servicio from './auth.service.js';
 // Controladores delgados: leen datos validados, llaman al servicio y responden.
 
 const COOKIE = 'rt';
-const opcionesCookie: CookieOptions = {
+const opcionesCookie = (): CookieOptions => ({
   httpOnly: true,
-  secure: true,
+  secure: env.COOKIE_SECURE,
   sameSite: 'strict',
   path: '/api/auth',
-};
+});
 
 function guardarRefresh(res: Response, token: string) {
-  res.cookie(COOKIE, token, { ...opcionesCookie, maxAge: env.REFRESH_TOKEN_TTL_DAYS * 24 * 3_600_000 });
+  res.cookie(COOKIE, token, { ...opcionesCookie(), maxAge: env.REFRESH_TOKEN_TTL_DAYS * 24 * 3_600_000 });
 }
 
 const leerRefresh = (req: Request): string | undefined => {
@@ -41,14 +41,14 @@ export const refresh = manejador({}, async ({ req }, res) => {
     res.json({ accessToken, expiraEn });
   } catch (err) {
     // Solo una sesión rechazada borra la cookie; una falla temporal permite reintentar.
-    if (err instanceof AppError && err.estado === 401) res.clearCookie(COOKIE, opcionesCookie);
+    if (err instanceof AppError && err.estado === 401) res.clearCookie(COOKIE, opcionesCookie());
     throw err;
   }
 });
 
 export const logout = manejador({}, async ({ req }, res) => {
   await servicio.cerrarSesion(leerRefresh(req));
-  res.clearCookie(COOKIE, opcionesCookie);
+  res.clearCookie(COOKIE, opcionesCookie());
   res.status(204).end();
 });
 

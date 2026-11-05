@@ -18,6 +18,8 @@ const esquema = z.object({
   JWT_ACCESS_TTL: z.string().default('15m'),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(7),
   RATE_LIMIT_AUTH_MAX: z.coerce.number().int().positive().default(10),
+  // Seguro por defecto. Solo se apaga para correr por http en local: Safari rechaza ahí una cookie Secure.
+  COOKIE_SECURE: z.stringbool().default(true),
 });
 
 export type Env = z.infer<typeof esquema>;

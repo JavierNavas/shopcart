@@ -43,7 +43,7 @@ docker compose up -d --build
 ```
 
 Los valores de `.env.example` sirven tal cual para probar. En un servidor real cambie `MSSQL_SA_PASSWORD`,
-`DB_APP_PASSWORD` y `JWT_ACCESS_SECRET`. El archivo `.env` nunca se sube a Git.
+`DB_APP_PASSWORD` y `JWT_ACCESS_SECRET`, y ponga `COOKIE_SECURE=true`. El archivo `.env` nunca se sube a Git.
 
 `docker compose up` enciende cuatro servicios, en orden:
 
@@ -339,7 +339,7 @@ Posturas tomadas donde el enunciado deja la decisión abierta.
 | Catálogo | Solo el administrador modifica catálogo y precios; un producto con historial se desactiva en lugar de borrarse; el SKU no cambia. El precio que ve la tienda es el menor de sus variantes activas. | Separación de funciones y trazabilidad de lo vendido. |
 | Bitácora | Todo cambio en usuarios, catálogo, precios, inventario, cupones y pedidos escribe en la bitácora **en la misma transacción** (quién, cuándo, entidad, valor anterior y nuevo en JSON). El carrito no se registra. | No hay cambio sin registro ni registro sin cambio. |
 | Usuarios | Solo un administrador crea usuarios internos, los desactiva o cambia su rol (se cierran sus sesiones). Nunca queda el sistema sin un administrador activo, aunque dos se desactiven a la vez. | Control de acceso con trazabilidad. |
-| Contraseñas y sesión | argon2id; 8+ caracteres con mayúscula, minúscula y número. *Access token* JWT de 15 min; *refresh token* de 7 días en cookie `HttpOnly; Secure; SameSite=Strict`, guardado solo como hash SHA-256 y rotado en cada uso (reusar uno viejo cierra la cadena). 4 intentos fallidos bloquean 1 hora y el login no revela si el correo existe (todo bloqueo responde igual, también con intentos simultáneos); el bloqueo en sí sí indica que la cuenta existe, costo aceptado de frenar la fuerza bruta. Dos renovaciones simultáneas con la misma cookie se tratan como reuso: el frontend (Fase 2) hará una sola renovación y compartirá el resultado. | Prácticas recomendadas por OWASP. |
+| Contraseñas y sesión | argon2id; 8+ caracteres con mayúscula, minúscula y número. *Access token* JWT de 15 min; *refresh token* de 7 días en cookie `HttpOnly; SameSite=Strict` (y `Secure` con HTTPS: `COOKIE_SECURE=true`, el valor por defecto; `.env.example` lo apaga porque en local se entra por http y Safari rechazaría la cookie), guardado solo como hash SHA-256 y rotado en cada uso (reusar uno viejo cierra la cadena). 4 intentos fallidos bloquean 1 hora y el login no revela si el correo existe (todo bloqueo responde igual, también con intentos simultáneos); el bloqueo en sí sí indica que la cuenta existe, costo aceptado de frenar la fuerza bruta. Dos renovaciones simultáneas con la misma cookie se tratan como reuso: el frontend (Fase 2) hará una sola renovación y compartirá el resultado. | Prácticas recomendadas por OWASP. |
 
 ---
 
