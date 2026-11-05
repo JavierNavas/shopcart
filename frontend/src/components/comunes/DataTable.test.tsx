@@ -110,4 +110,23 @@ describe("DataTable del lado del servidor", () => {
 
     expect(reintentar).toHaveBeenCalled()
   })
+
+  it("si la página quedó sin filas pero hay datos, permite volver a la primera", () => {
+    const alCambiarPagina = vi.fn()
+    render(
+      <DataTable
+        {...base}
+        page={3}
+        total={40}
+        filas={[]}
+        alCambiarPagina={alCambiarPagina}
+      />
+    )
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Ir a la primera página" })
+    )
+
+    expect(alCambiarPagina).toHaveBeenCalledWith(1)
+  })
 })

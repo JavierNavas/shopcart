@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest"
+
+import { destinoTrasEntrar, rutaInicial } from "./roles"
+
+describe("destino al iniciar sesión", () => {
+  it("sin destino guardado va al inicio del rol", () => {
+    expect(destinoTrasEntrar("ADMIN")).toBe("/panel")
+    expect(destinoTrasEntrar("OPERADOR")).toBe("/panel/pedidos")
+    expect(destinoTrasEntrar("CLIENTE")).toBe("/")
+  })
+
+  it("respeta el destino si el rol puede abrirlo", () => {
+    expect(destinoTrasEntrar("CLIENTE", "/cuenta?x=1")).toBe("/cuenta?x=1")
+    expect(destinoTrasEntrar("OPERADOR", "/panel/inventario")).toBe(
+      "/panel/inventario"
+    )
+  })
+
+  it("ignora un destino del panel que el rol no puede abrir", () => {
+    expect(destinoTrasEntrar("CLIENTE", "/panel/usuarios")).toBe("/")
+    expect(destinoTrasEntrar("OPERADOR", "/panel/usuarios")).toBe(
+      rutaInicial("OPERADOR")
+    )
+  })
+})

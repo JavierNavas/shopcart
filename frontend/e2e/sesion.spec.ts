@@ -181,6 +181,137 @@ test.describe("Renovación del token", () => {
   )
 })
 
+test.describe("Casos borde de la sesión", () => {
+  test(
+    "cerrar sesión lleva a la tienda, también desde el panel",
+    etiqueta,
+    async ({ page }) => {
+      await entrar(page, ADMIN)
+      await page.getByRole("link", { name: "Usuarios" }).click()
+      await expect(page).toHaveURL(/\/panel\/usuarios$/)
+
+      await page.getByRole("button", { name: "Cerrar sesión" }).click()
+
+      await expect(page).toHaveURL(/localhost\/$/)
+    }
+  )
+
+  test(
+    "si el servidor no cierra la sesión, se avisa y sigue abierta",
+    etiqueta,
+    async ({ page }) => {
+      await entrar(page, CLIENTE)
+      await page.getByRole("link", { name: "Mi cuenta" }).click()
+      await page.route("**/api/auth/logout", (ruta) =>
+        ruta.fulfill({ status: 503 })
+      )
+
+      await page.getByRole("button", { name: "Cerrar sesión" }).click()
+
+      await expect(page.getByText("No se pudo cerrar la sesión")).toBeVisible()
+      await expect(page.getByText(CLIENTE.correo)).toBeVisible()
+    }
+  )
+
+  test(
+    "una falla temporal al abrir la tienda no saca al usuario",
+    etiqueta,
+    async ({ page }) => {
+      await entrar(page, CLIENTE)
+      await expect(page.getByRole("link", { name: "Mi cuenta" })).toBeVisible()
+      let fallas = 1
+      await page.route("**/api/auth/refresh", async (ruta) => {
+        if (fallas-- > 0) await ruta.fulfill({ status: 503 })
+        else await ruta.continue()
+      })
+
+      await page.reload()
+
+      await expect(page.getByRole("link", { name: "Mi cuenta" })).toBeVisible()
+    }
+  )
+
+  test(
+    "cerrar sesión en una pestaña la cierra en la otra",
+    etiqueta,
+    async ({ context, page }) => {
+      await entrar(page, CLIENTE)
+      await page.getByRole("link", { name: "Mi cuenta" }).click()
+      await expect(page.getByText(CLIENTE.correo)).toBeVisible()
+      const otra = await context.newPage()
+      await otra.goto("/")
+      await expect(otra.getByRole("link", { name: "Mi cuenta" })).toBeVisible()
+
+      await page.getByRole("button", { name: "Cerrar sesión" }).click()
+
+      await expect(otra.getByRole("link", { name: "Entrar" })).toBeVisible()
+    }
+  )
+
+  test(
+    "entrar en una pestaña actualiza la otra",
+    etiqueta,
+    async ({ context, page }) => {
+      await page.goto("/")
+      await expect(page.getByRole("link", { name: "Entrar" })).toBeVisible()
+      const otra = await context.newPage()
+
+      await entrar(otra, CLIENTE)
+      await expect(otra.getByRole("link", { name: "Mi cuenta" })).toBeVisible()
+
+      await expect(page.getByRole("link", { name: "Mi cuenta" })).toBeVisible()
+    }
+  )
+
+  test(
+    "si la cuenta se crea pero el acceso falla, se explica y no se reintenta el registro",
+    etiqueta,
+    async ({ page }) => {
+      await page.route("**/api/auth/login", (ruta) =>
+        ruta.fulfill({ status: 503 })
+      )
+      await page.goto("/registro")
+      await page.getByLabel("Nombres").fill("Prueba")
+      await page.getByLabel("Apellidos").fill("Parcial")
+      await page.getByLabel("Correo").fill(correoNuevo())
+      await page.getByLabel("Contraseña").fill("Segura1234")
+      await page.getByRole("button", { name: "Crear cuenta" }).click()
+
+      await expect(page).toHaveURL(/\/entrar/)
+      await expect(page.getByText("Tu cuenta ya está creada")).toBeVisible()
+    }
+  )
+
+  test(
+    "crear cuenta desde una ruta protegida regresa a esa ruta",
+    etiqueta,
+    async ({ page }) => {
+      await page.goto("/cuenta")
+      await page.getByRole("link", { name: "Crear cuenta" }).click()
+      await page.getByLabel("Nombres").fill("Prueba")
+      await page.getByLabel("Apellidos").fill("Regreso")
+      await page.getByLabel("Correo").fill(correoNuevo())
+      await page.getByLabel("Contraseña").fill("Segura1234")
+      await page.getByRole("button", { name: "Crear cuenta" }).click()
+
+      await expect(page).toHaveURL(/\/cuenta$/)
+    }
+  )
+
+  test(
+    "si el destino guardado no es para su rol, entra a su inicio",
+    etiqueta,
+    async ({ page }) => {
+      await page.goto("/panel/usuarios")
+      await page.getByLabel("Correo").fill(CLIENTE.correo)
+      await page.getByLabel("Contraseña").fill(CLIENTE.contrasena)
+      await page.getByRole("button", { name: "Entrar" }).click()
+
+      await expect(page).toHaveURL(/localhost\/$/)
+    }
+  )
+})
+
 test.describe("Rutas y menú por rol", () => {
   test(
     "sin sesión, una ruta protegida pide entrar y luego regresa",

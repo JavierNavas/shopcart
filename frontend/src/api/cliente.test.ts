@@ -1,7 +1,14 @@
 import { AxiosError, type InternalAxiosRequestConfig } from "axios"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { alPerderSesion, cliente, fijarToken, obtenerToken } from "./cliente"
+import {
+  alPerderSesion,
+  cliente,
+  esperarRenovacion,
+  fijarToken,
+  obtenerToken,
+  renovarSesion,
+} from "./cliente"
 
 type Respuesta = { status: number; data?: unknown }
 type Manejador = (config: InternalAxiosRequestConfig) => Respuesta
@@ -114,5 +121,22 @@ describe("cliente HTTP con renovación transparente", () => {
 
     expect(peticiones.filter(aRefresh)).toHaveLength(1)
     expect(peticiones.filter((p) => p.url === "/a")).toHaveLength(2)
+  })
+
+  it("permite esperar a que termine una renovación en curso", async () => {
+    servidor(() => ({ status: 200, data: { accessToken: "nuevo" } }))
+
+    void renovarSesion()
+    await esperarRenovacion()
+
+    expect(obtenerToken()).toBe("nuevo")
+  })
+
+  it("esperar una renovación fallida no lanza error", async () => {
+    servidor(() => ({ status: 503 }))
+
+    void renovarSesion().catch(() => {})
+
+    await expect(esperarRenovacion()).resolves.toBeUndefined()
   })
 })
