@@ -265,7 +265,13 @@ describe('imágenes locales del catálogo', () => {
     ]);
   });
 
-  it.each(['/otra/ropa.svg', 'catalogo/ropa.svg', '/catalogo/../secreto.svg'])('rechaza %s', async (ruta) => {
+  it.each([
+    '/otra/ropa.svg',
+    'catalogo/ropa.svg',
+    '/catalogo/../secreto.svg',
+    '/catalogo/a/b.svg',
+    '/catalogo/%2e%2e/secreto.svg',
+  ])('rechaza %s', async (ruta) => {
     await esperarErrorSql(
       crearProducto(await nuevaCategoria(), [{ sku: skuUnico(), precio: 10 }], { imagenes: [ruta] }),
       50001,

@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest"
 
-import { formatearPrecio } from "./formato"
+import { contarProductos, formatearPrecio } from "./formato"
+
+describe("contarProductos", () => {
+  it.each([
+    [0, "0 productos"],
+    [1, "1 producto"],
+    [18, "18 productos"],
+  ])("%d se muestra como %s", (cantidad, texto) => {
+    expect(contarProductos(cantidad)).toBe(texto)
+  })
+})
 
 describe("formatearPrecio", () => {
   it.each([

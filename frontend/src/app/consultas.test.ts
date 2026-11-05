@@ -25,6 +25,10 @@ describe("debeReintentar", () => {
     expect(debeReintentar(1, conEstado(503))).toBe(false)
   })
 
+  it("no repite un error de programación", () => {
+    expect(debeReintentar(0, new TypeError("forma inesperada"))).toBe(false)
+  })
+
   it("repite una vez si no hubo respuesta", () => {
     expect(debeReintentar(0, new AxiosError("sin red"))).toBe(true)
   })

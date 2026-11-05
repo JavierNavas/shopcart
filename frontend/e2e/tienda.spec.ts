@@ -155,6 +155,55 @@ test.describe("catálogo", { tag: "@tienda" }, () => {
     await expect(page).toHaveURL("/productos")
   })
 
+  test("un monto fuera de rango avisa y no filtra", async ({ page }) => {
+    await page.goto("/productos")
+    await page.getByLabel("Precio máximo").fill("2000000000")
+    await page.getByRole("button", { name: "Aplicar precio" }).click()
+
+    await expect(page.getByText("Escribe montos válidos")).toBeVisible()
+    await expect(page).toHaveURL("/productos")
+  })
+
+  test("un monto mal escrito avisa y conserva el filtro", async ({ page }) => {
+    await page.goto("/productos?precioMin=100")
+    const minimo = page.getByLabel("Precio mínimo")
+    await minimo.clear()
+    await minimo.pressSequentially("1e")
+    await page.getByRole("button", { name: "Aplicar precio" }).click()
+
+    await expect(page.getByText("Escribe montos válidos")).toBeVisible()
+    await expect(page).toHaveURL("/productos?precioMin=100")
+  })
+
+  test("si fallan las categorías, se puede reintentar", async ({ page }) => {
+    let fallar = true
+    await page.route("**/api/catalogo/categorias", (ruta) =>
+      fallar ? ruta.fulfill({ status: 503, json: {} }) : ruta.continue()
+    )
+
+    await page.goto("/productos")
+    const aside = page.getByRole("complementary", { name: "Filtros" })
+    await expect(aside.getByText("No se pudieron cargar")).toBeVisible()
+
+    fallar = false
+    await aside.getByRole("button", { name: "Reintentar" }).click()
+
+    await expect(aside.getByRole("link", { name: /Calzado/ })).toBeVisible()
+  })
+
+  test("cambiar de página vuelve al inicio de la lista", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto("/productos")
+    await expect(productos(page)).toHaveCount(12)
+    const siguiente = page.getByRole("link", { name: "Página siguiente" })
+    await siguiente.scrollIntoViewIfNeeded()
+
+    await siguiente.click()
+
+    await expect(page).toHaveURL("/productos?page=2")
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+  })
+
   test("filtra solo lo disponible", async ({ page }) => {
     await page.goto("/productos")
     const casilla = page.getByRole("checkbox", { name: "Solo disponibles" })
@@ -274,6 +323,33 @@ test.describe("detalle", { tag: "@tienda" }, () => {
 
     await expect(libres.last()).toHaveAttribute("aria-pressed", "true")
     await expect(precio).not.toHaveText(antes ?? "")
+  })
+
+  test("si falla una recarga en segundo plano, la ficha sigue visible", async ({
+    page,
+  }) => {
+    await page.clock.install()
+    await page.goto("/productos?q=Licuadora")
+    await productos(page).first().getByRole("link").click()
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "Licuadora"
+    )
+    await page.getByRole("link", { name: "Volver al catálogo" }).click()
+    await expect(productos(page)).toHaveCount(3)
+
+    let fallas = 0
+    await page.route("**/api/catalogo/productos/*", (ruta) => {
+      fallas += 1
+      return ruta.fulfill({ status: 503, json: {} })
+    })
+    await page.clock.fastForward(60_000)
+    await page.goBack()
+
+    await expect.poll(() => fallas).toBe(2)
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "Licuadora"
+    )
+    await expect(page.getByText("No se pudo cargar")).toBeHidden()
   })
 
   for (const [caso, ruta] of [
