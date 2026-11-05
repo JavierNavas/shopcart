@@ -91,6 +91,12 @@ describe('gestión de categorías (ADMIN)', () => {
 });
 
 describe('gestión de productos (ADMIN)', () => {
+  it('acepta una imagen local del catálogo', async () => {
+    const creado = await producto(await categoria(), { imagenes: ['/catalogo/ropa.svg'] });
+    const res = await request(app).get(`/api/catalogo/productos/${creado.idProducto}`);
+    expect(res.body.producto.imagenes).toEqual(['/catalogo/ropa.svg']);
+  });
+
   it('crea un producto con variantes; el SKU se normaliza', async () => {
     const id = await categoria();
     const codigo = `api-${sufijo()}`;
@@ -115,6 +121,8 @@ describe('gestión de productos (ADMIN)', () => {
     ['precio negativo', { variantes: [{ sku: 'X-1', precio: -5 }] }],
     ['existencia con decimales', { variantes: [{ sku: 'X-1', precio: 5, existenciaInicial: 1.5 }] }],
     ['imagen que no es URL', { imagenes: ['ftp://x'] }],
+    ['imagen local fuera del catálogo', { imagenes: ['/otra/ropa.svg'] }],
+    ['imagen local que sube de carpeta', { imagenes: ['/catalogo/../secreto.svg'] }],
     ['SKU con caracteres no permitidos', { variantes: [{ sku: 'CAM-Ł', precio: 5 }] }],
   ])('valida %s → 400', async (_caso, cambios) => {
     const res = await request(app)
