@@ -54,7 +54,6 @@ services:
       NODE_ENV: production
       DB_HOST: db
       DB_PORT: 1433
-      COOKIE_SECURE: ${COOKIE_SECURE:-false}
     ports:
       - "${API_PORT:-3000}:3000"
     restart: unless-stopped

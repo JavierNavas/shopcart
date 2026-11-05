@@ -73,11 +73,13 @@ export async function rotarRefreshToken(datos: {
   hashActual: Buffer;
   hashNuevo: Buffer;
   expiraEn: Date;
+  graciaSegundos: number;
 }): Promise<{ IDUsuario: number; CodigoRol: CodigoRol }> {
   return execSpFila<{ IDUsuario: number; CodigoRol: CodigoRol }>('dbo.SP_Auth_RotarRefreshToken', {
     HashTokenActual: { type: sql.VarBinary(32), value: datos.hashActual },
     HashTokenNuevo: { type: sql.VarBinary(32), value: datos.hashNuevo },
     ExpiraEn: { type: sql.DateTime2(3), value: datos.expiraEn },
+    GraciaSegundos: { type: sql.Int, value: datos.graciaSegundos },
   });
 }
 
