@@ -5,6 +5,8 @@ export default defineConfig({
   testDir: "./e2e",
   forbidOnly: true,
   fullyParallel: true,
+  // Cada navegador consume memoria de Docker, compartida con SQL Server.
+  workers: 2,
   reporter: [["list"]],
   use: {
     baseURL: "http://localhost",

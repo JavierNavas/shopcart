@@ -11,6 +11,8 @@ services:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
       MSSQL_PID: ${MSSQL_PID:-Developer}
+      # Sin tope, SQL Server ocupa casi toda la memoria de Docker y este lo termina si falta para lo demás.
+      MSSQL_MEMORY_LIMIT_MB: ${MSSQL_MEMORY_LIMIT_MB:-1536}
       TZ: UTC
     ports:
       - "${DB_PORT_HOST:-14333}:1433"
@@ -124,6 +126,7 @@ services:
       DB_PORT: 1433
       DB_NAME: ${DB_NAME:-ShopCart}_E2E
       RATE_LIMIT_AUTH_MAX: 100000
+      COOKIE_SECURE: "false"
 
   web-e2e:
     build:
