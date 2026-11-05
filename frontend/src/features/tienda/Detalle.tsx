@@ -12,17 +12,11 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { formatearPrecio } from "@/lib/formato"
 import { cn } from "@/lib/utils"
 
+import { entero, MAX_ID } from "./filtros"
 import { ImagenProducto } from "./ImagenProducto"
 import { useProducto } from "./useCatalogo"
 
 const POCAS_UNIDADES = 5
-const MAX_ID = 2_147_483_647
-
-function leerId(texto: string | undefined) {
-  if (!texto || !/^[1-9]\d*$/.test(texto)) return null
-  const id = Number(texto)
-  return id <= MAX_ID ? id : null
-}
 
 const etiquetaDe = (variante: Variante) =>
   Object.values(variante.atributos).join(" · ") || variante.sku
@@ -61,7 +55,7 @@ function Galeria({ producto }: { producto: Producto }) {
         <div className="flex gap-2">
           {imagenes.map((url, i) => (
             <button
-              key={url}
+              key={i}
               type="button"
               aria-label={`Ver imagen ${i + 1}`}
               aria-pressed={i === indice}
@@ -152,7 +146,7 @@ function FichaProducto({ producto }: { producto: Producto }) {
 export function Detalle() {
   const { id } = useParams()
   const { state } = useLocation() as { state: { catalogo?: string } | null }
-  const idProducto = leerId(id)
+  const idProducto = entero(id, MAX_ID) ?? null
   const producto = useProducto(idProducto)
 
   if (
@@ -172,7 +166,7 @@ export function Detalle() {
         Volver al catálogo
       </Link>
       {producto.isPending && <Cargando />}
-      {producto.isError && (
+      {producto.isError && !producto.data && (
         <EstadoError
           error={producto.error}
           reintentar={() => void producto.refetch()}

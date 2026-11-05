@@ -20,6 +20,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
+import { contarProductos } from "@/lib/formato"
 
 import { ORDENES, PRODUCTOS_POR_PAGINA, type Orden } from "./filtros"
 import { Paginacion } from "./Paginacion"
@@ -66,8 +67,7 @@ export function Catalogo() {
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="font-heading text-2xl font-bold">Productos</h1>
           <p className="text-sm text-muted-foreground">
-            {productos.data &&
-              `${total} ${total === 1 ? "producto" : "productos"}`}
+            {productos.data && contarProductos(total)}
           </p>
           <div className="ml-auto flex items-center gap-2">
             <Sheet open={panelAbierto} onOpenChange={setPanelAbierto}>
@@ -106,14 +106,16 @@ export function Catalogo() {
         </div>
 
         {productos.isPending && <ListaCargando />}
-        {productos.isError && !productos.isFetching && (
+        {productos.isError && !productos.data && !productos.isFetching && (
           <EstadoError
             error={productos.error}
             reintentar={() => void productos.refetch()}
           />
         )}
-        {productos.isError && productos.isFetching && <ListaCargando />}
-        {productos.isSuccess && total === 0 && (
+        {productos.isError && !productos.data && productos.isFetching && (
+          <ListaCargando />
+        )}
+        {productos.data && total === 0 && (
           <EstadoVacio
             titulo="No encontramos productos con esos filtros"
             descripcion="Prueba con otras palabras o quita algún filtro."
@@ -124,7 +126,7 @@ export function Catalogo() {
             }
           />
         )}
-        {productos.isSuccess && items.length > 0 && (
+        {items.length > 0 && (
           <>
             <ul
               aria-label="Productos"

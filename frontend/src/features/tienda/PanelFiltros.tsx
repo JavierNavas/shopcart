@@ -5,14 +5,42 @@ import { Campo } from "@/components/comunes/Campo"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 
-import type { FiltrosCatalogo } from "./filtros"
+import { MAX_PRECIO, type FiltrosCatalogo } from "./filtros"
 import { useCategorias, useFiltrosCatalogo } from "./useCatalogo"
 
 function FiltroCategorias({ alElegir }: { alElegir?: () => void }) {
   const { filtros, buscarCon } = useFiltrosCatalogo()
   const categorias = useCategorias()
+
+  if (categorias.isPending) {
+    return (
+      <div className="flex flex-col gap-1">
+        {Array.from({ length: 7 }, (_, i) => (
+          <Skeleton key={i} className="h-7 w-full" />
+        ))}
+      </div>
+    )
+  }
+
+  if (categorias.isError && !categorias.data) {
+    return (
+      <div className="flex flex-col items-start gap-1 text-sm">
+        <p className="text-muted-foreground">
+          No se pudieron cargar las categorías.
+        </p>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void categorias.refetch()}
+        >
+          Reintentar
+        </Button>
+      </div>
+    )
+  }
 
   const opciones = [
     { id: undefined, nombre: "Todas" },
@@ -45,10 +73,13 @@ function FiltroCategorias({ alElegir }: { alElegir?: () => void }) {
   )
 }
 
-function aPrecio(valor: FormDataEntryValue | null) {
-  const texto = String(valor ?? "").trim()
+function aPrecio(campo: HTMLInputElement) {
+  const texto = campo.value.trim()
   return texto === "" ? undefined : Number(texto)
 }
+
+const montoValido = (monto: number | undefined) =>
+  monto === undefined || (monto >= 0 && monto <= MAX_PRECIO)
 
 function FiltroPrecio({
   filtros,
@@ -61,11 +92,17 @@ function FiltroPrecio({
 
   const enviar = (evento: FormEvent<HTMLFormElement>) => {
     evento.preventDefault()
-    const datos = new FormData(evento.currentTarget)
-    const min = aPrecio(datos.get("min"))
-    const max = aPrecio(datos.get("max"))
+    const campos = [
+      ...evento.currentTarget.querySelectorAll<HTMLInputElement>("input"),
+    ]
+    const [min, max] = campos.map(aPrecio)
 
-    if ([min, max].some((v) => v !== undefined && !(v >= 0))) {
+    // Con texto inválido el navegador entrega un valor vacío: se detecta con badInput.
+    if (
+      campos.some((campo) => campo.validity.badInput) ||
+      !montoValido(min) ||
+      !montoValido(max)
+    ) {
       setError("Escribe montos válidos")
     } else if (min !== undefined && max !== undefined && min > max) {
       setError("El mínimo no puede ser mayor que el máximo")

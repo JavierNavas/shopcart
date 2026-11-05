@@ -3,6 +3,7 @@ import { Link } from "react-router"
 import { EstadoError } from "@/components/comunes/EstadoError"
 import { buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { contarProductos } from "@/lib/formato"
 import { cn } from "@/lib/utils"
 
 import { useCategorias } from "./useCatalogo"
@@ -10,7 +11,7 @@ import { useCategorias } from "./useCatalogo"
 function Categorias() {
   const categorias = useCategorias()
 
-  if (categorias.isError) {
+  if (categorias.isError && !categorias.data) {
     return (
       <EstadoError
         error={categorias.error}
@@ -36,7 +37,7 @@ function Categorias() {
         >
           <span className="font-heading text-lg font-bold">{nombre}</span>
           <span className="text-sm text-muted-foreground">
-            {cantidadProductos} productos
+            {contarProductos(cantidadProductos)}
           </span>
         </Link>
       ))}

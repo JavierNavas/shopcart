@@ -1,6 +1,6 @@
 import { Search } from "lucide-react"
 import type { FormEvent } from "react"
-import { useLocation, useNavigate, useSearchParams } from "react-router"
+import { useMatch, useNavigate, useSearchParams } from "react-router"
 
 import { Input } from "@/components/ui/input"
 
@@ -10,9 +10,8 @@ const RUTA_CATALOGO = "/productos"
 
 export function Buscador() {
   const [params] = useSearchParams()
-  const { pathname } = useLocation()
   const navegar = useNavigate()
-  const enCatalogo = pathname === RUTA_CATALOGO
+  const enCatalogo = useMatch(RUTA_CATALOGO) !== null
   const actual = leerFiltros(enCatalogo ? params : new URLSearchParams())
 
   const enviar = (evento: FormEvent<HTMLFormElement>) => {

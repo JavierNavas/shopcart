@@ -34,10 +34,10 @@ export interface FiltrosCatalogo {
 const ORDEN_INICIAL: Orden = "nombre-asc"
 const MAX_TEXTO = 100
 const MAX_PAGINA = 1_000_000
-const MAX_ID = 2_147_483_647
-const MAX_PRECIO = 1_000_000_000
+export const MAX_ID = 2_147_483_647
+export const MAX_PRECIO = 1_000_000_000
 
-function entero(valor: string | null, maximo: number) {
+export function entero(valor: string | null | undefined, maximo: number) {
   if (!valor || !/^[1-9]\d*$/.test(valor)) return undefined
   const numero = Number(valor)
   return numero <= maximo ? numero : undefined

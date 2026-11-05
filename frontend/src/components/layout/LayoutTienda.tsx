@@ -1,6 +1,6 @@
 import { LayoutDashboard, ShoppingBag, User } from "lucide-react"
 import { useEffect } from "react"
-import { Link, Outlet, useLocation } from "react-router"
+import { Link, Outlet, ScrollRestoration, useLocation } from "react-router"
 
 import { rutaInicial } from "@/auth/roles"
 import { useSesion } from "@/auth/SesionProvider"
@@ -57,6 +57,7 @@ export function LayoutTienda() {
       <main className="flex-1">
         <Outlet />
       </main>
+      <ScrollRestoration />
     </div>
   )
 }
