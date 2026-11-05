@@ -7,6 +7,7 @@ import { erroresDeCampo, mensajeDeError } from "@/api/errores"
 import { Campo } from "@/components/comunes/Campo"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { FieldGroup } from "@/components/ui/field"
 import {
   esquemaRegistro,
   type DatosRegistroForm,
@@ -41,41 +42,43 @@ export function Registro() {
   return (
     <div className="mx-auto max-w-sm px-4 py-10">
       <h1 className="mb-6 font-heading text-3xl font-bold">Crear cuenta</h1>
-      <form onSubmit={(e) => void enviar(e)} noValidate className="space-y-4">
-        {errorGeneral && (
-          <Alert variant="destructive">
-            <AlertDescription>{errorGeneral}</AlertDescription>
-          </Alert>
-        )}
-        <Campo
-          etiqueta="Nombres"
-          autoComplete="given-name"
-          error={errors.nombres}
-          {...register("nombres")}
-        />
-        <Campo
-          etiqueta="Apellidos"
-          autoComplete="family-name"
-          error={errors.apellidos}
-          {...register("apellidos")}
-        />
-        <Campo
-          etiqueta="Correo"
-          type="email"
-          autoComplete="email"
-          error={errors.correo}
-          {...register("correo")}
-        />
-        <Campo
-          etiqueta="Contraseña"
-          type="password"
-          autoComplete="new-password"
-          error={errors.contrasena}
-          {...register("contrasena")}
-        />
-        <Button type="submit" className="w-full" disabled={isSubmitting}>
-          {isSubmitting ? "Creando cuenta" : "Crear cuenta"}
-        </Button>
+      <form onSubmit={(e) => void enviar(e)} noValidate>
+        <FieldGroup>
+          {errorGeneral && (
+            <Alert variant="destructive">
+              <AlertDescription>{errorGeneral}</AlertDescription>
+            </Alert>
+          )}
+          <Campo
+            etiqueta="Nombres"
+            autoComplete="given-name"
+            error={errors.nombres}
+            {...register("nombres")}
+          />
+          <Campo
+            etiqueta="Apellidos"
+            autoComplete="family-name"
+            error={errors.apellidos}
+            {...register("apellidos")}
+          />
+          <Campo
+            etiqueta="Correo"
+            type="email"
+            autoComplete="email"
+            error={errors.correo}
+            {...register("correo")}
+          />
+          <Campo
+            etiqueta="Contraseña"
+            type="password"
+            autoComplete="new-password"
+            error={errors.contrasena}
+            {...register("contrasena")}
+          />
+          <Button type="submit" className="w-full" disabled={isSubmitting}>
+            {isSubmitting ? "Creando cuenta" : "Crear cuenta"}
+          </Button>
+        </FieldGroup>
       </form>
       <p className="mt-5 text-sm text-muted-foreground">
         ¿Ya tienes cuenta?{" "}

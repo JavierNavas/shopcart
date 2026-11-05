@@ -22,14 +22,14 @@ DECLARE @Producto TABLE (IDProducto INT, IDCategoria INT, NombreCategoria NVARCH
                          ActualizadoEn DATETIME2(3), Imagenes NVARCHAR(MAX), Variantes NVARCHAR(MAX));
 
 DECLARE @Categorias TABLE (Orden INT PRIMARY KEY, Nombre NVARCHAR(100), Descripcion NVARCHAR(500),
-                           Prefijo VARCHAR(3), Atributo NVARCHAR(50), Valores NVARCHAR(200));
+                           Prefijo VARCHAR(3), Atributo NVARCHAR(50), Valores NVARCHAR(200), Imagen NVARCHAR(30));
 INSERT INTO @Categorias VALUES
-    (1, N'Ropa',        N'Camisas, pantalones y abrigos',      'ROP', N'Talla',  N'["S","M","L"]'),
-    (2, N'Calzado',     N'Tenis, zapatos y sandalias',         'CAL', N'Número', N'["38","40","42"]'),
-    (3, N'Hogar',       N'Cocina, decoración y limpieza',      'HOG', N'Color',  N'["Blanco","Negro","Gris"]'),
-    (4, N'Tecnología',  N'Audio, accesorios y periféricos',    'TEC', N'Color',  N'["Negro","Blanco","Azul"]'),
-    (5, N'Deportes',    N'Equipo para entrenar y salir',       'DEP', N'Talla',  N'["S","M","L"]'),
-    (6, N'Juguetes',    N'Juegos de mesa y juguetes',          'JUG', N'Edad',   N'["3+","6+","9+"]');
+    (1, N'Ropa',        N'Camisas, pantalones y abrigos',      'ROP', N'Talla',  N'["S","M","L"]', N'ropa'),
+    (2, N'Calzado',     N'Tenis, zapatos y sandalias',         'CAL', N'Número', N'["38","40","42"]', N'calzado'),
+    (3, N'Hogar',       N'Cocina, decoración y limpieza',      'HOG', N'Color',  N'["Blanco","Negro","Gris"]', N'hogar'),
+    (4, N'Tecnología',  N'Audio, accesorios y periféricos',    'TEC', N'Color',  N'["Negro","Blanco","Azul"]', N'tecnologia'),
+    (5, N'Deportes',    N'Equipo para entrenar y salir',       'DEP', N'Talla',  N'["S","M","L"]', N'deportes'),
+    (6, N'Juguetes',    N'Juegos de mesa y juguetes',          'JUG', N'Edad',   N'["3+","6+","9+"]', N'juguetes');
 
 DECLARE @Bases TABLE (Categoria INT, Orden INT, Nombre NVARCHAR(100), Precio DECIMAL(18,2));
 INSERT INTO @Bases VALUES
@@ -50,11 +50,11 @@ DECLARE @Lineas TABLE (Orden INT, Nombre NVARCHAR(20), Factor DECIMAL(4,2));
 INSERT INTO @Lineas VALUES (1, N'Básica', 1.00), (2, N'Sport', 1.25), (3, N'Premium', 1.60);
 
 DECLARE @c INT = 1, @IDCategoria INT, @Nombre NVARCHAR(100), @Descripcion NVARCHAR(500),
-        @Prefijo VARCHAR(3), @Atributo NVARCHAR(50), @Valores NVARCHAR(200);
+        @Prefijo VARCHAR(3), @Atributo NVARCHAR(50), @Valores NVARCHAR(200), @Imagen NVARCHAR(30);
 
 WHILE @c <= 6
 BEGIN
-    SELECT @Nombre = Nombre, @Descripcion = Descripcion, @Prefijo = Prefijo, @Atributo = Atributo, @Valores = Valores
+    SELECT @Nombre = Nombre, @Descripcion = Descripcion, @Prefijo = Prefijo, @Atributo = Atributo, @Valores = Valores, @Imagen = Imagen
     FROM @Categorias WHERE Orden = @c;
 
     DELETE FROM @Categoria;
@@ -79,7 +79,7 @@ BEGIN
             WHERE b.Categoria = @c AND b.Orden = @b AND ln.Orden = @l;
 
             SET @DescProducto = CONCAT(@NombreProducto, N'. Precio incluye IVA.');
-            SET @Imagenes = CONCAT(N'["https://picsum.photos/seed/', @Codigo, N'/600/600"]');
+            SET @Imagenes = CONCAT(N'["/catalogo/', @Imagen, N'.svg"]');
 
             -- Tres variantes por producto; la existencia inicial varía (algunas quedan agotadas).
             SET @Variantes = (

@@ -1,5 +1,13 @@
 import type { ReactNode } from "react"
 
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty"
+
 interface Props {
   titulo: string
   descripcion?: string
@@ -8,12 +16,14 @@ interface Props {
 
 export function EstadoVacio({ titulo, descripcion, accion }: Props) {
   return (
-    <div className="px-4 py-12 text-center">
-      <p className="font-heading text-xl font-bold">{titulo}</p>
-      {descripcion && (
-        <p className="mt-1 text-muted-foreground">{descripcion}</p>
-      )}
-      {accion && <div className="mt-4">{accion}</div>}
-    </div>
+    <Empty>
+      <EmptyHeader>
+        <EmptyTitle className="font-heading text-xl font-bold">
+          {titulo}
+        </EmptyTitle>
+        {descripcion && <EmptyDescription>{descripcion}</EmptyDescription>}
+      </EmptyHeader>
+      {accion && <EmptyContent>{accion}</EmptyContent>}
+    </Empty>
   )
 }

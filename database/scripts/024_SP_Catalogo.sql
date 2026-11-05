@@ -418,8 +418,8 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM dbo.Categorias WHERE IDCategoria = @IDCategoria)
         THROW 50001, 'VALIDACION|La categoría no existe', 1;
     IF @Imagenes IS NOT NULL AND (ISJSON(@Imagenes) <> 1 OR LEFT(LTRIM(@Imagenes), 1) <> N'['
-        OR EXISTS (SELECT 1 FROM OPENJSON(@Imagenes) WHERE [type] <> 1 OR [value] NOT LIKE N'http%' OR LEN([value]) > 500))
-        THROW 50001, 'VALIDACION|Las imágenes deben ser un arreglo de URL http(s)', 1;
+        OR EXISTS (SELECT 1 FROM OPENJSON(@Imagenes) WHERE [type] <> 1 OR dbo.FU_Catalogo_ImagenValida([value]) = 0 OR LEN([value]) > 500))
+        THROW 50001, 'VALIDACION|Las imágenes deben ser un arreglo de URL http(s) o rutas bajo /catalogo/', 1;
 
     BEGIN TRY
         BEGIN TRAN;
@@ -483,8 +483,8 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM dbo.Categorias WHERE IDCategoria = @IDCategoria)
         THROW 50001, 'VALIDACION|La categoría no existe', 1;
     IF @Imagenes IS NOT NULL AND (ISJSON(@Imagenes) <> 1 OR LEFT(LTRIM(@Imagenes), 1) <> N'['
-        OR EXISTS (SELECT 1 FROM OPENJSON(@Imagenes) WHERE [type] <> 1 OR [value] NOT LIKE N'http%' OR LEN([value]) > 500))
-        THROW 50001, 'VALIDACION|Las imágenes deben ser un arreglo de URL http(s)', 1;
+        OR EXISTS (SELECT 1 FROM OPENJSON(@Imagenes) WHERE [type] <> 1 OR dbo.FU_Catalogo_ImagenValida([value]) = 0 OR LEN([value]) > 500))
+        THROW 50001, 'VALIDACION|Las imágenes deben ser un arreglo de URL http(s) o rutas bajo /catalogo/', 1;
 
     BEGIN TRY
         BEGIN TRAN;

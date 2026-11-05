@@ -9,6 +9,7 @@ import { useSesion } from "@/auth/SesionProvider"
 import { Campo } from "@/components/comunes/Campo"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { FieldGroup } from "@/components/ui/field"
 import { esquemaAcceso, type DatosAcceso } from "@/features/sesion/esquemas"
 
 export function Entrar() {
@@ -41,34 +42,36 @@ export function Entrar() {
   return (
     <div className="mx-auto max-w-sm px-4 py-10">
       <h1 className="mb-6 font-heading text-3xl font-bold">Entrar</h1>
-      <form onSubmit={(e) => void enviar(e)} noValidate className="space-y-4">
-        {aviso && !errorGeneral && (
-          <Alert>
-            <AlertDescription>{aviso}</AlertDescription>
-          </Alert>
-        )}
-        {errorGeneral && (
-          <Alert variant="destructive">
-            <AlertDescription>{errorGeneral}</AlertDescription>
-          </Alert>
-        )}
-        <Campo
-          etiqueta="Correo"
-          type="email"
-          autoComplete="username"
-          error={errors.correo}
-          {...register("correo")}
-        />
-        <Campo
-          etiqueta="Contraseña"
-          type="password"
-          autoComplete="current-password"
-          error={errors.contrasena}
-          {...register("contrasena")}
-        />
-        <Button type="submit" className="w-full" disabled={isSubmitting}>
-          {isSubmitting ? "Entrando" : "Entrar"}
-        </Button>
+      <form onSubmit={(e) => void enviar(e)} noValidate>
+        <FieldGroup>
+          {aviso && !errorGeneral && (
+            <Alert>
+              <AlertDescription>{aviso}</AlertDescription>
+            </Alert>
+          )}
+          {errorGeneral && (
+            <Alert variant="destructive">
+              <AlertDescription>{errorGeneral}</AlertDescription>
+            </Alert>
+          )}
+          <Campo
+            etiqueta="Correo"
+            type="email"
+            autoComplete="username"
+            error={errors.correo}
+            {...register("correo")}
+          />
+          <Campo
+            etiqueta="Contraseña"
+            type="password"
+            autoComplete="current-password"
+            error={errors.contrasena}
+            {...register("contrasena")}
+          />
+          <Button type="submit" className="w-full" disabled={isSubmitting}>
+            {isSubmitting ? "Entrando" : "Entrar"}
+          </Button>
+        </FieldGroup>
       </form>
       <p className="mt-5 text-sm text-muted-foreground">
         ¿No tienes cuenta?{" "}

@@ -255,6 +255,31 @@ describe('revisión: casos borde de categorías', () => {
   });
 });
 
+describe('imágenes locales del catálogo', () => {
+  it('acepta una ruta bajo /catalogo/', async () => {
+    const { recordset } = await crearProducto(await nuevaCategoria(), [{ sku: skuUnico(), precio: 10 }], {
+      imagenes: ['/catalogo/ropa.svg'],
+    });
+    expect(JSON.parse(recordset[0]?.Imagenes ?? '[]')).toEqual([
+      expect.objectContaining({ Url: '/catalogo/ropa.svg' }),
+    ]);
+  });
+
+  it.each([
+    '/otra/ropa.svg',
+    'catalogo/ropa.svg',
+    '/catalogo/../secreto.svg',
+    '/catalogo/a/b.svg',
+    '/catalogo/%2e%2e/secreto.svg',
+  ])('rechaza %s', async (ruta) => {
+    await esperarErrorSql(
+      crearProducto(await nuevaCategoria(), [{ sku: skuUnico(), precio: 10 }], { imagenes: [ruta] }),
+      50001,
+      'VALIDACION',
+    );
+  });
+});
+
 describe('FR-103 / FR-104 / FR-105: productos con variantes', () => {
   it('crea producto con variantes, atributos e imágenes en una transacción', async () => {
     const idCategoria = await nuevaCategoria();

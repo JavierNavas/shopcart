@@ -1,11 +1,11 @@
-import { LayoutDashboard, Search, ShoppingBag, User } from "lucide-react"
+import { LayoutDashboard, ShoppingBag, User } from "lucide-react"
 import { useEffect } from "react"
-import { Link, Outlet, useLocation } from "react-router"
+import { Link, Outlet, ScrollRestoration, useLocation } from "react-router"
 
 import { rutaInicial } from "@/auth/roles"
 import { useSesion } from "@/auth/SesionProvider"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { Buscador } from "@/features/tienda/Buscador"
 
 const claseEnlace = buttonVariants({
   variant: "ghost",
@@ -27,14 +27,7 @@ export function LayoutTienda() {
           <Link to="/">
             <img src="/logo.png" alt="Don Arturo" className="h-16 w-auto" />
           </Link>
-          <div className="relative order-3 w-full md:order-none md:w-auto md:flex-1">
-            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              aria-label="Buscar productos"
-              className="bg-white pl-9 text-foreground"
-              placeholder="Buscar por nombre o SKU"
-            />
-          </div>
+          <Buscador />
           <div className="ml-auto flex items-center gap-2">
             {usuario && usuario.rol !== "CLIENTE" && (
               <Link to={rutaInicial(usuario.rol)} className={claseEnlace}>
@@ -64,6 +57,7 @@ export function LayoutTienda() {
       <main className="flex-1">
         <Outlet />
       </main>
+      <ScrollRestoration />
     </div>
   )
 }

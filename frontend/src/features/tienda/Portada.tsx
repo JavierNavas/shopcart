@@ -1,4 +1,49 @@
-import { Button } from "@/components/ui/button"
+import { Link } from "react-router"
+
+import { EstadoError } from "@/components/comunes/EstadoError"
+import { buttonVariants } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
+import { contarProductos } from "@/lib/formato"
+import { cn } from "@/lib/utils"
+
+import { useCategorias } from "./useCatalogo"
+
+function Categorias() {
+  const categorias = useCategorias()
+
+  if (categorias.isError && !categorias.data) {
+    return (
+      <EstadoError
+        error={categorias.error}
+        reintentar={() => void categorias.refetch()}
+      />
+    )
+  }
+
+  return (
+    <nav
+      aria-label="Comprar por categoría"
+      className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6"
+    >
+      {categorias.isPending &&
+        Array.from({ length: 6 }, (_, i) => (
+          <Skeleton key={i} className="h-16 w-full" />
+        ))}
+      {categorias.data?.map(({ idCategoria, nombre, cantidadProductos }) => (
+        <Link
+          key={idCategoria}
+          to={`/productos?categoria=${idCategoria}`}
+          className="flex flex-col rounded-lg border bg-card p-3 hover:border-(--azul)"
+        >
+          <span className="font-heading text-lg font-bold">{nombre}</span>
+          <span className="text-sm text-muted-foreground">
+            {contarProductos(cantidadProductos)}
+          </span>
+        </Link>
+      ))}
+    </nav>
+  )
+}
 
 export function Portada() {
   return (
@@ -13,9 +58,12 @@ export function Portada() {
               Pide desde tu teléfono y recíbelo en casa. Envío gratis desde
               Q250.
             </p>
-            <Button size="lg" className="mt-5">
+            <Link
+              to="/productos"
+              className={cn(buttonVariants({ size: "lg" }), "mt-5")}
+            >
               Ver productos
-            </Button>
+            </Link>
           </div>
           <img
             src="/estacion.jpg"
@@ -24,6 +72,12 @@ export function Portada() {
           />
         </div>
         <div className="cinta-marca" />
+      </section>
+      <section className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-8">
+        <h2 className="font-heading text-2xl font-bold">
+          Compra por categoría
+        </h2>
+        <Categorias />
       </section>
     </>
   )
