@@ -166,8 +166,9 @@ correr_e2e() {
     echo ">> E2E: aún no hay pruebas, se omite"
     return 0
   fi
-  # Cada corrida reconstruye la web y el API, y recrea la base E2E con sus semillas.
-  docker compose --profile e2e up --detach --build --force-recreate --wait web-e2e
+  # Cada corrida recrea la base E2E con sus semillas y reconstruye su API y su web; la base de datos sigue viva.
+  docker compose --profile e2e run --rm db-migrate-e2e
+  docker compose --profile e2e up --detach --build --force-recreate --no-deps --wait api-e2e web-e2e
   if [ "$plan_e2e" = todo ]; then
     docker compose --profile e2e run --rm --no-deps e2e npx playwright test
   else
