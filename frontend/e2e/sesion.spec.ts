@@ -86,7 +86,7 @@ test.describe("RF-01 acceso", () => {
   )
 
   test(
-    "un correo ya registrado se marca en su campo",
+    "un correo ya registrado se explica en el formulario",
     etiqueta,
     async ({ page }) => {
       await page.goto("/registro")

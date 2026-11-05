@@ -1,6 +1,6 @@
 import { Link } from "react-router"
 
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 
 export function NoEncontrada() {
   return (
@@ -9,9 +9,9 @@ export function NoEncontrada() {
       <p className="mt-2 text-muted-foreground">
         Revisa la dirección o vuelve a la tienda para seguir comprando.
       </p>
-      <Button className="mt-5" render={<Link to="/" />} nativeButton={false}>
+      <Link to="/" className={buttonVariants({ className: "mt-5" })}>
         Volver a la tienda
-      </Button>
+      </Link>
     </main>
   )
 }

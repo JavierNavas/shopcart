@@ -1,10 +1,19 @@
-import { Search, ShoppingBag, User } from "lucide-react"
+import { LayoutDashboard, Search, ShoppingBag, User } from "lucide-react"
 import { Link, Outlet } from "react-router"
 
-import { Button } from "@/components/ui/button"
+import { rutaInicial } from "@/auth/roles"
+import { useSesion } from "@/auth/SesionProvider"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
+const claseEnlace = buttonVariants({
+  variant: "ghost",
+  className: "text-white hover:bg-white/15 hover:text-white",
+})
+
 export function LayoutTienda() {
+  const { usuario, cargando } = useSesion()
+
   return (
     <div className="flex min-h-svh flex-col">
       <header className="bg-(--azul) text-white">
@@ -21,13 +30,24 @@ export function LayoutTienda() {
             />
           </div>
           <div className="ml-auto flex items-center gap-2">
-            <Button
-              variant="ghost"
-              className="text-white hover:bg-white/15 hover:text-white"
-            >
-              <User />
-              <span className="hidden md:inline">Mi cuenta</span>
-            </Button>
+            {usuario && usuario.rol !== "CLIENTE" && (
+              <Link to={rutaInicial(usuario.rol)} className={claseEnlace}>
+                <LayoutDashboard />
+                <span className="hidden md:inline">Panel</span>
+              </Link>
+            )}
+            {!cargando && (
+              <Link
+                to={usuario ? "/cuenta" : "/entrar"}
+                aria-label={usuario ? "Mi cuenta" : "Entrar"}
+                className={claseEnlace}
+              >
+                <User />
+                <span className="hidden md:inline">
+                  {usuario ? "Mi cuenta" : "Entrar"}
+                </span>
+              </Link>
+            )}
             <Button>
               <ShoppingBag />
               Carrito

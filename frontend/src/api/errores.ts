@@ -1,0 +1,39 @@
+import { isAxiosError } from "axios"
+
+interface CuerpoError {
+  error?: {
+    code?: string
+    message?: string
+    details?: { campo: string; mensaje: string }[]
+  }
+}
+
+const SIN_CONEXION =
+  "No hay conexión con la tienda. Revisa tu internet e inténtalo de nuevo."
+const DEMASIADOS_INTENTOS =
+  "Demasiados intentos. Espera un minuto e inténtalo de nuevo."
+const DESCONOCIDO = "Algo falló. Inténtalo de nuevo en unos minutos."
+
+export function mensajeDeError(error: unknown): string {
+  if (!isAxiosError<CuerpoError>(error)) return DESCONOCIDO
+  if (!error.response) return SIN_CONEXION
+  if (error.response.status === 429) return DEMASIADOS_INTENTOS
+  return error.response.data?.error?.message ?? DESCONOCIDO
+}
+
+export function codigoDeError(error: unknown): string | undefined {
+  if (!isAxiosError<CuerpoError>(error)) return undefined
+  return error.response?.data?.error?.code
+}
+
+/** Convierte `body.correo` en `correo` para colocar cada mensaje en su campo. */
+export function erroresDeCampo(error: unknown): Record<string, string> {
+  if (!isAxiosError<CuerpoError>(error)) return {}
+  const detalles = error.response?.data?.error?.details ?? []
+  return Object.fromEntries(
+    detalles.map(({ campo, mensaje }) => [
+      campo.split(".").slice(1).join("."),
+      mensaje,
+    ])
+  )
+}

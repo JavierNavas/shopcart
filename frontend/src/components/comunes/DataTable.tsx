@@ -1,0 +1,158 @@
+import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react"
+import type { ReactNode } from "react"
+
+import { Cargando } from "@/components/comunes/Cargando"
+import { EstadoError } from "@/components/comunes/EstadoError"
+import { EstadoVacio } from "@/components/comunes/EstadoVacio"
+import { Button } from "@/components/ui/button"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+
+export type Direccion = "asc" | "desc"
+
+export interface Columna<T> {
+  id: string
+  titulo: string
+  ordenable?: boolean
+  derecha?: boolean
+  celda: (fila: T) => ReactNode
+}
+
+interface Props<T> {
+  columnas: Columna<T>[]
+  filas: T[]
+  idFila: (fila: T) => string | number
+  page: number
+  pageSize: number
+  total: number
+  orden?: { columna: string; direccion: Direccion }
+  alCambiarPagina: (pagina: number) => void
+  alOrdenar: (columna: string, direccion: Direccion) => void
+  cargando?: boolean
+  error?: unknown
+  reintentar?: () => void
+  tituloVacio: string
+  descripcionVacio?: string
+}
+
+// Solo muestra lo que el servidor devuelve: paginar y ordenar siempre es pedirle otra consulta.
+export function DataTable<T>({
+  columnas,
+  filas,
+  idFila,
+  page,
+  pageSize,
+  total,
+  orden,
+  alCambiarPagina,
+  alOrdenar,
+  cargando,
+  error,
+  reintentar,
+  tituloVacio,
+  descripcionVacio,
+}: Props<T>) {
+  if (error) return <EstadoError error={error} reintentar={reintentar} />
+  if (cargando && filas.length === 0) return <Cargando />
+  if (filas.length === 0) {
+    return <EstadoVacio titulo={tituloVacio} descripcion={descripcionVacio} />
+  }
+
+  const direccionDe = (id: string) =>
+    orden?.columna === id ? orden.direccion : undefined
+  const siguienteDireccion = (id: string): Direccion =>
+    direccionDe(id) === "asc" ? "desc" : "asc"
+  const desde = (page - 1) * pageSize + 1
+  const hasta = Math.min(page * pageSize, total)
+  const IconoOrden = (id: string) => {
+    const direccion = direccionDe(id)
+    if (direccion === "asc") return <ArrowUp />
+    if (direccion === "desc") return <ArrowDown />
+    return <ChevronsUpDown />
+  }
+
+  return (
+    <div>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            {columnas.map((columna) => (
+              <TableHead
+                key={columna.id}
+                className={columna.derecha ? "text-right" : undefined}
+                aria-sort={
+                  direccionDe(columna.id) === "asc"
+                    ? "ascending"
+                    : direccionDe(columna.id) === "desc"
+                      ? "descending"
+                      : undefined
+                }
+              >
+                {columna.ordenable ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`Ordenar por ${columna.titulo}`}
+                    onClick={() =>
+                      alOrdenar(columna.id, siguienteDireccion(columna.id))
+                    }
+                  >
+                    {columna.titulo}
+                    {IconoOrden(columna.id)}
+                  </Button>
+                ) : (
+                  columna.titulo
+                )}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {filas.map((fila) => (
+            <TableRow key={idFila(fila)}>
+              {columnas.map((columna) => (
+                <TableCell
+                  key={columna.id}
+                  className={
+                    columna.derecha ? "text-right tabular-nums" : undefined
+                  }
+                >
+                  {columna.celda(fila)}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <div className="flex items-center justify-between gap-3 pt-3 text-sm text-muted-foreground">
+        <span>{`${desde} a ${hasta} de ${total}`}</span>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page <= 1}
+            aria-label="Página anterior"
+            onClick={() => alCambiarPagina(page - 1)}
+          >
+            Anterior
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={hasta >= total}
+            aria-label="Página siguiente"
+            onClick={() => alCambiarPagina(page + 1)}
+          >
+            Siguiente
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
