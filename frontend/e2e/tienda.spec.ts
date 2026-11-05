@@ -49,6 +49,10 @@ test.describe("catálogo", { tag: "@tienda" }, () => {
       .click()
 
     await expect(page).toHaveURL(/\/productos\?categoria=\d+/)
+    // La URL cambia antes de pintar: la portada también muestra este texto.
+    await expect(
+      page.getByRole("heading", { name: "Productos", exact: true })
+    ).toBeVisible()
     await expect(page.getByText("18 productos")).toBeVisible()
   })
 
