@@ -157,9 +157,11 @@ test.describe("catálogo", { tag: "@tienda" }, () => {
 
   test("filtra solo lo disponible", async ({ page }) => {
     await page.goto("/productos")
-    await page.getByRole("checkbox", { name: "Solo disponibles" }).check()
+    const casilla = page.getByRole("checkbox", { name: "Solo disponibles" })
+    await casilla.click()
 
     await expect(page).toHaveURL("/productos?disponibles=1")
+    await expect(casilla).toBeChecked()
     await expect(productos(page).getByText("Agotado")).toHaveCount(0)
   })
 

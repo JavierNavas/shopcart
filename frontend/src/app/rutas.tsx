@@ -10,6 +10,8 @@ import { NoEncontrada } from "@/components/layout/NoEncontrada"
 import { Cuenta } from "@/features/cuenta/Cuenta"
 import { Entrar } from "@/features/sesion/Entrar"
 import { Registro } from "@/features/sesion/Registro"
+import { Catalogo } from "@/features/tienda/Catalogo"
+import { Detalle } from "@/features/tienda/Detalle"
 import { Portada } from "@/features/tienda/Portada"
 
 const [dashboard, ...pantallas] = OPCIONES_PANEL
@@ -28,6 +30,8 @@ export const rutas = createBrowserRouter([
     element: <LayoutTienda />,
     children: [
       { index: true, element: <Portada /> },
+      { path: "productos", element: <Catalogo /> },
+      { path: "productos/:id", element: <Detalle /> },
       { path: "entrar", element: <Entrar /> },
       { path: "registro", element: <Registro /> },
       {
