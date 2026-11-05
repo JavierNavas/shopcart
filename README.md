@@ -45,19 +45,22 @@ docker compose up -d --build
 Los valores de `.env.example` sirven tal cual para probar. En un servidor real cambie `MSSQL_SA_PASSWORD`,
 `DB_APP_PASSWORD` y `JWT_ACCESS_SECRET`. El archivo `.env` nunca se sube a Git.
 
-`docker compose up` enciende tres servicios, en orden:
+`docker compose up` enciende cuatro servicios, en orden:
 
 1. **`db`**: SQL Server 2022.
 2. **`db-migrate`**: crea la base `ShopCart` (con datos de demostración) y `ShopCart_Test` (vacía, para las
    pruebas), con todas sus tablas, procedimientos y permisos. Al terminar se apaga; es normal.
 3. **`api`**: el servidor, en el puerto 3000.
+4. **`web`**: la tienda y el panel en <http://localhost:5173>. nginx sirve el build de React y pasa `/api` al
+   servicio `api`, así todo queda en un mismo origen.
 
 La primera vez tarda unos minutos (descarga imágenes). En Mac con chip Apple, SQL Server corre emulado
-(active *Use Rosetta* en Docker Desktop). Está listo cuando `docker compose ps` muestra `api` como
-**healthy**.
+(active *Use Rosetta* en Docker Desktop). Está listo cuando `docker compose ps` muestra `api` y
+`web` como **healthy**.
 
 **Comprobar que funciona:**
 
+- <http://localhost:5173> abre la tienda.
 - <http://localhost:3000/api/salud> responde `{"estado":"ok"}`.
 - <http://localhost:3000/api/docs> abre la documentación interactiva (Scalar): busque *Autenticación →
   Iniciar sesión*, pulse **Test Request → Send**, copie el `accessToken` y péguelo en *Authentication →
@@ -98,7 +101,7 @@ de pedidos, inventario, catálogo y bitácora entre 17 y 64 ms; reportes del das
 docker compose --profile dev run --build --rm dev npm --prefix backend test
 ```
 
-Corren 387 pruebas contra `ShopCart_Test`: restricciones de las tablas, cada procedimiento almacenado,
+Corren 421 pruebas contra `ShopCart_Test`: restricciones de las tablas, cada procedimiento almacenado,
 cada endpoint, concurrencia (última unidad, cupones y pagos simultáneos), idempotencia y que un cliente
 nunca alcance datos de otro. La primera vez instala dependencias (un par de minutos). Al final debe decir
 **Tests … passed**. También: `npm --prefix backend run typecheck` y `run lint` con el mismo prefijo.
@@ -113,6 +116,9 @@ Para no correr todo en cada cambio, `scripts/pruebas.sh` elige las pruebas segú
 | `scripts/pruebas.sh plan <archivos>` | Muestra qué correría, sin correr nada |
 
 Si cambia un archivo crítico (tablas, permisos, sesión, Docker, dependencias) o uno sin regla, corre todo.
+
+Las pruebas en navegador usan Playwright en su propio contenedor (perfil `e2e`), con un API, una web y una base
+`ShopCart_E2E` aparte que se recrean con las semillas en cada corrida. No hace falta instalar navegadores.
 
 ---
 

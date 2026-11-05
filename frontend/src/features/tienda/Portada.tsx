@@ -6,7 +6,7 @@ export function Portada() {
       <section className="bg-(--azul) text-white">
         <div className="mx-auto grid max-w-7xl md:grid-cols-[1fr_1.1fr]">
           <div className="px-4 py-8 md:py-10">
-            <h1 className="font-heading text-4xl font-bold md:text-5xl">
+            <h1 className="font-heading text-4xl font-bold text-balance md:text-5xl">
               Lo que necesitas, también en línea
             </h1>
             <p className="mt-3 max-w-md">
