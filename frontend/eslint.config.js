@@ -22,4 +22,26 @@ export default defineConfig([
       "react-refresh/only-export-components": "off",
     },
   },
+  {
+    // Las pantallas no hablan con el servidor: usan un hook que llama a src/api.
+    files: ["src/features/**/*.{ts,tsx}", "src/components/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "axios",
+              message: "Use una función de src/api a través de un hook.",
+            },
+            {
+              name: "@/api/cliente",
+              message: "Use una función de src/api a través de un hook.",
+            },
+          ],
+        },
+      ],
+    },
+  },
 ])
