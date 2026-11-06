@@ -17,16 +17,17 @@ export const alPerderSesion = (avisar: () => void) => {
   avisarSesionPerdida = avisar
 }
 
-// Reusar una cookie ya rotada cierra todas las sesiones, así que entre pestañas se renueva por turnos:
-// la segunda espera a la primera y sale con la cookie nueva.
-const porTurnos = <T>(tarea: () => Promise<T>): Promise<T> =>
-  navigator.locks
-    ? navigator.locks.request("shopcart-renovacion", tarea)
-    : tarea()
+/** Lo que no debe solaparse entre pestañas se hace por turnos: la segunda espera a la primera. */
+export const porTurnos = <T>(
+  nombre: string,
+  tarea: () => Promise<T>
+): Promise<T> =>
+  navigator.locks ? navigator.locks.request(nombre, tarea) : tarea()
 
 async function pedirRenovacion(): Promise<string> {
   try {
-    const { data } = await porTurnos(() =>
+    // Reusar una cookie ya rotada cierra todas las sesiones: la segunda pestaña sale con la nueva.
+    const { data } = await porTurnos("shopcart-renovacion", () =>
       cliente.post<{ accessToken: string }>("/auth/refresh")
     )
     token = data.accessToken
