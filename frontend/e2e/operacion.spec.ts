@@ -31,8 +31,15 @@ const conToken = (token: string, extra = {}) => ({
 })
 
 /** Compra completa por el API: cada prueba trabaja con un cliente y un pedido propios. */
-async function crearPedido(page: Page, request: APIRequestContext) {
-  const { variante } = await productoConExistencia(page)
+async function crearPedido(
+  page: Page,
+  request: APIRequestContext,
+  { dosLineas = false } = {}
+) {
+  const { producto, variante } = await productoConExistencia(page)
+  const otro = dosLineas
+    ? await productoConExistencia(page, undefined, { desdeElFinal: true })
+    : undefined
   const cuenta = { correo: correoNuevo(), contrasena: "Segura1234" }
   const apellidos = `Operación ${Math.floor(Math.random() * 1e8)}`
   await request.post("/api/auth/registro", {
@@ -58,6 +65,13 @@ async function crearPedido(page: Page, request: APIRequestContext) {
     data: { idVariante: variante.idVariante, cantidad: 2 },
   })
   expect(linea.ok()).toBe(true)
+  if (otro) {
+    const segunda = await request.post("/api/carrito/items", {
+      headers,
+      data: { idVariante: otro.variante.idVariante, cantidad: 1 },
+    })
+    expect(segunda.ok()).toBe(true)
+  }
   const inicio = await request.post("/api/checkout", {
     headers,
     data: { idDireccion: guardada.idDireccion },
@@ -91,6 +105,9 @@ async function crearPedido(page: Page, request: APIRequestContext) {
     cliente: completo.cliente,
     total: checkout.resumen.total,
     idVariante: variante.idVariante,
+    precio: variante.precio,
+    producto: producto.nombre,
+    otroProducto: otro?.producto.nombre,
   }
 }
 
@@ -555,6 +572,281 @@ test.describe("detalle y estados", etiqueta, () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await abrirDetalle(page, pedido.idPedido)
     await expect(page.getByTestId("total")).toBeVisible()
+
+    const sobra = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth
+    )
+    expect(sobra).toBeLessThanOrEqual(0)
+  })
+})
+
+test.describe("devoluciones", etiqueta, () => {
+  async function pedidoEntregado(
+    page: Page,
+    request: APIRequestContext,
+    opciones = {}
+  ) {
+    const pedido = await crearPedido(page, request, opciones)
+    await avanzar(
+      request,
+      pedido.idPedido,
+      "EnPreparacion",
+      "Despachado",
+      "Entregado"
+    )
+    await abrirDetalle(page, pedido.idPedido)
+    await expect(estadoActual(page)).toHaveText("Entregado")
+    return pedido
+  }
+
+  const dialogo = (page: Page) => page.getByRole("dialog")
+
+  const abrirDevolucion = (page: Page) =>
+    page.getByRole("button", { name: "Registrar devolución" }).click()
+
+  const unidades = (page: Page, producto: string) =>
+    dialogo(page).getByLabel(new RegExp(`Unidades de ${producto}`))
+
+  const devoluciones = (page: Page) =>
+    page.getByRole("list", { name: "Devoluciones" }).getByRole("listitem")
+
+  async function guardar(page: Page) {
+    await page.getByRole("button", { name: "Guardar devolución" }).click()
+  }
+
+  test("RF-07-AC: devolución parcial, reintegro del servidor y kardex", async ({
+    page,
+    request,
+  }) => {
+    const pedido = await pedidoEntregado(page, request)
+
+    await abrirDevolucion(page)
+    await unidades(page, pedido.producto).fill("1")
+    await dialogo(page).getByLabel("Motivo").fill("Talla incorrecta")
+    await guardar(page)
+
+    await expect(estadoActual(page)).toHaveText("Devuelto parcialmente")
+    await expect(devoluciones(page)).toHaveCount(1)
+    await expect(devoluciones(page).first()).toContainText("Talla incorrecta")
+    await expect(devoluciones(page).first()).toContainText(
+      quetzales(pedido.precio)
+    )
+    await expect(page.getByText("Devueltas: 1")).toBeVisible()
+    await expect(historial(page).last()).toContainText("Devuelto parcialmente")
+
+    const respuesta = await request.get(
+      `/api/inventario/variantes/${pedido.idVariante}/kardex?pageSize=100`,
+      { headers: conToken(await tokenDe(request, OPERADOR)) }
+    )
+    const { items } = (await respuesta.json()) as {
+      items: { tipo: string; cantidad: number; idPedido: number | null }[]
+    }
+    expect(items).toContainEqual(
+      expect.objectContaining({
+        tipo: "DEVOLUCION",
+        cantidad: 1,
+        idPedido: pedido.idPedido,
+      })
+    )
+  })
+
+  test("RF-07: lo que queda se devuelve después y el pedido queda Devuelto", async ({
+    page,
+    request,
+  }) => {
+    const pedido = await pedidoEntregado(page, request)
+
+    await abrirDevolucion(page)
+    await unidades(page, pedido.producto).fill("1")
+    await dialogo(page).getByLabel("Motivo").fill("Primera")
+    await guardar(page)
+    await expect(estadoActual(page)).toHaveText("Devuelto parcialmente")
+
+    await abrirDevolucion(page)
+    await expect(unidades(page, pedido.producto)).toHaveAccessibleName(
+      /máx\. 1/
+    )
+    await page.getByRole("button", { name: "Devolver todo" }).click()
+    await expect(unidades(page, pedido.producto)).toHaveValue("1")
+    await dialogo(page).getByLabel("Motivo").fill("Segunda")
+    await guardar(page)
+
+    await expect(estadoActual(page)).toHaveText("Devuelto")
+    await expect(devoluciones(page)).toHaveCount(2)
+    await expect(
+      page.getByRole("button", { name: "Registrar devolución" })
+    ).toBeHidden()
+  })
+
+  test("RF-07: devuelve por línea sin tocar las demás", async ({
+    page,
+    request,
+  }) => {
+    const pedido = await pedidoEntregado(page, request, { dosLineas: true })
+
+    await abrirDevolucion(page)
+    await unidades(page, pedido.otroProducto!).fill("1")
+    await dialogo(page).getByLabel("Motivo").fill("Una línea")
+    await guardar(page)
+
+    await expect(estadoActual(page)).toHaveText("Devuelto parcialmente")
+    await expect(page.getByText("Devueltas: 1")).toHaveCount(1)
+    await expect(
+      page
+        .getByRole("list", { name: "Productos" })
+        .getByRole("listitem")
+        .filter({ hasText: pedido.producto })
+    ).not.toContainText("Devueltas")
+  })
+
+  test("RF-07-AC: valida motivo, unidades y el máximo de cada línea", async ({
+    page,
+    request,
+  }) => {
+    const pedido = await pedidoEntregado(page, request)
+    await abrirDevolucion(page)
+
+    await guardar(page)
+    await expect(dialogo(page).getByText("Indica el motivo")).toBeVisible()
+    await expect(
+      dialogo(page).getByText("Indica al menos una unidad")
+    ).toBeVisible()
+
+    await dialogo(page).getByLabel("Motivo").fill("Prueba")
+    for (const cantidad of ["3", "-1", "1.5"]) {
+      await unidades(page, pedido.producto).fill(cantidad)
+      await guardar(page)
+      await expect(
+        dialogo(page).getByText("Escribe un entero de 0 a 2")
+      ).toBeVisible()
+    }
+    await page.getByRole("button", { name: "Volver" }).click()
+    await expect(estadoActual(page)).toHaveText("Entregado")
+  })
+
+  test("no se ofrece antes de entregar", async ({ page, request }) => {
+    const pedido = await crearPedido(page, request)
+    await avanzar(request, pedido.idPedido, "EnPreparacion", "Despachado")
+    await abrirDetalle(page, pedido.idPedido)
+    await expect(estadoActual(page)).toHaveText("Despachado")
+
+    await expect(
+      page.getByRole("button", { name: "Registrar devolución" })
+    ).toBeHidden()
+  })
+
+  test("si otra persona ya devolvió, avisa y muestra lo que quedó", async ({
+    page,
+    request,
+  }) => {
+    const pedido = await pedidoEntregado(page, request)
+    const headers = conToken(await tokenDe(request, OPERADOR))
+    const detalle = await request.get(`/api/pedidos/${pedido.idPedido}`, {
+      headers,
+    })
+    const { pedido: completo } = (await detalle.json()) as {
+      pedido: { lineas: { idPedidoDetalle: number }[] }
+    }
+
+    await abrirDevolucion(page)
+    await unidades(page, pedido.producto).fill("2")
+    await dialogo(page).getByLabel("Motivo").fill("Tarde")
+
+    const otra = await request.post(
+      `/api/pedidos/${pedido.idPedido}/devoluciones`,
+      {
+        headers,
+        data: {
+          motivo: "Otra sesión",
+          lineas: [
+            {
+              idPedidoDetalle: completo.lineas[0].idPedidoDetalle,
+              cantidad: 1,
+            },
+          ],
+        },
+      }
+    )
+    expect(otra.ok()).toBe(true)
+    await guardar(page)
+
+    await expect(page.getByRole("alert")).toBeVisible()
+    await expect(estadoActual(page)).toHaveText("Devuelto parcialmente")
+    await expect(devoluciones(page)).toHaveCount(1)
+  })
+
+  test("si se pierde la respuesta avisa que pudo registrarse", async ({
+    page,
+    request,
+  }) => {
+    const pedido = await pedidoEntregado(page, request)
+    await page.route("**/api/pedidos/*/devoluciones", async (ruta) => {
+      await ruta.fetch()
+      await ruta.abort("connectionfailed")
+    })
+
+    await abrirDevolucion(page)
+    await unidades(page, pedido.producto).fill("1")
+    await dialogo(page).getByLabel("Motivo").fill("Sin respuesta")
+    await guardar(page)
+
+    await expect(page.getByRole("alert")).toContainText(
+      "pudo haberse registrado"
+    )
+    await expect(estadoActual(page)).toHaveText("Devuelto parcialmente")
+    await expect(devoluciones(page)).toHaveCount(1)
+  })
+
+  test("el doble clic registra una sola devolución", async ({
+    page,
+    request,
+  }) => {
+    const pedido = await pedidoEntregado(page, request)
+    await abrirDevolucion(page)
+    await unidades(page, pedido.producto).fill("1")
+    await dialogo(page).getByLabel("Motivo").fill("Doble")
+    await page.getByRole("button", { name: "Guardar devolución" }).dblclick()
+
+    await expect(estadoActual(page)).toHaveText("Devuelto parcialmente")
+    await expect(devoluciones(page)).toHaveCount(1)
+    await expect(page.getByText("Devueltas: 1")).toBeVisible()
+  })
+
+  test("mientras se guarda el diálogo no se cierra", async ({
+    page,
+    request,
+  }) => {
+    const pedido = await pedidoEntregado(page, request)
+    let soltar = () => {}
+    const espera = new Promise<void>((resolver) => {
+      soltar = resolver
+    })
+    await page.route("**/api/pedidos/*/devoluciones", async (ruta) => {
+      await espera
+      await ruta.continue()
+    })
+
+    await abrirDevolucion(page)
+    await unidades(page, pedido.producto).fill("1")
+    await dialogo(page).getByLabel("Motivo").fill("Lento")
+    await guardar(page)
+    await expect(page.getByRole("button", { name: "Volver" })).toBeDisabled()
+    await page.keyboard.press("Escape")
+    // Más que la animación de salida: si se cerrara, el botón ya no estaría.
+    await page.waitForTimeout(500)
+    await expect(page.getByRole("button", { name: "Volver" })).toBeVisible()
+    soltar()
+
+    await expect(estadoActual(page)).toHaveText("Devuelto parcialmente")
+    await expect(page.getByRole("button", { name: "Volver" })).toBeHidden()
+  })
+
+  test("el diálogo cabe a 390 px", async ({ page, request }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const pedido = await pedidoEntregado(page, request, { dosLineas: true })
+
+    await abrirDevolucion(page)
+    await expect(unidades(page, pedido.producto)).toBeVisible()
 
     const sobra = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth
