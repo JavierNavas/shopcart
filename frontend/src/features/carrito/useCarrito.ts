@@ -1,10 +1,4 @@
-import {
-  useIsMutating,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query"
-import { useRef } from "react"
+import { useIsMutating, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import {
   agregarAlCarrito,
@@ -21,6 +15,7 @@ import { mensajeDeError } from "@/api/errores"
 import { puedeComprar } from "@/auth/roles"
 import { useSesion } from "@/auth/SesionProvider"
 import { toast } from "@/components/ui/toast"
+import { useMutacionUnica } from "@/lib/useMutacionUnica"
 
 /** Tope por producto del API (ADR-32). */
 export const MAX_POR_LINEA = 1000
@@ -29,8 +24,6 @@ export const MAX_POR_LINEA = 1000
 const claveCarrito = (idUsuario?: number) =>
   ["carrito", idUsuario ?? "invitado"] as const
 
-// Sin red, el modo por defecto deja la petición en pausa, sin error, y la envía al volver.
-const SIEMPRE = "always"
 const CLAVE_CAMBIOS = ["carrito"]
 
 /** Cualquier cambio en curso bloquea el carrito: la línea tocada podría dejar de existir. */
@@ -51,7 +44,8 @@ export function useCarrito() {
     queryKey: claveCarrito(usuario?.idUsuario),
     queryFn: () => obtenerCarrito(usuario?.rol === "CLIENTE"),
     enabled: tieneCarrito,
-    networkMode: SIEMPRE,
+    // Sin red debe fallar y mostrar el error, no quedarse en pausa.
+    networkMode: "always",
     // Precios y existencias cambian, y otra pestaña puede haber tocado el carrito.
     staleTime: 0,
     refetchOnWindowFocus: true,
@@ -70,12 +64,10 @@ function useCambioCarrito<Datos>(
   const consultas = useQueryClient()
   const { usuario } = useSesion()
   const clave = claveCarrito(usuario?.idUsuario)
-  const ocupada = useRef(false)
 
-  const mutacion = useMutation({
+  return useMutacionUnica({
     mutationFn: accion,
     mutationKey: CLAVE_CAMBIOS,
-    networkMode: SIEMPRE,
     scope: { id: "carrito" },
     // Aquí y no en mutate(): este se ejecuta aunque la pantalla ya no esté.
     onSuccess: (carrito, datos) => {
@@ -98,19 +90,7 @@ function useCambioCarrito<Datos>(
       void consultas.invalidateQueries({ queryKey: ["catalogo", "producto"] })
       return consultas.invalidateQueries({ queryKey: clave })
     },
-    onSettled: () => {
-      ocupada.current = false
-    },
   })
-
-  // `isPending` llega después del segundo clic de un doble clic: sumaría dos veces.
-  const mutate: typeof mutacion.mutate = (...argumentos) => {
-    if (ocupada.current) return
-    ocupada.current = true
-    mutacion.mutate(...argumentos)
-  }
-
-  return { ...mutacion, mutate }
 }
 
 interface ProductoAgregado {
