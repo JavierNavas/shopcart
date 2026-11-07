@@ -18,6 +18,7 @@ export interface CarritoFila {
   Total: number;
   CodigoCupon: string | null;
   ProblemaCupon: string | null;
+  IDCheckoutActivo: number | null;
   Lineas: string | null;
 }
 

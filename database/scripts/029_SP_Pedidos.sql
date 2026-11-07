@@ -95,7 +95,7 @@ BEGIN
             BEGIN
                 SET @Mensaje = CASE @EstadoCheckout
                     WHEN 'Pagado' THEN N'CHECKOUT_NO_ACTIVO|Este checkout ya fue pagado'
-                    ELSE N'CHECKOUT_NO_ACTIVO|Este checkout fue cancelado; inicie el pago de nuevo' END;
+                    ELSE N'CHECKOUT_NO_ACTIVO|La reserva se liberó porque cambió el carrito o se canceló el pago; vuelve al carrito para continuar' END;
                 THROW 50806, @Mensaje, 1;
             END
             IF @TotalEsperado <> @Total

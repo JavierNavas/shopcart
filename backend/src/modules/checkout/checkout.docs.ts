@@ -22,6 +22,7 @@ export const operaciones: Operacion[] = [
       201: CHECKOUT,
       404: 'La dirección no existe o es de otro cliente (`NO_ENCONTRADO`)',
       422: '`CARRITO_VACIO`, `CARRITO_CON_PROBLEMAS` (algo ya no se vende), `EXISTENCIA_INSUFICIENTE` o el problema del cupón (`CUPON_*`)',
+      429: '`DEMASIADAS_RESERVAS`: tope de reservas sin pagar por hora',
     },
   },
   {
