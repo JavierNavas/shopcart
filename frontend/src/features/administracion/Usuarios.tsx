@@ -1,7 +1,6 @@
 import { Plus, Power, PowerOff, UserCog } from "lucide-react"
 import { useState } from "react"
 
-import { mensajeDeError } from "@/api/errores"
 import type { UsuarioAdmin } from "@/api/usuarios"
 import { ETIQUETAS_ROL, ROLES, type Rol } from "@/auth/roles"
 import { useSesion } from "@/auth/SesionProvider"
@@ -9,6 +8,7 @@ import { BuscadorTabla } from "@/components/comunes/BuscadorTabla"
 import { Cargando } from "@/components/comunes/Cargando"
 import { DataTable, type Columna } from "@/components/comunes/DataTable"
 import { DialogoGuardando } from "@/components/comunes/DialogoGuardando"
+import { FiltroActivo } from "@/components/comunes/FiltroActivo"
 import { FiltroOpciones } from "@/components/comunes/FiltroOpciones"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -23,6 +23,7 @@ import { toast } from "@/components/ui/toast"
 import { datosVigentes } from "@/lib/datosVigentes"
 import { formatearFecha } from "@/lib/formato"
 
+import { avisarFallo } from "./avisos"
 import { USUARIOS_POR_PAGINA, type OrdenUsuarios } from "./filtrosUsuarios"
 import { FormUsuario } from "./FormUsuario"
 import { SelectorRol } from "./SelectorRol"
@@ -39,11 +40,6 @@ const OPCIONES_ROL = ROLES.map((value) => ({
   label: ETIQUETAS_ROL[value],
 }))
 
-const OPCIONES_ESTADO = [
-  { value: "true" as const, label: "Activos" },
-  { value: "false" as const, label: "Inactivos" },
-]
-
 const nombreDe = ({ nombres, apellidos }: UsuarioAdmin) =>
   `${nombres} ${apellidos}`
 
@@ -52,13 +48,6 @@ const EstadoUsuario = ({ activo }: { activo: boolean }) => (
     {activo ? "Activo" : "Inactivo"}
   </Badge>
 )
-
-const avisarFallo = (error: unknown) =>
-  toast.add({
-    title: "No se pudo guardar",
-    description: mensajeDeError(error),
-    type: "error",
-  })
 
 type Dialogo = "crear" | "rol" | "estado"
 
@@ -201,22 +190,9 @@ export function Usuarios() {
           valor={filtros.rol}
           alCambiar={(rol) => cambiar({ rol })}
         />
-        <FiltroOpciones
-          etiqueta="Filtrar por estado"
-          todos="Todos los estados"
-          opciones={OPCIONES_ESTADO}
-          valor={
-            filtros.activo === undefined
-              ? undefined
-              : filtros.activo
-                ? "true"
-                : "false"
-          }
-          alCambiar={(valor) =>
-            cambiar({
-              activo: valor === undefined ? undefined : valor === "true",
-            })
-          }
+        <FiltroActivo
+          valor={filtros.activo}
+          alCambiar={(activo) => cambiar({ activo })}
         />
       </div>
 
