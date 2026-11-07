@@ -213,10 +213,13 @@ test.describe("RF-04 carrito", { tag: "@carrito" }, () => {
 
     await page
       .getByRole("button", { name: `Quitar ${producto.nombre}` })
-      .click()
+      .dblclick()
 
     await expect(page.getByText("Tu carrito está vacío")).toBeVisible()
     await expect(enlaceCarrito(page)).toHaveAccessibleName("Carrito")
+    await expect(
+      page.getByText("No se pudo actualizar el carrito")
+    ).toBeHidden()
   })
 
   test("RF-04: vaciar pide confirmación", async ({ page }) => {
