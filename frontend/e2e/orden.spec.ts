@@ -27,7 +27,8 @@ const LISTADOS: {
   cuenta: typeof ADMIN
   ruta: string
   api: RegExp
-  columnas: [titulo: string, sort: string][]
+  /** Una columna que ya es el orden inicial en ascendente invierte al primer clic. */
+  columnas: [titulo: string, sort: string, inicial?: "asc"][]
   simular?: object
 }[] = [
   {
@@ -70,7 +71,7 @@ const LISTADOS: {
     api: /\/api\/inventario\/existencias\?/,
     columnas: [
       ["Variante", "producto"],
-      ["Disponible", "existenciaDisponible"],
+      ["Disponible", "existenciaDisponible", "asc"],
     ],
   },
   {
@@ -105,7 +106,7 @@ async function abrir(page: Page, cuenta: typeof ADMIN, ruta: string) {
 
 for (const { nombre, cuenta, ruta, api, columnas, simular } of LISTADOS) {
   test.describe(`S3: orden de ${nombre}`, etiqueta, () => {
-    for (const [titulo, sort] of columnas) {
+    for (const [titulo, sort, inicial] of columnas) {
       test(`ordena por ${titulo} en el servidor`, async ({ page }) => {
         const consultas: string[] = []
         await page.route(api, async (peticion) => {
@@ -119,23 +120,34 @@ for (const { nombre, cuenta, ruta, api, columnas, simular } of LISTADOS) {
           name: `Ordenar por ${titulo}`,
         })
 
+        const [primera, segunda] =
+          inicial === "asc"
+            ? (["desc", "asc"] as const)
+            : (["asc", "desc"] as const)
+        const ARIA = { asc: "ascending", desc: "descending" }
+
         await boton.click()
-        await expect(page).toHaveURL(new RegExp(`sort=${sort}&order=asc`))
-        await expect(encabezado).toHaveAttribute("aria-sort", "ascending")
+        await expect(page).toHaveURL(
+          new RegExp(`sort=${sort}&order=${primera}`)
+        )
+        await expect(encabezado).toHaveAttribute("aria-sort", ARIA[primera])
         await expect
           .poll(() =>
             consultas.some(
-              (u) => u.includes(`sort=${sort}`) && u.includes("order=asc")
+              (u) =>
+                u.includes(`sort=${sort}`) && u.includes(`order=${primera}`)
             )
           )
           .toBe(true)
 
         await boton.click()
-        await expect(page).toHaveURL(new RegExp(`sort=${sort}&order=desc`))
-        await expect(encabezado).toHaveAttribute("aria-sort", "descending")
+        await expect(page).toHaveURL(
+          new RegExp(`sort=${sort}&order=${segunda}`)
+        )
+        await expect(encabezado).toHaveAttribute("aria-sort", ARIA[segunda])
 
         await page.reload()
-        await expect(encabezado).toHaveAttribute("aria-sort", "descending")
+        await expect(encabezado).toHaveAttribute("aria-sort", ARIA[segunda])
       })
     }
 
