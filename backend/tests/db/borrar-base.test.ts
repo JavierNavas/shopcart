@@ -9,7 +9,7 @@ import { conexionAdmin, configuracion, requerida } from '../helpers/db.js';
 const SCRIPT = readFileSync('../database/borrar_base.sql', 'utf8');
 
 let admin: sql.ConnectionPool;
-const abiertas: sql.ConnectionPool[] = [];
+const abiertas: { pool: sql.ConnectionPool; transaccion: sql.Transaction }[] = [];
 const creadas: string[] = [];
 
 const borrar = (base: string) => admin.request().batch(SCRIPT.replaceAll('$(DbName)', base));
@@ -24,10 +24,10 @@ async function crearBase() {
 async function sesionDentro(base: string) {
   const conf = configuracion('sa', requerida('MSSQL_SA_PASSWORD'));
   const pool = await new sql.ConnectionPool({ ...conf, database: base }).connect();
-  abiertas.push(pool);
   // Con la transacción abierta la conexión se queda dentro; un pool ocioso no retiene la sesión.
   const transaccion = new sql.Transaction(pool);
   await transaccion.begin();
+  abiertas.push({ pool, transaccion });
   await new sql.Request(transaccion).query('SELECT 1 AS Uno');
 }
 
@@ -44,7 +44,10 @@ beforeAll(async () => {
 });
 
 afterEach(async () => {
-  await Promise.all(abiertas.splice(0).map((p) => p.close().catch(() => undefined)));
+  for (const { pool, transaccion } of abiertas.splice(0)) {
+    await transaccion.rollback().catch(() => undefined);
+    await pool.close().catch(() => undefined);
+  }
   for (const base of creadas.splice(0)) {
     await admin
       .request()
