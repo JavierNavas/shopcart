@@ -24,6 +24,7 @@ import { Kardex } from "@/features/inventario/Kardex"
 import { Bitacora } from "@/features/administracion/Bitacora"
 import { Cupones } from "@/features/administracion/Cupones"
 import { Usuarios } from "@/features/administracion/Usuarios"
+import { Dashboard } from "@/features/dashboard/Dashboard"
 import { DetalleOperacion } from "@/features/operacion/DetalleOperacion"
 import { PedidosPanel } from "@/features/operacion/PedidosPanel"
 import { Entrar } from "@/features/sesion/Entrar"
@@ -32,7 +33,7 @@ import { Catalogo } from "@/features/tienda/Catalogo"
 import { Detalle } from "@/features/tienda/Detalle"
 import { Portada } from "@/features/tienda/Portada"
 
-const [dashboard, ...pantallas] = OPCIONES_PANEL
+const [, ...pantallas] = OPCIONES_PANEL
 
 const PANTALLAS: Record<string, ReactNode> = {
   "/panel/categorias": <Categorias />,
@@ -50,7 +51,7 @@ function InicioPanel() {
   if (usuario?.rol === "OPERADOR") {
     return <Navigate to={rutaInicial(usuario.rol)} replace />
   }
-  return <EnConstruccion titulo={dashboard.titulo} />
+  return <Dashboard />
 }
 
 export const rutas = createBrowserRouter([

@@ -110,9 +110,9 @@ async function abrir(page: Page, destino = ruta) {
 }
 
 const tarjeta = (page: Page, titulo: string) =>
-  page.getByRole("group", { name: titulo })
+  page.getByRole("group", { name: titulo, exact: true })
 const seccion = (page: Page, titulo: string) =>
-  page.getByRole("region", { name: titulo })
+  page.getByRole("region", { name: titulo, exact: true })
 
 test.describe("dashboard", etiqueta, () => {
   test("RF-08: los indicadores son los del API real", async ({
@@ -183,7 +183,7 @@ test.describe("dashboard", etiqueta, () => {
       (caja?.y ?? 0) + (caja?.height ?? 0) / 2
     )
     await page.mouse.move(
-      (caja?.x ?? 0) + (caja?.width ?? 0) - 4,
+      (caja?.x ?? 0) + (caja?.width ?? 0) - 16,
       (caja?.y ?? 0) + (caja?.height ?? 0) / 2
     )
 
@@ -218,11 +218,13 @@ test.describe("dashboard", etiqueta, () => {
     await abrir(page, `${ruta}?desde=2026-10-01&hasta=2026-10-31`)
 
     await expect(tarjeta(page, "Pedidos")).toContainText("12")
+    // Filtra por el inicio: al entrar, el panel ya pidió los últimos 30 días.
+    const delPeriodo = () =>
+      consultas.filter((c) => c.includes("desde=2026-10-01"))
     await expect
-      .poll(() => new Set(consultas.map((c) => c.split("?")[0])).size)
+      .poll(() => new Set(delPeriodo().map((c) => c.split("?")[0])).size)
       .toBe(5)
-    for (const consulta of consultas) {
-      expect(consulta).toContain("desde=2026-10-01")
+    for (const consulta of delPeriodo()) {
       expect(consulta).toContain("hasta=2026-10-31")
     }
   })
@@ -276,7 +278,10 @@ test.describe("dashboard", etiqueta, () => {
         pedidosCancelados: 0,
         carritosAbandonados: 0,
       },
-      ventas: { agrupacion: "DIA", items: [fila("2026-11-05", 0)] },
+      ventas: {
+        agrupacion: "DIA",
+        items: [{ ...fila("2026-11-05", 0), pedidos: 0 }],
+      },
       "ventas-por-categoria": { items: [] },
       "top-productos": { items: [] },
       "carritos-abandonados": { ...CARRITOS, items: [], total: 0 },
@@ -340,6 +345,7 @@ test.describe("dashboard", etiqueta, () => {
 
   test("el operador entra a sus pedidos, no al dashboard", async ({ page }) => {
     await entrar(page, OPERADOR)
+    await expect(page).toHaveURL(/\/panel/)
     await page.goto(ruta)
     await expect(page).toHaveURL(/\/panel\/pedidos/)
   })
