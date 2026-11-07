@@ -32,7 +32,7 @@ const conToken = (token: string, extra = {}) => ({
 
 /** Compra completa por el API: cada prueba trabaja con un cliente y un pedido propios. */
 async function crearPedido(page: Page, request: APIRequestContext) {
-  const { producto, variante } = await productoConExistencia(page)
+  const { variante } = await productoConExistencia(page)
   const cuenta = { correo: correoNuevo(), contrasena: "Segura1234" }
   const apellidos = `Operación ${Math.floor(Math.random() * 1e8)}`
   await request.post("/api/auth/registro", {
@@ -90,7 +90,6 @@ async function crearPedido(page: Page, request: APIRequestContext) {
     ...pedido,
     cliente: completo.cliente,
     total: checkout.resumen.total,
-    idProducto: producto.idProducto,
     idVariante: variante.idVariante,
   }
 }
@@ -337,7 +336,9 @@ test.describe("detalle y estados", etiqueta, () => {
     await expect(
       page.getByRole("heading", { name: `Pedido ${pedido.numeroPedido}` })
     ).toBeVisible()
-    await expect(page.getByText(pedido.cliente.nombre)).toBeVisible()
+    await expect(
+      page.getByText(pedido.cliente.nombre, { exact: true })
+    ).toBeVisible()
     await expect(page.getByText(pedido.cliente.correo)).toBeVisible()
     await expect(page.getByText("Ana Pérez")).toBeVisible()
     await expect(page.getByTestId("total")).toHaveText(quetzales(pedido.total))
@@ -387,19 +388,6 @@ test.describe("detalle y estados", etiqueta, () => {
     request,
   }) => {
     const pedido = await crearPedido(page, request)
-    const disponible = async () => {
-      const respuesta = await page.request.get(
-        `/api/catalogo/productos/${pedido.idProducto}`
-      )
-      const { producto } = (await respuesta.json()) as {
-        producto: {
-          variantes: { idVariante: number; existenciaDisponible: number }[]
-        }
-      }
-      return producto.variantes.find((v) => v.idVariante === pedido.idVariante)!
-        .existenciaDisponible
-    }
-    const antes = await disponible()
     await abrirDetalle(page, pedido.idPedido)
 
     await page.getByRole("button", { name: "Cancelar pedido" }).click()
@@ -413,7 +401,22 @@ test.describe("detalle y estados", etiqueta, () => {
     await expect(estadoActual(page)).toHaveText("Cancelado")
     await expect(historial(page).last()).toContainText("Sin existencia real")
     await expect(page.getByRole("button", { name: /Pasar a/ })).toBeHidden()
-    await expect.poll(disponible).toBe(antes + 2)
+
+    // Por el kardex y no por la existencia: otras pruebas compran la misma variante en paralelo.
+    const respuesta = await request.get(
+      `/api/inventario/variantes/${pedido.idVariante}/kardex?pageSize=100`,
+      { headers: conToken(await tokenDe(request, OPERADOR)) }
+    )
+    const { items } = (await respuesta.json()) as {
+      items: { tipo: string; cantidad: number; idPedido: number | null }[]
+    }
+    expect(items).toContainEqual(
+      expect.objectContaining({
+        tipo: "CANCELACION",
+        cantidad: 2,
+        idPedido: pedido.idPedido,
+      })
+    )
   })
 
   test("si otra persona ya lo movió, avisa y muestra el estado real", async ({

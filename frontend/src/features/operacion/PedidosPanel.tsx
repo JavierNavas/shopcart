@@ -1,5 +1,5 @@
 import { X } from "lucide-react"
-import { Link } from "react-router"
+import { Link, useLocation } from "react-router"
 
 import type { PedidoEnLista } from "@/api/pedidos"
 import { Campo } from "@/components/comunes/Campo"
@@ -19,6 +19,7 @@ import {
 import { useFiltrosOperacion, usePedidosPanel } from "./useOperacion"
 
 export function PedidosPanel() {
+  const { search } = useLocation()
   const { filtros, cambiar, limpiar } = useFiltrosOperacion()
   const pedidos = usePedidosPanel(filtros)
   const datos = datosVigentes(pedidos)
@@ -48,6 +49,7 @@ export function PedidosPanel() {
         <div className="flex flex-col items-start gap-1">
           <Link
             to={`/panel/pedidos/${pedido.idPedido}`}
+            state={{ filtros: search }}
             className="font-medium text-(--azul) underline-offset-4 hover:underline"
           >
             {pedido.numeroPedido}

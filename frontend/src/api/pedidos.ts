@@ -69,6 +69,7 @@ export interface CambioDeEstado {
 }
 
 export interface PedidoDetalle extends Pedido {
+  cliente: ClienteDePedido
   historial: CambioDeEstado[]
 }
 
@@ -103,10 +104,17 @@ export async function obtenerPedido(idPedido: number) {
   return data.pedido
 }
 
-export async function cancelarPedido(idPedido: number) {
+export async function cambiarEstadoPedido(
+  idPedido: number,
+  estado: EstadoPedido,
+  comentario?: string
+) {
   const { data } = await cliente.post<{ pedido: PedidoDetalle }>(
     `/pedidos/${idPedido}/estado`,
-    { estado: "Cancelado" }
+    { estado, comentario }
   )
   return data.pedido
 }
+
+export const cancelarPedido = (idPedido: number) =>
+  cambiarEstadoPedido(idPedido, "Cancelado")

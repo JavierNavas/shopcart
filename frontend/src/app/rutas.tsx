@@ -21,6 +21,7 @@ import { Pago } from "@/features/compra/Pago"
 import { Cuenta } from "@/features/cuenta/Cuenta"
 import { Inventario } from "@/features/inventario/Inventario"
 import { Kardex } from "@/features/inventario/Kardex"
+import { DetalleOperacion } from "@/features/operacion/DetalleOperacion"
 import { PedidosPanel } from "@/features/operacion/PedidosPanel"
 import { Entrar } from "@/features/sesion/Entrar"
 import { Registro } from "@/features/sesion/Registro"
@@ -98,7 +99,10 @@ export const rutas = createBrowserRouter([
           },
           {
             element: <RutaProtegida roles={["ADMIN", "OPERADOR"]} />,
-            children: [{ path: "panel/inventario/:id", element: <Kardex /> }],
+            children: [
+              { path: "panel/inventario/:id", element: <Kardex /> },
+              { path: "panel/pedidos/:id", element: <DetalleOperacion /> },
+            ],
           },
         ],
       },
