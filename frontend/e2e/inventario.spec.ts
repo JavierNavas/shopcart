@@ -336,3 +336,254 @@ test.describe("entradas y ajustes", etiqueta, () => {
     await expect(fila(page, skus[0])).toContainText("Inactiva")
   })
 })
+
+test.describe("kardex", etiqueta, () => {
+  const encabezados = async (request: APIRequestContext) => ({
+    Authorization: `Bearer ${await tokenDe(request, ADMIN)}`,
+  })
+
+  async function registrar(
+    request: APIRequestContext,
+    idVariante: number,
+    ruta: "entradas" | "ajustes",
+    cantidad: number,
+    motivo: string
+  ) {
+    const respuesta = await request.post(
+      `/api/inventario/variantes/${idVariante}/${ruta}`,
+      { headers: await encabezados(request), data: { cantidad, motivo } }
+    )
+    expect(respuesta.ok()).toBe(true)
+  }
+
+  async function abrirKardex(page: Page, sku: string, cuenta = ADMIN) {
+    await abrir(page, `?q=${sku}`, cuenta)
+    await page.getByRole("link", { name: `Ver kardex de ${sku}` }).click()
+    await expect(
+      page.getByRole("heading", { name: "Kardex", level: 1 })
+    ).toBeVisible()
+  }
+
+  const movimientos = (page: Page) =>
+    page.getByRole("row").filter({
+      has: page.getByRole("cell"),
+    })
+
+  test("RF-03: cada movimiento muestra usuario, motivo, cantidad y existencia", async ({
+    page,
+    request,
+  }) => {
+    const { skus, ids, nombre } = await crearVariantes(request, [5])
+    await registrar(request, ids[0], "entradas", 3, "Factura 1234")
+    await registrar(request, ids[0], "ajustes", -2, "Producto dañado")
+
+    await abrirKardex(page, skus[0])
+
+    await expect(page.getByText(nombre)).toBeVisible()
+    await expect(page.getByText(skus[0])).toBeVisible()
+    await expect(movimientos(page)).toHaveCount(3)
+    const reciente = movimientos(page).first()
+    await expect(reciente).toContainText("Producto dañado")
+    await expect(reciente).toContainText("admin@shopcart.gt")
+    await expect(reciente).toContainText("-2")
+    await expect(reciente.getByRole("cell").nth(2)).toHaveText("8")
+    await expect(reciente.getByRole("cell").nth(3)).toHaveText("6")
+    await expect(movimientos(page).nth(1)).toContainText("+3")
+    await expect(movimientos(page).nth(1)).toContainText("Factura 1234")
+  })
+
+  test("RF-03: recargar conserva la variante y la página vive en la URL", async ({
+    page,
+    request,
+  }) => {
+    const { skus, ids } = await crearVariantes(request, [5])
+    for (let i = 0; i < 20; i++) {
+      await registrar(request, ids[0], "entradas", 1, `Lote ${i}`)
+    }
+
+    await abrirKardex(page, skus[0])
+    await page.getByRole("button", { name: "Página siguiente" }).click()
+    await expect(page).toHaveURL(/page=2/)
+    await expect(movimientos(page)).toHaveCount(1)
+
+    await page.reload()
+    await expect(movimientos(page)).toHaveCount(1)
+    await expect(page.getByText(skus[0])).toBeVisible()
+  })
+
+  test("RF-03: enseña el pedido o la devolución que causó el movimiento", async ({
+    page,
+    request,
+  }) => {
+    const { skus, ids } = await crearVariantes(request, [5])
+    const base = {
+      fecha: "2026-11-06T12:00:00Z",
+      existenciaAnterior: 5,
+      existenciaResultante: 4,
+      motivo: null,
+      idUsuario: null,
+      usuario: null,
+      idDevolucion: null,
+    }
+    await page.route(`**/api/inventario/variantes/${ids[0]}/kardex*`, (ruta) =>
+      ruta.fulfill({
+        json: {
+          items: [
+            {
+              ...base,
+              idKardex: 2,
+              tipo: "DEVOLUCION",
+              nombreTipo: "Devolución",
+              cantidad: 1,
+              idPedido: null,
+              idDevolucion: 7,
+            },
+            {
+              ...base,
+              idKardex: 1,
+              tipo: "VENTA",
+              nombreTipo: "Venta",
+              cantidad: -1,
+              idPedido: 42,
+            },
+          ],
+          page: 1,
+          pageSize: 20,
+          total: 2,
+        },
+      })
+    )
+
+    await abrirKardex(page, skus[0])
+
+    await expect(movimientos(page).nth(0)).toContainText("Devolución #7")
+    await expect(movimientos(page).nth(1)).toContainText("Pedido #42")
+  })
+
+  test("RF-01: el operador consulta el kardex", async ({ page, request }) => {
+    const { skus } = await crearVariantes(request, [5])
+
+    await abrirKardex(page, skus[0], OPERADOR)
+
+    await expect(movimientos(page)).toHaveCount(1)
+  })
+
+  test("RF-01: un cliente no entra por la URL", async ({ page, request }) => {
+    const { ids } = await crearVariantes(request, [5])
+    await entrar(page, CLIENTE)
+    await page.waitForURL((url) => url.pathname !== "/entrar")
+
+    await page.goto(`/panel/inventario/${ids[0]}`)
+
+    await expect(
+      page.getByRole("heading", { name: "Kardex", level: 1 })
+    ).toHaveCount(0)
+  })
+
+  for (const id of ["999999999", "abc"]) {
+    test(`una variante inválida (${id}) lo dice y deja volver`, async ({
+      page,
+    }) => {
+      await entrar(page, ADMIN)
+      await expect(page).toHaveURL(/\/panel/)
+
+      await page.goto(`/panel/inventario/${id}`)
+
+      await expect(page.getByText("Esta variante no existe")).toBeVisible()
+      await page.getByRole("link", { name: "Volver a inventario" }).click()
+      await expect(
+        page.getByRole("heading", { name: "Inventario", level: 1 })
+      ).toBeVisible()
+    })
+  }
+
+  test("si el API falla, reintentar recupera el kardex", async ({
+    page,
+    request,
+  }) => {
+    const { skus, ids } = await crearVariantes(request, [5])
+    let fallar = true
+    await page.route(`**/api/inventario/variantes/${ids[0]}/kardex*`, (ruta) =>
+      fallar ? ruta.fulfill({ status: 503, json: {} }) : ruta.continue()
+    )
+
+    await abrir(page, `?q=${skus[0]}`)
+    await page.getByRole("link", { name: `Ver kardex de ${skus[0]}` }).click()
+    await expect(page.getByRole("button", { name: "Reintentar" })).toBeVisible()
+    fallar = false
+    await page.getByRole("button", { name: "Reintentar" }).click()
+
+    await expect(movimientos(page)).toHaveCount(1)
+  })
+
+  for (const ancho of [390, 820, 1024]) {
+    test(`a ${ancho} px el kardex se lee completo`, async ({
+      page,
+      request,
+    }) => {
+      const { skus, ids } = await crearVariantes(request, [5])
+      await registrar(request, ids[0], "ajustes", -1, "Motivo ".repeat(30))
+      await page.setViewportSize({ width: ancho, height: 844 })
+
+      await abrirKardex(page, skus[0])
+      await expect(movimientos(page)).toHaveCount(2)
+
+      const recortada = await page
+        .getByRole("table")
+        .evaluate(
+          (tabla) =>
+            tabla.parentElement!.scrollWidth - tabla.parentElement!.clientWidth
+        )
+      expect(recortada).toBeLessThanOrEqual(0)
+      await expect(movimientos(page).first()).toContainText("Motivo")
+    })
+  }
+})
+
+test.describe("verificación del kardex", etiqueta, () => {
+  test("RF-03: avisa que la existencia coincide con el kardex", async ({
+    page,
+  }) => {
+    await abrir(page)
+
+    await expect(page.getByText(/El kardex cuadra/)).toBeVisible()
+  })
+
+  test("RF-03: nombra las variantes que no cuadran", async ({ page }) => {
+    await page.route("**/api/inventario/verificacion", (ruta) =>
+      ruta.fulfill({
+        json: {
+          cuadra: false,
+          diferencias: [
+            {
+              idVariante: 1,
+              sku: "CAM-M",
+              existenciaFisica: 5,
+              sumaKardex: 4,
+            },
+          ],
+        },
+      })
+    )
+
+    await abrir(page)
+
+    const alerta = page.getByRole("alert")
+    await expect(alerta).toContainText("CAM-M")
+    await expect(alerta).toContainText("física 5")
+    await expect(alerta).toContainText("kardex 4")
+  })
+
+  test("RF-03: si no se pudo verificar no afirma que cuadra", async ({
+    page,
+  }) => {
+    await page.route("**/api/inventario/verificacion", (ruta) =>
+      ruta.fulfill({ status: 503, json: {} })
+    )
+
+    await abrir(page)
+
+    await expect(page.getByText("No se pudo verificar el kardex")).toBeVisible()
+    await expect(page.getByText(/El kardex cuadra/)).toHaveCount(0)
+  })
+})
