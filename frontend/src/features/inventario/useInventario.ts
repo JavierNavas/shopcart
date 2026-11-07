@@ -61,22 +61,21 @@ export const useVerificacionKardex = () =>
     networkMode: "always",
   })
 
-/** El API de kardex no trae la variante: se busca por SKU y se confirma con el id de la ruta. */
-export function useVarianteDeKardex(idVariante: number, sku: string | null) {
+/** El API de kardex no trae la variante: el encabezado la pide a existencias por su id. */
+export function useVarianteDeKardex(idVariante: number) {
   const { data } = useQuery({
-    queryKey: [...CLAVE, "variante", sku],
+    queryKey: [...CLAVE, "variante", idVariante],
     queryFn: () =>
       listarExistencias({
-        busqueda: sku!,
+        idVariante,
         soloAgotados: false,
         page: 1,
-        pageSize: 100,
+        pageSize: 1,
       }),
-    enabled: Boolean(sku),
     networkMode: "always",
   })
 
-  return data?.items.find((v) => v.idVariante === idVariante)
+  return data?.items[0]
 }
 
 interface Movimiento {

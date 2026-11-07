@@ -17,6 +17,10 @@ const DESCONOCIDO = "Algo falló. Inténtalo de nuevo en unos minutos."
 export function mensajeDeError(error: unknown): string {
   if (!isAxiosError<CuerpoError>(error)) return DESCONOCIDO
   if (!error.response) return SIN_CONEXION
+  // Otro 429 trae su propio motivo y una espera distinta: lo dice el mensaje del API.
+  if (codigoDeError(error) === "DEMASIADAS_RESERVAS") {
+    return error.response.data?.error?.message ?? DESCONOCIDO
+  }
   if (error.response.status === 429) return DEMASIADOS_INTENTOS
   return error.response.data?.error?.message ?? DESCONOCIDO
 }

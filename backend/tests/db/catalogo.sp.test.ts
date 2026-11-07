@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import sql from 'mssql';
 import { conexionAdmin, conexionApp, ejecutarSp, esperarErrorSql } from '../helpers/db.js';
 import { crearUsuarioDirecto, sufijo } from '../helpers/datos.js';
-import { crearPedido, insertar } from '../helpers/escenario.js';
+import { crearPedido, insertar, versionEdicion } from '../helpers/escenario.js';
 
 // RF-02: catálogo con variantes, búsqueda y bitácora de cambios (RF-09).
 
@@ -72,12 +72,13 @@ function crearProducto(
   });
 }
 
-function actualizarVariante(idVariante: number, precio: number, activa = true) {
+async function actualizarVariante(idVariante: number, precio: number, activa = true) {
   return ejecutarSp<Detalle>(app, 'dbo.SP_Catalogo_ActualizarVariante', {
     IDUsuarioAccion: { type: sql.Int, value: idAdmin },
     IDVariante: { type: sql.Int, value: idVariante },
     Precio: { type: sql.Decimal(18, 2), value: precio },
     Activa: { type: sql.Bit, value: activa },
+    VersionEdicion: { type: sql.Int, value: await versionEdicion(admin, 'Variantes', 'IDVariante', idVariante) },
   });
 }
 
@@ -97,6 +98,10 @@ async function desactivarProducto(fila: Detalle | undefined) {
     Descripcion: { type: sql.NVarChar(2000), value: null },
     Activo: { type: sql.Bit, value: false },
     Imagenes: texto(null),
+    VersionEdicion: {
+      type: sql.Int,
+      value: await versionEdicion(admin, 'Productos', 'IDProducto', fila?.IDProducto ?? 0),
+    },
   });
 }
 
@@ -168,6 +173,7 @@ describe('FR-102: categorías', () => {
     const idCategoria = await nuevaCategoria();
     await ejecutarSp(app, 'dbo.SP_Catalogo_ActualizarCategoria', {
       IDUsuarioAccion: { type: sql.Int, value: idAdmin },
+      VersionEdicion: { type: sql.Int, value: 1 },
       IDCategoria: { type: sql.Int, value: idCategoria },
       Nombre: { type: sql.NVarChar(100), value: `Renombrada ${sufijo()}` },
       Descripcion: { type: sql.NVarChar(500), value: 'Nueva descripción' },
@@ -230,6 +236,7 @@ describe('revisión: casos borde de categorías', () => {
     const idCategoria = (await crearCategoria(nombre)).recordset[0]?.IDCategoria ?? 0;
     await ejecutarSp(app, 'dbo.SP_Catalogo_ActualizarCategoria', {
       IDUsuarioAccion: { type: sql.Int, value: idAdmin },
+      VersionEdicion: { type: sql.Int, value: 1 },
       IDCategoria: { type: sql.Int, value: idCategoria },
       Nombre: { type: sql.NVarChar(100), value: nombre.toUpperCase() },
       Descripcion: { type: sql.NVarChar(500), value: null },

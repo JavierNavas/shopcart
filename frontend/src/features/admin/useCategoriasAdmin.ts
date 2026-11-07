@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query"
 
 import {
-  actualizarCategoriaVigente,
+  actualizarCategoria,
+  cambiarEstadoCategoria,
   crearCategoria,
   eliminarCategoria,
   listarCategoriasAdmin,
@@ -25,9 +26,14 @@ export function useGuardarCategoria(categoria?: CategoriaAdmin) {
   return useMutacionUnica({
     mutationFn: (datos: DatosCategoria) =>
       categoria
-        ? actualizarCategoriaVigente(categoria, datos)
+        ? actualizarCategoria(categoria.idCategoria, {
+            ...datos,
+            activa: categoria.activa,
+            versionEdicion: categoria.versionEdicion,
+          })
         : crearCategoria(datos),
-    onSuccess: refrescar,
+    // También al fallar: si otra persona la cambió, hay que mostrar lo vigente.
+    onSettled: () => refrescar(),
   })
 }
 
@@ -35,9 +41,8 @@ export function useCambiarEstadoCategoria() {
   const refrescar = useRefrescarCatalogo()
 
   return useMutacionUnica({
-    mutationFn: (categoria: CategoriaAdmin) =>
-      actualizarCategoriaVigente(categoria, { activa: !categoria.activa }),
-    onSuccess: refrescar,
+    mutationFn: cambiarEstadoCategoria,
+    onSettled: () => refrescar(),
   })
 }
 

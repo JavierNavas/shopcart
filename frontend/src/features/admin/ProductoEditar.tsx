@@ -5,10 +5,13 @@ import { useParams } from "react-router"
 
 import type { ProductoAdmin } from "@/api/adminCatalogo"
 import { codigoDeError, erroresDeCampo, mensajeDeError } from "@/api/errores"
+import {
+  AvisoGuardado,
+  esEdicionDesactualizada,
+} from "@/components/comunes/AvisoGuardado"
 import { Cargando } from "@/components/comunes/Cargando"
 import { EstadoError } from "@/components/comunes/EstadoError"
 import { EstadoVacio } from "@/components/comunes/EstadoVacio"
-import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -26,50 +29,69 @@ import { VariantesProducto } from "./VariantesProducto"
 import { VolverAProductos } from "./VolverAProductos"
 import { useActualizarProducto, useProductoAdmin } from "./useProductosAdmin"
 
+const valoresDe = (producto: ProductoAdmin) => ({
+  idCategoria: String(producto.idCategoria),
+  nombre: producto.nombre,
+  descripcion: producto.descripcion ?? "",
+  imagenes: producto.imagenes.map((url) => ({ url })),
+  activo: producto.activo,
+})
+
 function FormEdicion({ producto }: { producto: ProductoAdmin }) {
   const idActivo = useId()
   const actualizar = useActualizarProducto(producto.idProducto)
   const [errorGeneral, setErrorGeneral] = useState<string>()
+  const [desactualizado, setDesactualizado] = useState(false)
+  // La versión de lo que está en pantalla, no la última recibida: una recarga de fondo no cambia lo que se editó.
+  const [version, setVersion] = useState(producto.versionEdicion)
   const formulario = useForm<
     FormularioProductoEdicion,
     unknown,
     DatosProductoEdicion
   >({
     resolver: zodResolver(esquemaProductoEdicion),
-    defaultValues: {
-      idCategoria: String(producto.idCategoria),
-      nombre: producto.nombre,
-      descripcion: producto.descripcion ?? "",
-      imagenes: producto.imagenes.map((url) => ({ url })),
-      activo: producto.activo,
-    },
+    defaultValues: valoresDe(producto),
   })
+
+  const cargarLoReciente = () => {
+    formulario.reset(valoresDe(producto))
+    setVersion(producto.versionEdicion)
+    setErrorGeneral(undefined)
+    setDesactualizado(false)
+  }
 
   const enviar = formulario.handleSubmit((datos) => {
     setErrorGeneral(undefined)
-    actualizar.mutate(datos, {
-      onSuccess: () => toast.add({ title: "Producto guardado" }),
-      onError: (error) => {
-        const { campos, completo } = repartirErrores(erroresDeCampo(error))
-        if (!completo) setErrorGeneral(mensajeDeError(error))
-        for (const [campo, message] of campos) {
-          formulario.setError(campo as Path<FormularioProductoEdicion>, {
-            message,
-          })
-        }
-      },
-    })
+    actualizar.mutate(
+      { ...datos, versionEdicion: version },
+      {
+        onSuccess: ({ versionEdicion }) => {
+          setVersion(versionEdicion)
+          toast.add({ title: "Producto guardado" })
+        },
+        onError: (error) => {
+          setDesactualizado(esEdicionDesactualizada(error))
+          const { campos, completo } = repartirErrores(erroresDeCampo(error))
+          if (!completo) setErrorGeneral(mensajeDeError(error))
+          for (const [campo, message] of campos) {
+            formulario.setError(campo as Path<FormularioProductoEdicion>, {
+              message,
+            })
+          }
+        },
+      }
+    )
   })
 
   return (
     <FormProvider {...formulario}>
       <form onSubmit={(e) => void enviar(e)} noValidate>
         <FieldGroup>
-          {errorGeneral && (
-            <Alert variant="destructive">
-              <AlertDescription>{errorGeneral}</AlertDescription>
-            </Alert>
-          )}
+          <AvisoGuardado
+            mensaje={errorGeneral}
+            desactualizado={desactualizado}
+            alCargarReciente={cargarLoReciente}
+          />
           <CamposProducto actual={producto} />
           <Controller
             control={formulario.control}

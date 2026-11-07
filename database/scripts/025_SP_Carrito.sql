@@ -37,17 +37,24 @@ SELECT
      FOR JSON PATH) AS Atributos,
     v.Precio AS PrecioUnitario,
     d.Cantidad,
-    v.ExistenciaFisica - v.ExistenciaReservada AS ExistenciaDisponible,
+    -- Lo reservado por este mismo carrito cuenta a su favor: no se agota por sus propias unidades.
+    v.ExistenciaFisica - v.ExistenciaReservada + ISNULL(r.Cantidad, 0) AS ExistenciaDisponible,
     CAST(v.Precio * d.Cantidad AS DECIMAL(18,2)) AS TotalLinea,
     CASE
         WHEN v.Activa = 0 OR p.Activo = 0 OR c.Activa = 0 THEN 'NO_DISPONIBLE'
-        WHEN d.Cantidad > v.ExistenciaFisica - v.ExistenciaReservada THEN 'EXISTENCIA_INSUFICIENTE'
+        WHEN d.Cantidad > v.ExistenciaFisica - v.ExistenciaReservada + ISNULL(r.Cantidad, 0) THEN 'EXISTENCIA_INSUFICIENTE'
     END AS Problema,
     d.AgregadoEn
 FROM dbo.CarritoDetalle AS d
 JOIN dbo.Variantes AS v ON v.IDVariante = d.IDVariante
 JOIN dbo.Productos AS p ON p.IDProducto = v.IDProducto
-JOIN dbo.Categorias AS c ON c.IDCategoria = p.IDCategoria;
+JOIN dbo.Categorias AS c ON c.IDCategoria = p.IDCategoria
+OUTER APPLY (
+    -- Sin mirar el vencimiento: esas unidades siguen en ExistenciaReservada hasta que el job las libere.
+    SELECT SUM(l.Cantidad) AS Cantidad
+    FROM dbo.Checkouts AS ck
+    JOIN dbo.CheckoutDetalle AS l ON l.IDCheckout = ck.IDCheckout
+    WHERE ck.IDCarrito = d.IDCarrito AND ck.Estado = 'Activo' AND l.IDVariante = d.IDVariante) AS r;
 GO
 
 -- Evalúa un cupón contra un carrito (RF-05). Problema = por qué no aplica (NULL si aplica).
@@ -130,6 +137,12 @@ SELECT
     CAST(ISNULL(t.Subtotal, 0) - ISNULL(ev.Descuento, 0) AS DECIMAL(18,2)) AS Total,
     cu.Codigo AS CodigoCupon,
     ev.Problema AS ProblemaCupon,
+    (SELECT TOP (1) ck.IDCheckout FROM dbo.Checkouts AS ck
+     WHERE ck.IDCarrito = @IDCarrito AND ck.Estado = 'Activo' AND ck.ExpiraEn > SYSUTCDATETIME()
+     ORDER BY ck.IDCheckout DESC) AS IDCheckoutActivo,
+    (SELECT TOP (1) DATEDIFF(SECOND, SYSUTCDATETIME(), ck.ExpiraEn) FROM dbo.Checkouts AS ck
+     WHERE ck.IDCarrito = @IDCarrito AND ck.Estado = 'Activo' AND ck.ExpiraEn > SYSUTCDATETIME()
+     ORDER BY ck.IDCheckout DESC) AS SegundosReserva,
     (SELECT l.IDVariante, l.SKU, l.NombreProducto, l.ImagenUrl, JSON_QUERY(l.Atributos) AS Atributos,
             l.PrecioUnitario, l.Cantidad, l.ExistenciaDisponible, l.TotalLinea, l.Problema
      FROM dbo.VW_Carrito_Lineas AS l
@@ -242,6 +255,8 @@ BEGIN
     BEGIN TRY
         BEGIN TRAN;
         EXEC dbo.SP_Carrito_Resolver @IDUsuario, @TokenInvitado, 1, @IDCarrito OUTPUT;
+        -- Antes de medir: un cambio deja obsoleto lo congelado y devuelve sus unidades. Si se rechaza, se revierte.
+        EXEC dbo.SP_Checkout_LiberarDeCarrito @IDCarrito;
 
         SET @Disponible = dbo.FU_Carrito_DisponibleVenta(@IDVariante);
         IF @Disponible IS NULL
@@ -295,6 +310,17 @@ BEGIN
         IF NOT EXISTS (SELECT 1 FROM dbo.CarritoDetalle WHERE IDCarrito = @IDCarrito AND IDVariante = @IDVariante)
             THROW 50004, 'NO_ENCONTRADO|El producto no está en el carrito', 1;
 
+        -- La misma cantidad con una reserva vigente no cambia nada: lo reservado sigue a nombre del cliente.
+        IF EXISTS (SELECT 1 FROM dbo.CarritoDetalle AS d
+                   JOIN dbo.Checkouts AS c ON c.IDCarrito = d.IDCarrito AND c.Estado = 'Activo'
+                   WHERE d.IDCarrito = @IDCarrito AND d.IDVariante = @IDVariante AND d.Cantidad = @Cantidad)
+        BEGIN
+            SELECT * FROM dbo.FU_Carrito_Resumen(@IDCarrito);
+            COMMIT;
+            RETURN;
+        END
+
+        EXEC dbo.SP_Checkout_LiberarDeCarrito @IDCarrito;
         SET @Disponible = dbo.FU_Carrito_DisponibleVenta(@IDVariante);
         IF @Disponible IS NULL
             THROW 50004, 'NO_ENCONTRADO|La variante ya no está a la venta; quítela del carrito', 1;
@@ -331,6 +357,7 @@ BEGIN
     BEGIN TRY
         BEGIN TRAN;
         EXEC dbo.SP_Carrito_Resolver @IDUsuario, @TokenInvitado, 0, @IDCarrito OUTPUT;
+        EXEC dbo.SP_Checkout_LiberarDeCarrito @IDCarrito;
 
         DELETE FROM dbo.CarritoDetalle WHERE IDCarrito = @IDCarrito AND IDVariante = @IDVariante;
         IF @@ROWCOUNT = 0
@@ -360,6 +387,7 @@ BEGIN
     BEGIN TRY
         BEGIN TRAN;
         EXEC dbo.SP_Carrito_Resolver @IDUsuario, @TokenInvitado, 0, @IDCarrito OUTPUT;
+        EXEC dbo.SP_Checkout_LiberarDeCarrito @IDCarrito;
         IF @IDCarrito IS NOT NULL
         BEGIN
             DELETE FROM dbo.CarritoDetalle WHERE IDCarrito = @IDCarrito;
@@ -401,12 +429,23 @@ BEGIN
 
         IF @IDInvitado IS NOT NULL
         BEGIN
+            -- Lo reservado por este cliente cuenta como disponible para él, igual que en su carrito.
             DECLARE @Entrantes TABLE (IDVariante INT PRIMARY KEY, Cantidad INT, Disponible INT);
             INSERT INTO @Entrantes (IDVariante, Cantidad, Disponible)
-            SELECT g.IDVariante, g.Cantidad, dbo.FU_Carrito_DisponibleVenta(g.IDVariante)
+            SELECT g.IDVariante, g.Cantidad, dbo.FU_Carrito_DisponibleVenta(g.IDVariante) + ISNULL(r.Cantidad, 0)
             FROM dbo.CarritoDetalle AS g
+            OUTER APPLY (SELECT SUM(cd.Cantidad) AS Cantidad
+                         FROM dbo.Checkouts AS c
+                         JOIN dbo.CheckoutDetalle AS cd ON cd.IDCheckout = c.IDCheckout
+                         WHERE c.IDCarrito = @IDCarrito AND c.Estado = 'Activo' AND cd.IDVariante = g.IDVariante) AS r
             WHERE g.IDCarrito = @IDInvitado;
             DELETE FROM @Entrantes WHERE ISNULL(Disponible, 0) <= 0;
+
+            -- La reserva se libera solo si la fusión de verdad cambia el carrito.
+            IF EXISTS (SELECT 1 FROM @Entrantes AS e
+                       LEFT JOIN dbo.CarritoDetalle AS d ON d.IDCarrito = @IDCarrito AND d.IDVariante = e.IDVariante
+                       WHERE LEAST(ISNULL(d.Cantidad, 0) + e.Cantidad, e.Disponible, 1000) > ISNULL(d.Cantidad, 0))
+                EXEC dbo.SP_Checkout_LiberarDeCarrito @IDCarrito;
 
             UPDATE d
             SET Cantidad = GREATEST(d.Cantidad, LEAST(d.Cantidad + e.Cantidad, e.Disponible, 1000)),
@@ -466,6 +505,8 @@ BEGIN
             THROW @Numero, @Mensaje, 1;
         END
 
+        IF NOT EXISTS (SELECT 1 FROM dbo.Carritos WHERE IDCarrito = @IDCarrito AND IDCupon = @IDCupon)
+            EXEC dbo.SP_Checkout_LiberarDeCarrito @IDCarrito;
         UPDATE dbo.Carritos SET IDCupon = @IDCupon, UltimaActividadEn = SYSUTCDATETIME() WHERE IDCarrito = @IDCarrito;
         -- Dentro de la transacción (con el candado del carrito): nadie más lo toca mientras se lee.
         SELECT * FROM dbo.FU_Carrito_Resumen(@IDCarrito);
@@ -492,6 +533,8 @@ BEGIN
     BEGIN TRY
         BEGIN TRAN;
         EXEC dbo.SP_Carrito_Resolver @IDUsuario, NULL, 0, @IDCarrito OUTPUT;
+        IF EXISTS (SELECT 1 FROM dbo.Carritos WHERE IDCarrito = @IDCarrito AND IDCupon IS NOT NULL)
+            EXEC dbo.SP_Checkout_LiberarDeCarrito @IDCarrito;
         UPDATE dbo.Carritos SET IDCupon = NULL, UltimaActividadEn = SYSUTCDATETIME() WHERE IDCarrito = @IDCarrito;
         -- Dentro de la transacción (con el candado del carrito): nadie más lo toca mientras se lee.
         SELECT * FROM dbo.FU_Carrito_Resumen(@IDCarrito);

@@ -9,8 +9,10 @@ import {
   pagarCheckout,
   type DatosPago,
 } from "@/api/checkout"
-import { codigoDeError, estadoDeError } from "@/api/errores"
+import { codigoDeError, estadoDeError, mensajeDeError } from "@/api/errores"
 import { useSesion } from "@/auth/SesionProvider"
+import { toast } from "@/components/ui/toast"
+import { CLAVE_CAMBIOS } from "@/features/carrito/useCarrito"
 import { useMutacionUnica } from "@/lib/useMutacionUnica"
 
 import {
@@ -80,41 +82,55 @@ export const useIniciarCheckout = () =>
     onSuccess: ({ idCheckout }) => recordarCheckout(idCheckout),
   })
 
-/**
- * La reserva propia cuenta contra la existencia: quien vuelve al carrito sin cancelar vería
- * "Se agotó" por sus propias unidades hasta que venza. Por eso se libera al abrir el carrito.
- * Con un pago sin resolver no se toca, porque pudo cobrarse: devuelve su id para ofrecer revisarlo.
- */
-export function useLiberarReserva() {
-  const consultas = useQueryClient()
+/** Un pago sin resolver pudo cobrarse: devuelve su id para ofrecer revisarlo antes de pagar otra vez. */
+export function usePagoEnDuda() {
   const { usuario } = useSesion()
-  const esCliente = usuario?.rol === "CLIENTE"
   const [pagoEnDuda] = useState(() => {
     const idCheckout = checkoutDeEstaPestana()
     return idCheckout !== null && leerIntento(idCheckout) ? idCheckout : null
   })
 
+  return usuario?.rol === "CLIENTE" ? pagoEnDuda : null
+}
+
+const yaNoEstaActiva = (error: unknown) =>
+  [404, 409].includes(estadoDeError(error) ?? 0)
+
+function olvidarPagoResuelto(idCheckout: number) {
+  olvidarIntento(idCheckout)
+  if (checkoutDeEstaPestana() === idCheckout) olvidarCheckout()
+}
+
+/** Un checkout cancelado o vencido no se cobró: ya no hay pago que revisar. */
+export function useOlvidarPagoSinCobro(idCheckout: number, sinCobro: boolean) {
   useEffect(() => {
-    const idCheckout = checkoutDeEstaPestana()
-    if (!esCliente || idCheckout === null || pagoEnDuda !== null) return
+    if (sinCobro) olvidarPagoResuelto(idCheckout)
+  }, [idCheckout, sinCobro])
+}
 
-    const olvidar = () => {
-      olvidarCheckout()
-      olvidarIntento(idCheckout)
-    }
-    cancelarCheckout(idCheckout).then(
-      () => {
-        olvidar()
-        void consultas.invalidateQueries({ queryKey: ["carrito"] })
-        void consultas.invalidateQueries({ queryKey: ["catalogo"] })
-      },
-      (error: unknown) => {
-        // Ya no está activo o no existe: no queda nada que liberar. Lo demás se reintenta luego.
-        const estado = estadoDeError(error)
-        if (estado === 404 || estado === 409) olvidar()
-      }
-    )
-  }, [esCliente, consultas, pagoEnDuda])
+export function useLiberarReserva() {
+  const consultas = useQueryClient()
 
-  return esCliente ? pagoEnDuda : null
+  return useMutacionUnica({
+    mutationFn: cancelarCheckout,
+    // Mismo bloqueo que los demás cambios: una cantidad editada a la vez daría un 409 engañoso.
+    mutationKey: CLAVE_CAMBIOS,
+    onError: (error) => {
+      if (yaNoEstaActiva(error)) return
+      toast.add({
+        title: "No se pudo liberar la reserva",
+        description: mensajeDeError(error),
+        type: "error",
+      })
+    },
+    // También si falla: quien recibe un 404 o 409 ya no tiene esa reserva y debe verlo.
+    // Se espera la lectura: el botón sigue ocupado hasta que el aviso desaparece.
+    onSettled: async (_datos, error, idCheckout) => {
+      if (!error || yaNoEstaActiva(error)) olvidarPagoResuelto(idCheckout)
+      await Promise.all([
+        consultas.invalidateQueries({ queryKey: ["carrito"] }),
+        consultas.invalidateQueries({ queryKey: ["catalogo"] }),
+      ])
+    },
+  })
 }

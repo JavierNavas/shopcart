@@ -252,7 +252,9 @@ CREATE OR ALTER PROCEDURE dbo.SP_Reportes_CarritosAbandonados
     @Desde           DATE = NULL,
     @Hasta           DATE = NULL,
     @Pagina          INT = 1,
-    @TamanoPagina    INT = 20
+    @TamanoPagina    INT = 20,
+    @OrdenarPor      VARCHAR(20) = 'UltimaActividadEn',
+    @Direccion       VARCHAR(4)  = 'DESC'
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -264,6 +266,8 @@ BEGIN
         THROW 50001, 'VALIDACION|Las horas sin actividad deben estar entre 1 y 8760', 1;
     IF ISNULL(@Pagina, 0) < 1 OR ISNULL(@TamanoPagina, 0) NOT BETWEEN 1 AND 100
         THROW 50001, 'VALIDACION|Paginación no válida', 1;
+    IF ISNULL(@OrdenarPor, '') NOT IN ('UltimaActividadEn', 'Subtotal', 'CantidadArticulos') OR ISNULL(@Direccion, '') NOT IN ('ASC', 'DESC')
+        THROW 50001, 'VALIDACION|Orden no permitido', 1;
 
     DECLARE @Limite DATETIME2(3) = DATEADD(HOUR, -@Horas, SYSUTCDATETIME());
 
@@ -283,7 +287,14 @@ BEGIN
       AND (@Inicio IS NULL OR car.UltimaActividadEn >= @Inicio)
       AND (@Fin IS NULL OR car.UltimaActividadEn < @Fin)
     GROUP BY car.IDCarrito, car.IDUsuario, u.IDUsuario, u.Nombres, u.Apellidos, u.Correo, car.UltimaActividadEn
-    ORDER BY car.UltimaActividadEn DESC, car.IDCarrito DESC
+    ORDER BY
+        CASE WHEN @OrdenarPor = 'UltimaActividadEn' AND @Direccion = 'ASC'  THEN car.UltimaActividadEn END ASC,
+        CASE WHEN @OrdenarPor = 'UltimaActividadEn' AND @Direccion = 'DESC' THEN car.UltimaActividadEn END DESC,
+        CASE WHEN @OrdenarPor = 'Subtotal'          AND @Direccion = 'ASC'  THEN SUM(cd.Cantidad * v.Precio) END ASC,
+        CASE WHEN @OrdenarPor = 'Subtotal'          AND @Direccion = 'DESC' THEN SUM(cd.Cantidad * v.Precio) END DESC,
+        CASE WHEN @OrdenarPor = 'CantidadArticulos' AND @Direccion = 'ASC'  THEN SUM(cd.Cantidad) END ASC,
+        CASE WHEN @OrdenarPor = 'CantidadArticulos' AND @Direccion = 'DESC' THEN SUM(cd.Cantidad) END DESC,
+        car.IDCarrito DESC
     OFFSET (@Pagina - 1) * @TamanoPagina ROWS FETCH NEXT @TamanoPagina ROWS ONLY
     OPTION (RECOMPILE);
 END

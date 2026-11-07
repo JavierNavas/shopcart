@@ -53,8 +53,8 @@ describe("destino dentro de una pantalla del panel", () => {
   })
 
   it("el operador vuelve al kardex que estaba viendo", () => {
-    expect(destinoTrasEntrar("OPERADOR", "/panel/inventario/5?sku=A")).toBe(
-      "/panel/inventario/5?sku=A"
+    expect(destinoTrasEntrar("OPERADOR", "/panel/inventario/5?page=2")).toBe(
+      "/panel/inventario/5?page=2"
     )
   })
 

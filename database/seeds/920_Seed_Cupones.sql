@@ -16,7 +16,7 @@ END
 DECLARE @Fila TABLE (IDCupon INT, Codigo VARCHAR(30), Descripcion NVARCHAR(250), Tipo VARCHAR(10), Valor DECIMAL(18,2),
                      VigenteDesde DATETIME2(3), VigenteHasta DATETIME2(3), MontoMinimo DECIMAL(18,2), LimiteTotal INT,
                      LimitePorCliente INT, UsosActuales INT, IDCategoria INT, NombreCategoria NVARCHAR(100), Activo BIT,
-                     CreadoEn DATETIME2(3), ActualizadoEn DATETIME2(3), Estado VARCHAR(12));
+                     CreadoEn DATETIME2(3), ActualizadoEn DATETIME2(3), VersionEdicion INT, Estado VARCHAR(12));
 
 DECLARE @Hoy DATETIME2(3) = SYSUTCDATETIME();
 DECLARE @EnUnAnio DATETIME2(3) = DATEADD(YEAR, 1, @Hoy), @Ayer DATETIME2(3) = DATEADD(DAY, -1, @Hoy),

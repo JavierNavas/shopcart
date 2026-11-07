@@ -144,6 +144,11 @@ export function Categorias() {
       celda: (c) => (
         <div className="flex flex-col items-start gap-1 whitespace-normal">
           {c.nombre}
+          {c.descripcion && (
+            <span className="text-xs text-muted-foreground xl:hidden">
+              {c.descripcion}
+            </span>
+          )}
           <span className="sm:hidden">
             <EstadoCategoria activa={c.activa} />
           </span>
@@ -153,7 +158,7 @@ export function Categorias() {
     {
       id: "descripcion",
       titulo: "Descripción",
-      soloEscritorio: true,
+      soloPantallaAncha: true,
       celda: (c) => c.descripcion,
     },
     {
@@ -214,10 +219,20 @@ export function Categorias() {
             </DialogTitle>
           </DialogHeader>
           <FormCategoria
-            key={editando?.idCategoria ?? "nueva"}
+            key={
+              editando
+                ? `${editando.idCategoria}-${editando.versionEdicion}`
+                : "nueva"
+            }
             categoria={editando}
             alGuardar={() => setAbierto(false)}
             alCancelar={() => setAbierto(false)}
+            alCargarReciente={() =>
+              setEditando(
+                filas.find((c) => c.idCategoria === editando?.idCategoria) ??
+                  editando
+              )
+            }
           />
         </DialogContent>
       </Dialog>

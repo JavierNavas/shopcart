@@ -40,6 +40,13 @@ describe('FR-033 / SC-007: usuario de aplicación con solo EXECUTE', () => {
     );
   });
 
+  it('no puede liberar reservas llamando al SP interno', async () => {
+    await esperarErrorSql(
+      ejecutarSp(app, 'dbo.SP_Checkout_LiberarDeCarrito', { IDCarrito: { type: sql.Int, value: 1 } }),
+      PERMISO_DENEGADO,
+    );
+  });
+
   it('sí puede ejecutar los stored procedures públicos', async () => {
     const resultado = await ejecutarSp(app, 'dbo.SP_Auth_ObtenerCredenciales', {
       Correo: { type: sql.NVarChar(254), value: 'nadie@prueba.gt' },

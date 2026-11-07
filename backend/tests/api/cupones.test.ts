@@ -58,10 +58,13 @@ describe('gestión de cupones (ADMIN)', () => {
     const lista = await request(app).get('/api/admin/cupones').query({ q: cupon.codigo }).set(comoAdmin);
     expect(lista.body).toMatchObject({ total: 1, items: [expect.objectContaining({ idCupon: cupon.idCupon })] });
 
-    const sinCodigo: Record<string, unknown> = datos({ valor: 25, activo: false });
+    const sinCodigo: Record<string, unknown> = { ...datos({ valor: 25, activo: false }), versionEdicion: 1 };
     delete sinCodigo.codigo;
     const cambiado = await request(app).put(`/api/admin/cupones/${cupon.idCupon}`).set(comoAdmin).send(sinCodigo);
-    expect(cambiado.body.cupon).toMatchObject({ valor: 25, activo: false, estado: 'INACTIVO' });
+    expect(cambiado.body.cupon).toMatchObject({ valor: 25, activo: false, estado: 'INACTIVO', versionEdicion: 2 });
+    const viejo = await request(app).put(`/api/admin/cupones/${cupon.idCupon}`).set(comoAdmin).send(sinCodigo);
+    expect(viejo.status).toBe(409);
+    expect(viejo.body.error.code).toBe('EDICION_DESACTUALIZADA');
 
     expect((await request(app).delete(`/api/admin/cupones/${cupon.idCupon}`).set(comoAdmin)).body).toEqual({
       accion: 'ELIMINADO',

@@ -8,6 +8,7 @@ export interface CategoriaAdmin {
   nombre: string
   descripcion: string | null
   activa: boolean
+  versionEdicion: number
   cantidadProductos: number
   cantidadProductosActivos: number
   creadoEn: string
@@ -35,7 +36,7 @@ export async function crearCategoria(datos: DatosCategoria) {
 
 export async function actualizarCategoria(
   idCategoria: number,
-  datos: DatosCategoria & { activa: boolean }
+  datos: DatosCategoria & { activa: boolean; versionEdicion: number }
 ) {
   const { data } = await cliente.put<{ categoria: CategoriaAdmin }>(
     `${BASE}/categorias/${idCategoria}`,
@@ -44,19 +45,16 @@ export async function actualizarCategoria(
   return data.categoria
 }
 
-/** El API exige todos los datos juntos: se parte de lo vigente para no revertir lo que otra pestaña cambió. */
-export async function actualizarCategoriaVigente(
-  categoria: CategoriaAdmin,
-  cambios: Partial<DatosCategoria & { activa: boolean }>
-) {
+/** Cambia solo el estado sobre lo vigente: no toca nada más, así que no choca con otra edición. */
+export async function cambiarEstadoCategoria(categoria: CategoriaAdmin) {
   const categorias = await listarCategoriasAdmin()
-  const { nombre, descripcion, activa } =
+  const { nombre, descripcion, versionEdicion } =
     categorias.find((c) => c.idCategoria === categoria.idCategoria) ?? categoria
   return actualizarCategoria(categoria.idCategoria, {
     nombre,
     descripcion,
-    activa,
-    ...cambios,
+    versionEdicion,
+    activa: !categoria.activa,
   })
 }
 
@@ -96,6 +94,7 @@ export interface VarianteAdmin {
   sku: string
   precio: number
   activa: boolean
+  versionEdicion: number
   atributos: Record<string, string>
   existenciaFisica: number
   existenciaReservada: number
@@ -110,6 +109,7 @@ export interface ProductoAdmin {
   descripcion: string | null
   imagenes: string[]
   activo: boolean
+  versionEdicion: number
   creadoEn: string
   actualizadoEn: string | null
   variantes: VarianteAdmin[]
@@ -129,7 +129,10 @@ export interface DatosVariante {
   atributos?: Record<string, string>
 }
 
-export type DatosProductoAdmin = DatosProducto & { activo: boolean }
+export type DatosProductoAdmin = DatosProducto & {
+  activo: boolean
+  versionEdicion: number
+}
 
 export async function obtenerProductoAdmin(idProducto: number) {
   const { data } = await cliente.get<{ producto: ProductoAdmin }>(
@@ -170,20 +173,34 @@ export async function agregarVariante(
   return data.producto
 }
 
-export type CambiosVariante = Partial<Pick<VarianteAdmin, "precio" | "activa">>
-
-/** El API exige precio y estado juntos: se parte de lo vigente para no revertir lo que otra pestaña cambió. */
-export async function actualizarVariante(
-  idProducto: number,
-  variante: VarianteAdmin,
-  cambios: CambiosVariante
+async function guardarVariante(
+  idVariante: number,
+  datos: Pick<VarianteAdmin, "precio" | "activa" | "versionEdicion">
 ) {
-  const { variantes } = await obtenerProductoAdmin(idProducto)
-  const vigente =
-    variantes.find((v) => v.idVariante === variante.idVariante) ?? variante
   const { data } = await cliente.put<{ producto: ProductoAdmin }>(
-    `${BASE}/variantes/${variante.idVariante}`,
-    { precio: vigente.precio, activa: vigente.activa, ...cambios }
+    `${BASE}/variantes/${idVariante}`,
+    datos
   )
   return data.producto
+}
+
+/** Guarda sobre la versión que se vio: si otra persona la cambió, el API lo rechaza. */
+export const cambiarPrecioVariante = (
+  { idVariante, activa, versionEdicion }: VarianteAdmin,
+  precio: number
+) => guardarVariante(idVariante, { precio, activa, versionEdicion })
+
+/** Cambia solo el estado sobre lo vigente: no toca nada más, así que no choca con otra edición. */
+export async function cambiarEstadoVariante(
+  idProducto: number,
+  variante: VarianteAdmin
+) {
+  const { variantes } = await obtenerProductoAdmin(idProducto)
+  const { precio, versionEdicion } =
+    variantes.find((v) => v.idVariante === variante.idVariante) ?? variante
+  return guardarVariante(variante.idVariante, {
+    precio,
+    versionEdicion,
+    activa: !variante.activa,
+  })
 }

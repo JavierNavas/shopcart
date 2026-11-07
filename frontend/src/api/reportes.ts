@@ -102,11 +102,11 @@ export async function listarCarritosAbandonados(
   periodo: Periodo,
   page: number,
   pageSize: number,
-  horas?: number
+  filtros: { horas?: number; sort?: string; order?: string }
 ) {
   const { data } = await cliente.get<PaginaCarritos>(
     `${RUTA}/carritos-abandonados`,
-    { params: { ...periodo, page, pageSize, horas } }
+    { params: { ...periodo, ...filtros, page, pageSize } }
   )
   return data
 }

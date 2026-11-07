@@ -202,7 +202,7 @@ sumaría costo a cada inserción en `Kardex` y en el historial de pedidos. La pr
 misma regla.
 
 <!-- ER:INICIO (generado por database/er/generar.sh; no editar a mano) -->
-**31 tablas, 245 columnas y 54 llaves foráneas**, dibujadas a partir del
+**31 tablas, 249 columnas y 54 llaves foráneas**, dibujadas a partir del
 catálogo de SQL Server (no a mano) y agrupadas por módulo. Clic en la imagen para abrirla a tamaño real.
 
 [![Modelo entidad-relación completo de ShopCart](database/er/ShopCart.svg)](database/er/ShopCart.svg)
@@ -281,8 +281,9 @@ con las que se relaciona.
 
 Reglas que la propia base hace cumplir, aunque alguien se salte el API:
 
-- **Existencias** nunca negativas y lo reservado nunca supera lo físico; `ROWVERSION` detecta cambios
-  simultáneos sobre la misma variante.
+- **Existencias** nunca negativas y lo reservado nunca supera lo físico.
+- **`VersionEdicion`** en categorías, productos, variantes y cupones rechaza guardar sobre datos viejos;
+  solo avanza con una edición, no con reservas ni ventas.
 - **Kardex y bitácora** no se pueden modificar ni borrar, ni siquiera con `sa` (trigger).
 - **Un pedido solo cambia de estado por una transición permitida** (`TransicionesPedido`, validada por el
   procedimiento y por un trigger).
@@ -328,7 +329,7 @@ Posturas tomadas donde el enunciado deja la decisión abierta.
 | Carrito abandonado | Carrito activo con productos y sin actividad hace más de 24 h (parámetro `HorasCarritoAbandonado`), incluidos los de invitados. | El enunciado no fija el plazo; como parámetro se ajusta sin tocar código. |
 | Carrito | El invitado se identifica con un token que genera la base (`X-Carrito-Token`); el cliente, por su sesión. Al iniciar sesión se fusionan sin pasar de lo disponible. El precio es el actual; el pedido lo congela. Operador y administrador no tienen carrito. | No hay id de carrito en la URL: nadie ve el carrito de otro. |
 | Cupones | Uno por carrito. El de categoría descuenta solo esos productos. El descuento lo calcula la base y nunca supera el subtotal. Cada rechazo tiene su código (`CUPON_VENCIDO`, `CUPON_AGOTADO`…). El uso se cuenta al crear el pedido bloqueando el cupón: con 3 usos y 8 pedidos simultáneos, solo 3 lo obtienen (probado). | RF-05, incluido el límite con concurrencia. |
-| Checkout y reserva | Iniciar el pago congela precios, descuento y envío y **reserva la existencia 15 minutos** con un `UPDATE` condicional por variante: con la última unidad y dos clientes a la vez, uno la obtiene y el otro recibe `EXISTENCIA_INSUFICIENTE` (probado). Un checkout activo por cliente. Un proceso libera cada minuto las reservas vencidas. | RF-06 sin sobreventa. |
+| Checkout y reserva | Iniciar el pago congela precios, descuento y envío y **reserva la existencia 15 minutos** con un `UPDATE` condicional por variante: con la última unidad y dos clientes a la vez, uno la obtiene y el otro recibe `EXISTENCIA_INSUFICIENTE` (probado). Un checkout activo por cliente. Un proceso libera cada minuto las reservas vencidas. Agregar al carrito no reserva. Volver al carrito conserva la reserva, que cuenta a favor de su dueño; un cambio real del carrito o del cupón la libera. Un cliente acumula como máximo 60 minutos reservados sin pagar en 6 horas (`DEMASIADAS_RESERVAS`). | RF-06 sin sobreventa ni retención indefinida. |
 | Pedido atómico | Pagar guarda en **una transacción** pedido (con copia de la dirección), detalle congelado, kardex, uso del cupón, pago, historial y carrito convertido. Si algo falla, no queda nada y la reserva sigue (probado). | "Se guardan juntos o no se guarda nada". |
 | Pagos repetidos | Cada pago lleva `Idempotency-Key` (UUID). La misma petición repetida devuelve el mismo pedido con `Idempotent-Replayed: true`; misma clave con otros datos → 422; simultáneas → la segunda espera a la primera. 5 peticiones a la vez crean un solo pedido (probado). Tras un fallo se reintenta con otra clave. | Sin pedidos duplicados ni cobros dobles. |
 | Pago simulado | Pasarela simulada en el API; solo se reciben y guardan los últimos 4 dígitos. | El enunciado no pide pasarela real. |

@@ -12,6 +12,7 @@ export interface ExistenciaFila {
   ExistenciaReservada: number;
   ExistenciaDisponible: number;
   Activa?: boolean;
+  ProductoActivo?: boolean;
 }
 
 export interface KardexFila {
@@ -53,14 +54,25 @@ export const listarKardex = (idAccion: number, idVariante: number, pagina: numbe
 
 export const listarExistencias = (
   idAccion: number,
-  filtros: { busqueda?: string; soloAgotados: boolean; pagina: number; tamanoPagina: number },
+  filtros: {
+    busqueda?: string;
+    soloAgotados: boolean;
+    idVariante?: number;
+    pagina: number;
+    tamanoPagina: number;
+    ordenarPor: string;
+    direccion: string;
+  },
 ) =>
   execSp<ExistenciaFila & { TotalFilas: number }>('dbo.SP_Inventario_ListarExistencias', {
     IDUsuarioAccion: { type: sql.Int, value: idAccion },
     Busqueda: { type: sql.NVarChar(100), value: filtros.busqueda ?? null },
     SoloAgotados: { type: sql.Bit, value: filtros.soloAgotados },
+    IDVariante: { type: sql.Int, value: filtros.idVariante ?? null },
     Pagina: { type: sql.Int, value: filtros.pagina },
     TamanoPagina: { type: sql.Int, value: filtros.tamanoPagina },
+    OrdenarPor: { type: sql.VarChar(20), value: filtros.ordenarPor },
+    Direccion: { type: sql.VarChar(4), value: filtros.direccion },
   });
 
 export const verificarKardex = (idAccion: number) =>

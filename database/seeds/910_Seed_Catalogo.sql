@@ -16,10 +16,10 @@ END
 
 -- Para descartar las filas que devuelven los SP (si no, sqlcmd las imprime todas).
 DECLARE @Categoria TABLE (IDCategoria INT, Nombre NVARCHAR(100), Descripcion NVARCHAR(500), Activa BIT,
-                          CreadoEn DATETIME2(3), CantidadProductos INT, CantidadProductosActivos INT);
+                          CreadoEn DATETIME2(3), VersionEdicion INT, CantidadProductos INT, CantidadProductosActivos INT);
 DECLARE @Producto TABLE (IDProducto INT, IDCategoria INT, NombreCategoria NVARCHAR(100), CategoriaActiva BIT,
                          Nombre NVARCHAR(150), Descripcion NVARCHAR(2000), Activo BIT, CreadoEn DATETIME2(3),
-                         ActualizadoEn DATETIME2(3), Imagenes NVARCHAR(MAX), Variantes NVARCHAR(MAX));
+                         ActualizadoEn DATETIME2(3), VersionEdicion INT, Imagenes NVARCHAR(MAX), Variantes NVARCHAR(MAX));
 
 DECLARE @Categorias TABLE (Orden INT PRIMARY KEY, Nombre NVARCHAR(100), Descripcion NVARCHAR(500),
                            Prefijo VARCHAR(3), Atributo NVARCHAR(50), Valores NVARCHAR(200), Imagen NVARCHAR(30));

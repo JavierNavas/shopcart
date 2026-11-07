@@ -432,7 +432,7 @@ test.describe("entradas y ajustes", etiqueta, () => {
       `/api/admin/catalogo/variantes/${ids[0]}`,
       {
         headers: { Authorization: `Bearer ${await tokenDe(request, ADMIN)}` },
-        data: { precio: 100, activa: false },
+        data: { precio: 100, activa: false, versionEdicion: 1 },
       }
     )
     expect(cambio.ok()).toBe(true)
@@ -442,6 +442,33 @@ test.describe("entradas y ajustes", etiqueta, () => {
     await expect(fila(page, skus[0])).toContainText("Inactiva")
   })
 })
+
+test(
+  "una variante de un producto inactivo no se ve activa",
+  etiqueta,
+  async ({ page, request }) => {
+    const { skus } = await crearVariantes(request, [5])
+    await page.route(/\/api\/inventario\/existencias\?/, async (peticion) => {
+      const respuesta = await peticion.fetch()
+      const cuerpo = (await respuesta.json()) as { items: object[] }
+      await peticion.fulfill({
+        json: {
+          ...cuerpo,
+          items: cuerpo.items.map((v) => ({ ...v, productoActivo: false })),
+        },
+      })
+    })
+
+    await abrir(page, `?q=${skus[0]}`)
+
+    await expect(fila(page, skus[0])).toContainText("Inactiva")
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(
+      fila(page, skus[0]).getByText("Inactiva").filter({ visible: true })
+    ).toBeVisible()
+  }
+)
 
 test.describe("kardex", etiqueta, () => {
   const encabezados = async (request: APIRequestContext) => ({
@@ -572,6 +599,54 @@ test.describe("kardex", etiqueta, () => {
     await abrirKardex(page, skus[0], OPERADOR)
 
     await expect(movimientos(page)).toHaveCount(1)
+  })
+
+  test("el encabezado no depende de cómo se llegó", async ({
+    page,
+    request,
+  }) => {
+    const { skus, ids } = await crearVariantes(request, [5])
+    await entrar(page, ADMIN)
+    await expect(page).toHaveURL(/\/panel/)
+
+    await page.goto(`/panel/inventario/${ids[0]}`)
+
+    await expect(page.getByText(skus[0])).toBeVisible()
+    await expect(page.getByText(/Física 5/)).toBeVisible()
+  })
+
+  test("volver conserva los filtros del inventario", async ({
+    page,
+    request,
+  }) => {
+    const { skus } = await crearVariantes(request, [5])
+    await abrirKardex(page, skus[0])
+
+    await page
+      .getByRole("link", { name: "Inventario", exact: true })
+      .last()
+      .click()
+
+    await expect(page).toHaveURL(new RegExp(`/panel/inventario\\?q=${skus[0]}`))
+  })
+
+  test("si la variante ya no existe, volver conserva los filtros", async ({
+    page,
+    request,
+  }) => {
+    const { skus, ids } = await crearVariantes(request, [5])
+    await page.route(`**/api/inventario/variantes/${ids[0]}/kardex*`, (ruta) =>
+      ruta.fulfill({
+        status: 404,
+        json: { error: { code: "NO_ENCONTRADO", message: "No existe" } },
+      })
+    )
+    await abrir(page, `?q=${skus[0]}`)
+
+    await page.getByRole("link", { name: `Ver kardex de ${skus[0]}` }).click()
+    await page.getByRole("link", { name: "Volver a inventario" }).click()
+
+    await expect(page).toHaveURL(new RegExp(`\\?q=${skus[0]}`))
   })
 
   test("RF-01: un cliente no entra por la URL", async ({ page, request }) => {

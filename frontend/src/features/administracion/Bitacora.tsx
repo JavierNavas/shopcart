@@ -22,8 +22,9 @@ import {
 } from "@/components/ui/dialog"
 import { datosVigentes } from "@/lib/datosVigentes"
 import { formatearFecha } from "@/lib/formato"
+import { hayFiltros } from "@/lib/ordenUrl"
 
-import { REGISTROS_POR_PAGINA } from "./filtrosBitacora"
+import { type OrdenBitacora, REGISTROS_POR_PAGINA } from "./filtrosBitacora"
 import { useBitacora, useFiltrosBitacora } from "./useBitacora"
 
 const NOMBRE_MODULO: Record<ModuloBitacora, string> = {
@@ -73,12 +74,12 @@ export function Bitacora() {
   // Separados: al cerrar, el contenido debe seguir igual durante la animación de salida.
   const [abierto, setAbierto] = useState(false)
   const [viendo, setViendo] = useState<RegistroBitacora>()
-  const hayFiltros = Object.keys(filtros).some((clave) => clave !== "page")
 
   const columnas: Columna<RegistroBitacora>[] = [
     {
-      id: "cambio",
+      id: "modulo",
       titulo: "Cambio",
+      ordenable: true,
       celda: (r) => (
         <div className="flex flex-col gap-1 [overflow-wrap:anywhere] whitespace-normal">
           <span>
@@ -93,6 +94,7 @@ export function Bitacora() {
     {
       id: "accion",
       titulo: "Acción",
+      ordenable: true,
       celda: (r) => NOMBRE_ACCION[r.accion],
     },
     {
@@ -108,6 +110,7 @@ export function Bitacora() {
     {
       id: "fecha",
       titulo: "Fecha",
+      ordenable: true,
       soloPantallaAncha: true,
       celda: (r) => formatearFecha(r.fecha),
     },
@@ -164,7 +167,7 @@ export function Bitacora() {
             alCambiar={(hasta) => cambiar({ hasta })}
           />
         </div>
-        {hayFiltros && (
+        {hayFiltros(filtros) && (
           <Button variant="ghost" onClick={limpiar}>
             Limpiar filtros
           </Button>
@@ -181,6 +184,13 @@ export function Bitacora() {
           page={datos?.page ?? filtros.page}
           pageSize={datos?.pageSize ?? REGISTROS_POR_PAGINA}
           total={datos?.total ?? 0}
+          orden={{
+            columna: filtros.sort ?? "fecha",
+            direccion: filtros.order ?? "desc",
+          }}
+          alOrdenar={(columna, order) =>
+            cambiar({ sort: columna as OrdenBitacora, order })
+          }
           alCambiarPagina={(page) => cambiar({ page })}
           error={datos ? undefined : bitacora.error}
           reintentar={() => void bitacora.refetch()}

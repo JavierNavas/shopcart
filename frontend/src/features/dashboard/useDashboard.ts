@@ -1,5 +1,5 @@
-import { useQuery } from "@tanstack/react-query"
-import { useMemo } from "react"
+import { hashKey, useQuery } from "@tanstack/react-query"
+import { useEffect, useMemo, useState } from "react"
 import { useSearchParams } from "react-router"
 
 import {
@@ -57,20 +57,44 @@ export const useTopProductos = (periodo: Periodo) =>
 export const useCarritosAbandonados = (
   periodo: Periodo,
   page: number,
-  horas?: number
-) =>
-  useQuery({
+  { horas, sort, order }: { horas?: number; sort?: string; order?: string }
+) => {
+  const conjunto = { periodo, horas }
+  return useQuery({
     ...opciones,
-    queryKey: [...CLAVE, "carritos", periodo, page, horas],
+    queryKey: [...CLAVE, "carritos", conjunto, page, sort, order],
     queryFn: () =>
-      listarCarritosAbandonados(periodo, page, CARRITOS_POR_PAGINA, horas),
+      listarCarritosAbandonados(periodo, page, CARRITOS_POR_PAGINA, {
+        horas,
+        sort,
+        order,
+      }),
+    // Ordenar o paginar recorre los mismos carritos: la tabla sigue en pantalla mientras llegan.
+    placeholderData: (anteriores, consulta) =>
+      consulta && hashKey([consulta.queryKey[2]]) === hashKey([conjunto])
+        ? anteriores
+        : undefined,
   })
+}
+
+/** Una pestaña abierta pasada la medianoche debe seguir mostrando los últimos días. */
+function useDiaActual() {
+  const [hoy, setHoy] = useState(fechaDeHoy)
+
+  useEffect(() => {
+    const revision = setInterval(() => setHoy(fechaDeHoy()), 60_000)
+    return () => clearInterval(revision)
+  }, [])
+
+  return hoy
+}
 
 /** Los filtros viven en la URL. Cambiar uno cambia los resultados, por eso vuelve a la primera página. */
 export function useFiltrosDashboard() {
   const [params, setParams] = useSearchParams()
   const filtros = useMemo(() => leerFiltrosDashboard(params), [params])
-  const periodo = useMemo(() => periodoDe(filtros, fechaDeHoy()), [filtros])
+  const hoy = useDiaActual()
+  const periodo = useMemo(() => periodoDe(filtros, hoy), [filtros, hoy])
 
   return {
     filtros,

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { numeroOpcional, paginacion } from '../../http/esquemas.js';
+import { numeroOpcional, ordenQuery, paginacion } from '../../http/esquemas.js';
 
 /** Día de Guatemala (`YYYY-MM-DD`); viaja como DATE, sin hora ni zona. */
 const dia = z.iso
@@ -22,6 +22,11 @@ export const topProductosQuery = periodoQuery.extend({
 export const carritosQuery = periodoQuery.extend({
   horas: numeroOpcional(z.number().int('Debe ser un entero').min(1, 'Mínimo 1').max(8760, 'Máximo 8760')),
   ...paginacion,
+  ...ordenQuery(
+    { ultimaActividadEn: 'UltimaActividadEn', subtotal: 'Subtotal', cantidadArticulos: 'CantidadArticulos' },
+    'ultimaActividadEn',
+    'desc',
+  ),
 });
 
 export type PeriodoQuery = z.infer<typeof periodoQuery>;

@@ -8,7 +8,7 @@ AS
 SELECT
     c.IDCupon, c.Codigo, c.Descripcion, c.Tipo, c.Valor, c.VigenteDesde, c.VigenteHasta, c.MontoMinimo,
     c.LimiteTotal, c.LimitePorCliente, c.UsosActuales, c.IDCategoria, cat.Nombre AS NombreCategoria,
-    c.Activo, c.CreadoEn, c.ActualizadoEn,
+    c.Activo, c.CreadoEn, c.ActualizadoEn, c.VersionEdicion,
     CASE
         WHEN c.Activo = 0 THEN 'INACTIVO'
         WHEN SYSUTCDATETIME() < c.VigenteDesde THEN 'PROGRAMADO'
@@ -117,7 +117,8 @@ CREATE OR ALTER PROCEDURE dbo.SP_Cupones_Actualizar
     @LimiteTotal      INT = NULL,
     @LimitePorCliente INT = NULL,
     @IDCategoria      INT = NULL,
-    @Activo           BIT
+    @Activo           BIT,
+    @VersionEdicion   INT
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -125,16 +126,19 @@ BEGIN
 
     IF ISNULL(dbo.FU_Usuarios_RolActivo(@IDUsuarioAccion), '') <> 'ADMIN'
         THROW 50003, 'PERMISO_DENEGADO|Solo un administrador gestiona cupones', 1;
-    IF @Activo IS NULL
-        THROW 50001, 'VALIDACION|Indique si el cupón está activo', 1;
+    IF @Activo IS NULL OR @VersionEdicion IS NULL
+        THROW 50001, 'VALIDACION|Indique si el cupón está activo y la versión que se editó', 1;
     EXEC dbo.SP_Cupones_ValidarDatos @Tipo, @Valor, @VigenteDesde, @VigenteHasta, @MontoMinimo, @LimiteTotal, @LimitePorCliente, @IDCategoria;
 
-    DECLARE @Usos INT, @ActivoAnterior BIT, @Anterior NVARCHAR(MAX), @Nuevo NVARCHAR(MAX), @Mensaje NVARCHAR(200);
+    DECLARE @Usos INT, @ActivoAnterior BIT, @VersionActual INT, @Anterior NVARCHAR(MAX), @Nuevo NVARCHAR(MAX), @Mensaje NVARCHAR(200);
     BEGIN TRY
         BEGIN TRAN;
-        SELECT @Usos = UsosActuales, @ActivoAnterior = Activo FROM dbo.Cupones WITH (UPDLOCK) WHERE IDCupon = @IDCupon;
+        SELECT @Usos = UsosActuales, @ActivoAnterior = Activo, @VersionActual = VersionEdicion
+        FROM dbo.Cupones WITH (UPDLOCK) WHERE IDCupon = @IDCupon;
         IF @Usos IS NULL
             THROW 50004, 'NO_ENCONTRADO|El cupón no existe', 1;
+        IF @VersionActual <> @VersionEdicion
+            THROW 50005, 'EDICION_DESACTUALIZADA|Otra persona cambió este dato mientras lo editabas; tus cambios no se guardaron', 1;
         IF @LimiteTotal < @Usos
         BEGIN
             SET @Mensaje = CONCAT(N'VALIDACION|El límite total no puede ser menor que los usos actuales (', @Usos, N')');
@@ -156,6 +160,9 @@ BEGIN
         SET @Nuevo = (SELECT Descripcion, Tipo, Valor, VigenteDesde, VigenteHasta, MontoMinimo, LimiteTotal,
                              LimitePorCliente, IDCategoria
                       FROM dbo.Cupones WHERE IDCupon = @IDCupon FOR JSON PATH, WITHOUT_ARRAY_WRAPPER);
+
+        IF @Nuevo COLLATE Latin1_General_BIN2 <> @Anterior COLLATE Latin1_General_BIN2 OR @Activo <> @ActivoAnterior
+            UPDATE dbo.Cupones SET VersionEdicion = VersionEdicion + 1 WHERE IDCupon = @IDCupon;
 
         IF @Nuevo COLLATE Latin1_General_BIN2 <> @Anterior COLLATE Latin1_General_BIN2
         BEGIN
@@ -216,7 +223,7 @@ BEGIN
             SET @Resultado = 'DESACTIVADO';
             IF @ActivoAnterior = 1
             BEGIN
-                UPDATE dbo.Cupones SET Activo = 0, ActualizadoEn = SYSUTCDATETIME() WHERE IDCupon = @IDCupon;
+                UPDATE dbo.Cupones SET Activo = 0, VersionEdicion = VersionEdicion + 1, ActualizadoEn = SYSUTCDATETIME() WHERE IDCupon = @IDCupon;
                 EXEC dbo.SP_Bitacora_Registrar
                     @Modulo = 'Cupones', @Entidad = 'Cupon', @IDEntidad = @IDCupon, @Accion = 'DESACTIVAR',
                     @ValorAnterior = @Anterior, @ValorNuevo = N'{"Activo":false}', @IDUsuario = @IDUsuarioAccion;
@@ -247,7 +254,9 @@ CREATE OR ALTER PROCEDURE dbo.SP_Cupones_Listar
     @Texto           NVARCHAR(100) = NULL,
     @Activo          BIT = NULL,
     @Pagina          INT = 1,
-    @TamanoPagina    INT = 20
+    @TamanoPagina    INT = 20,
+    @OrdenarPor      VARCHAR(20) = 'CreadoEn',
+    @Direccion       VARCHAR(4)  = 'DESC'
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -256,6 +265,8 @@ BEGIN
         THROW 50003, 'PERMISO_DENEGADO|Solo un administrador gestiona cupones', 1;
     IF @Pagina < 1 OR @TamanoPagina NOT BETWEEN 1 AND 100
         THROW 50001, 'VALIDACION|Paginación no válida', 1;
+    IF ISNULL(@OrdenarPor, '') NOT IN ('Codigo', 'VigenteHasta', 'UsosActuales', 'CreadoEn') OR ISNULL(@Direccion, '') NOT IN ('ASC', 'DESC')
+        THROW 50001, 'VALIDACION|Orden no permitido', 1;
 
     DECLARE @Patron NVARCHAR(310) = CASE WHEN NULLIF(TRIM(@Texto), N'') IS NULL THEN NULL ELSE
         N'%' + REPLACE(REPLACE(REPLACE(TRIM(@Texto), N'[', N'[[]'), N'%', N'[%]'), N'_', N'[_]') + N'%' END;
@@ -264,8 +275,18 @@ BEGIN
     FROM dbo.VW_Cupones_Detalle AS d
     WHERE (@Patron IS NULL OR d.Codigo LIKE @Patron OR d.Descripcion LIKE @Patron)
       AND (@Activo IS NULL OR d.Activo = @Activo)
-    ORDER BY d.CreadoEn DESC, d.IDCupon DESC
-    OFFSET (@Pagina - 1) * @TamanoPagina ROWS FETCH NEXT @TamanoPagina ROWS ONLY;
+    ORDER BY
+        CASE WHEN @OrdenarPor = 'Codigo'       AND @Direccion = 'ASC'  THEN d.Codigo END ASC,
+        CASE WHEN @OrdenarPor = 'Codigo'       AND @Direccion = 'DESC' THEN d.Codigo END DESC,
+        CASE WHEN @OrdenarPor = 'VigenteHasta' AND @Direccion = 'ASC'  THEN d.VigenteHasta END ASC,
+        CASE WHEN @OrdenarPor = 'VigenteHasta' AND @Direccion = 'DESC' THEN d.VigenteHasta END DESC,
+        CASE WHEN @OrdenarPor = 'UsosActuales' AND @Direccion = 'ASC'  THEN d.UsosActuales END ASC,
+        CASE WHEN @OrdenarPor = 'UsosActuales' AND @Direccion = 'DESC' THEN d.UsosActuales END DESC,
+        CASE WHEN @OrdenarPor = 'CreadoEn'     AND @Direccion = 'ASC'  THEN d.CreadoEn END ASC,
+        CASE WHEN @OrdenarPor = 'CreadoEn'     AND @Direccion = 'DESC' THEN d.CreadoEn END DESC,
+        d.IDCupon DESC
+    OFFSET (@Pagina - 1) * @TamanoPagina ROWS FETCH NEXT @TamanoPagina ROWS ONLY
+    OPTION (RECOMPILE);
 END
 GO
 

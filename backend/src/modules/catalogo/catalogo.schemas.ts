@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { dinero, id, numeroOpcional, paginacion } from '../../http/esquemas.js';
+import { dinero, id, numeroOpcional, paginacion, versionEdicion } from '../../http/esquemas.js';
 
 const texto = (max: number) => z.string().trim().min(1, 'Es obligatorio').max(max, `Máximo ${max} caracteres`);
 const descripcion = (max: number) => z.string().trim().max(max, `Máximo ${max} caracteres`).nullish();
@@ -11,7 +11,10 @@ const imagenes = z
   .max(10);
 
 export const categoriaBody = z.object({ nombre: texto(100), descripcion: descripcion(500) });
-export const categoriaActualizarBody = categoriaBody.extend({ activa: z.boolean('Debe ser true o false') });
+export const categoriaActualizarBody = categoriaBody.extend({
+  activa: z.boolean('Debe ser true o false'),
+  versionEdicion,
+});
 
 export const varianteBody = z.object({
   sku: z
@@ -40,9 +43,14 @@ export const productoActualizarBody = z.object({
   activo: z.boolean('Debe ser true o false'),
   /** Si no se envía, las imágenes no cambian. */
   imagenes: imagenes.optional(),
+  versionEdicion,
 });
 
-export const varianteActualizarBody = z.object({ precio: dinero, activa: z.boolean('Debe ser true o false') });
+export const varianteActualizarBody = z.object({
+  precio: dinero,
+  activa: z.boolean('Debe ser true o false'),
+  versionEdicion,
+});
 
 const ORDEN = { nombre: 'Nombre', precio: 'Precio', recientes: 'Recientes' } as const;
 
@@ -68,6 +76,7 @@ export const busquedaQuery = z
 export type VarianteBody = z.infer<typeof varianteBody>;
 export type ProductoBody = z.infer<typeof productoBody>;
 export type ProductoActualizarBody = z.infer<typeof productoActualizarBody>;
+export type VarianteActualizarBody = z.infer<typeof varianteActualizarBody>;
 export type CategoriaBody = z.infer<typeof categoriaBody>;
 export type CategoriaActualizarBody = z.infer<typeof categoriaActualizarBody>;
 export type BusquedaQuery = z.infer<typeof busquedaQuery>;

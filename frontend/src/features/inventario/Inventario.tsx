@@ -1,6 +1,6 @@
 import { History, PackagePlus, SlidersHorizontal } from "lucide-react"
 import { useId, useState } from "react"
-import { Link } from "react-router"
+import { Link, useLocation } from "react-router"
 
 import type { ExistenciaVariante, TipoMovimiento } from "@/api/inventario"
 import { BuscadorTabla } from "@/components/comunes/BuscadorTabla"
@@ -20,7 +20,7 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { toast } from "@/components/ui/toast"
 import { datosVigentes } from "@/lib/datosVigentes"
 
-import { VARIANTES_POR_PAGINA } from "./filtrosInventario"
+import { type OrdenInventario, VARIANTES_POR_PAGINA } from "./filtrosInventario"
 import { FormMovimiento } from "./FormMovimiento"
 import {
   useExistencias,
@@ -50,8 +50,12 @@ interface Movimiento {
   variante: ExistenciaVariante
 }
 
+const vendible = ({ activa, productoActivo }: ExistenciaVariante) =>
+  activa && productoActivo
+
 export function Inventario() {
   const idAgotados = useId()
+  const { search } = useLocation()
   const { filtros, cambiar } = useFiltrosInventario()
   const existencias = useExistencias(filtros)
   const datos = datosVigentes(existencias)
@@ -68,8 +72,9 @@ export function Inventario() {
 
   const columnas: Columna<ExistenciaVariante>[] = [
     {
-      id: "variante",
+      id: "producto",
       titulo: "Variante",
+      ordenable: true,
       celda: (v) => (
         <div className="flex flex-col items-start gap-1 [overflow-wrap:anywhere] whitespace-normal">
           {v.producto}
@@ -77,7 +82,7 @@ export function Inventario() {
           <span className="text-xs text-muted-foreground xl:hidden">
             Física {v.existenciaFisica} · Reservada {v.existenciaReservada}
           </span>
-          {!v.activa && (
+          {!vendible(v) && (
             <span className="sm:hidden">
               <Badge variant="outline">Inactiva</Badge>
             </span>
@@ -98,8 +103,9 @@ export function Inventario() {
       celda: (v) => v.existenciaReservada,
     },
     {
-      id: "disponible",
+      id: "existenciaDisponible",
       titulo: "Disponible",
+      ordenable: true,
       celda: (v) => v.existenciaDisponible,
     },
     {
@@ -107,8 +113,8 @@ export function Inventario() {
       titulo: "Estado",
       soloEscritorio: true,
       celda: (v) => (
-        <Badge variant={v.activa ? "secondary" : "outline"}>
-          {v.activa ? "Activa" : "Inactiva"}
+        <Badge variant={vendible(v) ? "secondary" : "outline"}>
+          {vendible(v) ? "Activa" : "Inactiva"}
         </Badge>
       ),
     },
@@ -135,7 +141,8 @@ export function Inventario() {
             <SlidersHorizontal />
           </Button>
           <Link
-            to={`/panel/inventario/${v.idVariante}?sku=${encodeURIComponent(v.sku)}`}
+            to={`/panel/inventario/${v.idVariante}`}
+            state={{ filtros: search }}
             aria-label={`Ver kardex de ${v.sku}`}
             className={buttonVariants({ variant: "ghost", size: "icon" })}
           >
@@ -178,6 +185,13 @@ export function Inventario() {
           page={datos?.page ?? filtros.page}
           pageSize={datos?.pageSize ?? VARIANTES_POR_PAGINA}
           total={datos?.total ?? 0}
+          orden={{
+            columna: filtros.sort ?? "existenciaDisponible",
+            direccion: filtros.order ?? "asc",
+          }}
+          alOrdenar={(columna, order) =>
+            cambiar({ sort: columna as OrdenInventario, order })
+          }
           alCambiarPagina={(page) => cambiar({ page })}
           error={datos ? undefined : existencias.error}
           reintentar={() => void existencias.refetch()}

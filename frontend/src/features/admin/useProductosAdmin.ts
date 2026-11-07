@@ -4,13 +4,13 @@ import { useSearchParams } from "react-router"
 
 import {
   actualizarProducto,
-  actualizarVariante,
   agregarVariante,
+  cambiarEstadoVariante,
+  cambiarPrecioVariante,
   crearProducto,
   eliminarProducto,
   listarProductosAdmin,
   obtenerProductoAdmin,
-  type CambiosVariante,
   type DatosProductoAdmin,
   type DatosVariante,
   type VarianteAdmin,
@@ -76,7 +76,8 @@ export function useActualizarProducto(idProducto: number) {
   return useMutacionUnica({
     mutationFn: (datos: DatosProductoAdmin) =>
       actualizarProducto(idProducto, datos),
-    onSuccess: refrescar,
+    // También al fallar: si otra persona lo cambió, hay que mostrar lo vigente.
+    onSettled: () => refrescar(),
   })
 }
 
@@ -89,17 +90,27 @@ export function useAgregarVariante(idProducto: number) {
   })
 }
 
-interface CambioVariante {
-  variante: VarianteAdmin
-  cambios: CambiosVariante
-}
-
-export function useActualizarVariante(idProducto: number) {
+export function useCambiarPrecioVariante() {
   const refrescar = useRefrescarCatalogo()
 
   return useMutacionUnica({
-    mutationFn: ({ variante, cambios }: CambioVariante) =>
-      actualizarVariante(idProducto, variante, cambios),
-    onSuccess: refrescar,
+    mutationFn: ({
+      variante,
+      precio,
+    }: {
+      variante: VarianteAdmin
+      precio: number
+    }) => cambiarPrecioVariante(variante, precio),
+    onSettled: () => refrescar(),
+  })
+}
+
+export function useCambiarEstadoVariante(idProducto: number) {
+  const refrescar = useRefrescarCatalogo()
+
+  return useMutacionUnica({
+    mutationFn: (variante: VarianteAdmin) =>
+      cambiarEstadoVariante(idProducto, variante),
+    onSettled: () => refrescar(),
   })
 }

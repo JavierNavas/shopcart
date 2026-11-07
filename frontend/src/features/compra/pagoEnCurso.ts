@@ -65,6 +65,8 @@ export function intentoDePago(
   idCheckout: number,
   ultimosDigitos: string
 ): IntentoDePago {
+  // Se llega a pagar por varias rutas: aquí se recuerda de cuál hay que revisar un pago sin resolver.
+  escribir(CLAVE_CHECKOUT, String(idCheckout))
   const enCurso = leerIntento(idCheckout)
   if (enCurso) return enCurso
 
@@ -96,7 +98,7 @@ export const recordarCheckout = (idCheckout: number) =>
 
 export const olvidarCheckout = () => borrar(CLAVE_CHECKOUT)
 
-/** La reserva propia cuenta contra la existencia: al volver al carrito hay que liberarla. */
+/** Al volver al carrito, un intento sin resolver de este checkout se ofrece para revisarlo. */
 export function checkoutDeEstaPestana() {
   const guardado = leer(CLAVE_CHECKOUT)
   return guardado === null ? null : Number(guardado)

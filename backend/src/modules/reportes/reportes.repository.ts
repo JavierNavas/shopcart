@@ -81,11 +81,21 @@ export const topProductos = (idAccion: number, limite: number | undefined, desde
 
 export const carritosAbandonados = (
   idAccion: number,
-  f: { horas?: number; desde?: Date; hasta?: Date; pagina: number; tamanoPagina: number },
+  f: {
+    horas?: number;
+    desde?: Date;
+    hasta?: Date;
+    pagina: number;
+    tamanoPagina: number;
+    ordenarPor: string;
+    direccion: string;
+  },
 ) =>
   execSp<CarritoFila>('dbo.SP_Reportes_CarritosAbandonados', {
     ...periodo(idAccion, f.desde, f.hasta),
     Horas: { type: sql.Int, value: f.horas ?? null },
     Pagina: { type: sql.Int, value: f.pagina },
     TamanoPagina: { type: sql.Int, value: f.tamanoPagina },
+    OrdenarPor: { type: sql.VarChar(20), value: f.ordenarPor },
+    Direccion: { type: sql.VarChar(4), value: f.direccion },
   });

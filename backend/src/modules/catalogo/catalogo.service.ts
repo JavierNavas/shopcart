@@ -6,6 +6,7 @@ import type {
   CategoriaActualizarBody,
   CategoriaBody,
   ProductoActualizarBody,
+  VarianteActualizarBody,
   ProductoBody,
   VarianteBody,
 } from './catalogo.schemas.js';
@@ -17,6 +18,7 @@ interface VarianteJson {
   IDVariante: number;
   SKU: string;
   Precio: number;
+  VersionEdicion: number;
   Activa: boolean;
   ExistenciaFisica: number;
   ExistenciaReservada: number;
@@ -39,6 +41,7 @@ function categoria(fila: repo.CategoriaFila) {
   return {
     ...categoriaPublica(fila),
     activa: fila.Activa,
+    versionEdicion: fila.VersionEdicion,
     cantidadProductos: fila.CantidadProductos,
     cantidadProductosActivos: fila.CantidadProductosActivos,
     creadoEn: fila.CreadoEn,
@@ -60,6 +63,7 @@ function productoAdmin(fila: repo.DetalleFila) {
   return {
     ...productoBase(fila),
     activo: fila.Activo,
+    versionEdicion: fila.VersionEdicion,
     creadoEn: fila.CreadoEn,
     actualizadoEn: fila.ActualizadoEn,
     variantes: leerLista<VarianteJson>(fila.Variantes).map((v) => ({
@@ -67,6 +71,7 @@ function productoAdmin(fila: repo.DetalleFila) {
       sku: v.SKU,
       precio: v.Precio,
       activa: v.Activa,
+      versionEdicion: v.VersionEdicion,
       atributos: atributos(v),
       existenciaFisica: v.ExistenciaFisica,
       existenciaReservada: v.ExistenciaReservada,
@@ -156,5 +161,5 @@ export const eliminarProducto = async (idAccion: number, idProducto: number) => 
 export const agregarVariante = async (idAccion: number, idProducto: number, variante: VarianteBody) =>
   productoAdmin(await repo.agregarVariante(idAccion, idProducto, variante));
 
-export const actualizarVariante = async (idAccion: number, idVariante: number, precio: number, activa: boolean) =>
-  productoAdmin(await repo.actualizarVariante(idAccion, idVariante, precio, activa));
+export const actualizarVariante = async (idAccion: number, idVariante: number, datos: VarianteActualizarBody) =>
+  productoAdmin(await repo.actualizarVariante(idAccion, idVariante, datos));

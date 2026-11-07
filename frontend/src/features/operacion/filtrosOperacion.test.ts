@@ -93,3 +93,9 @@ describe("hayFiltros", () => {
     expect(hayFiltros({ idCliente: 1, page: 1 })).toBe(true)
   })
 })
+
+describe("orden de los pedidos", () => {
+  it("el orden no cuenta como filtro activo", () => {
+    expect(hayFiltros({ page: 1, sort: "total", order: "desc" })).toBe(false)
+  })
+})

@@ -69,8 +69,12 @@ export const operaciones: Operacion[] = [
     descripcion: 'Una categoría inactiva oculta sus productos en la tienda.',
     acceso,
     controlador: controlador.actualizarCategoria,
-    ejemplo: { nombre: 'Mascotas', descripcion: null, activa: false },
-    respuestas: { 200: '`{ categoria }`', 404: NO_EXISTE, 409: 'Ya existe una con ese nombre (`CATEGORIA_DUPLICADA`)' },
+    ejemplo: { nombre: 'Mascotas', descripcion: null, activa: false, versionEdicion: 1 },
+    respuestas: {
+      200: '`{ categoria }`',
+      404: NO_EXISTE,
+      409: '`EDICION_DESACTUALIZADA` (otra persona la cambió antes) o ya existe una con ese nombre (`CATEGORIA_DUPLICADA`)',
+    },
   },
   {
     metodo: 'delete',
@@ -137,8 +141,18 @@ export const operaciones: Operacion[] = [
     descripcion: 'Si no se envía `imagenes`, las imágenes no cambian.',
     acceso,
     controlador: controlador.actualizarProducto,
-    ejemplo: { idCategoria: 1, nombre: 'Camisa de lino', descripcion: 'Fresca para el calor', activo: true },
-    respuestas: { 200: '`{ producto }`', 404: NO_EXISTE },
+    ejemplo: {
+      idCategoria: 1,
+      nombre: 'Camisa de lino',
+      descripcion: 'Fresca para el calor',
+      activo: true,
+      versionEdicion: 1,
+    },
+    respuestas: {
+      200: '`{ producto }`',
+      404: NO_EXISTE,
+      409: 'Otra persona lo cambió antes (`EDICION_DESACTUALIZADA`): vuelva a leerlo',
+    },
   },
   {
     metodo: 'delete',
@@ -173,7 +187,11 @@ export const operaciones: Operacion[] = [
       'El cambio de precio queda en bitácora con el valor anterior y el nuevo. El SKU y los atributos no cambian.',
     acceso,
     controlador: controlador.actualizarVariante,
-    ejemplo: { precio: 189.9, activa: true },
-    respuestas: { 200: '`{ producto }`', 404: 'La variante no existe (`NO_ENCONTRADO`)' },
+    ejemplo: { precio: 189.9, activa: true, versionEdicion: 1 },
+    respuestas: {
+      200: '`{ producto }`',
+      409: 'Otra persona lo cambió antes (`EDICION_DESACTUALIZADA`): vuelva a leerlo',
+      404: 'La variante no existe (`NO_ENCONTRADO`)',
+    },
   },
 ];

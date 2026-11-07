@@ -1,10 +1,13 @@
 import { LogOut, Menu, Store } from "lucide-react"
-import { useState } from "react"
-import { Link, NavLink, Outlet } from "react-router"
+import { Suspense, useState } from "react"
+import { Link, NavLink, Outlet, useLocation } from "react-router"
 
 import { opcionesPara, type Rol } from "@/auth/roles"
 import { useSesion } from "@/auth/SesionProvider"
 import { useCerrarSesion } from "@/auth/useCerrarSesion"
+import { Cargando } from "@/components/comunes/Cargando"
+import { LimiteError } from "@/components/comunes/LimiteError"
+import { PantallaNoCargada } from "@/components/comunes/PantallaNoCargada"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
@@ -63,6 +66,7 @@ function ContenidoMenu({ rol, alElegir }: { rol: Rol; alElegir?: () => void }) {
 
 export function LayoutPanel() {
   const { usuario } = useSesion()
+  const { pathname } = useLocation()
   const [abierto, setAbierto] = useState(false)
   if (!usuario) return null
 
@@ -89,7 +93,14 @@ export function LayoutPanel() {
         </SheetContent>
       </Sheet>
       <main className="min-w-0 p-4 md:p-6">
-        <Outlet />
+        <LimiteError
+          key={pathname}
+          alternativa={(error) => <PantallaNoCargada error={error} />}
+        >
+          <Suspense fallback={<Cargando />}>
+            <Outlet />
+          </Suspense>
+        </LimiteError>
       </main>
     </div>
   )

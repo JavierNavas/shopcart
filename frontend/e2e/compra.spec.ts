@@ -281,7 +281,7 @@ test.describe("inicio del pago", etiqueta, () => {
     ).toBeHidden()
   })
 
-  test("RF-06: volver al carrito libera la reserva propia", async ({
+  test("RF-06: volver al carrito conserva la reserva propia", async ({
     page,
   }) => {
     const { producto, variante } = await productoConExistencia(
@@ -307,6 +307,15 @@ test.describe("inicio del pago", etiqueta, () => {
     await expect(lineas(page)).toHaveCount(1)
     await expect(page.getByText("Solo quedan")).toBeHidden()
     await expect(page.getByText("Se agotó")).toBeHidden()
+    await page.getByRole("link", { name: "Continuar con mi reserva" }).click()
+    await expect(page).toHaveURL(/\/checkout\/\d+$/)
+    await expect(botonPagar(page)).toBeVisible()
+
+    await page.goto("/carrito")
+    await page.getByRole("button", { name: "Liberar reserva" }).click()
+    await expect(
+      page.getByRole("link", { name: "Continuar con mi reserva" })
+    ).toBeHidden()
     await expect(
       page.getByRole("link", { name: "Continuar al pago" })
     ).toBeVisible()
@@ -610,6 +619,59 @@ test.describe("pago", etiqueta, () => {
     expect(intentos).toBe(2)
   })
 
+  test("RF-06: el aviso de reserva desaparece al vencer, con la página abierta", async ({
+    page,
+  }) => {
+    const { producto } = await productoConExistencia(page)
+    await hastaElPago(page, producto)
+    let primera = true
+    await page.route("**/api/carrito", async (ruta) => {
+      const original = await ruta.fetch()
+      const cuerpo = (await original.json()) as {
+        carrito: {
+          idCheckoutActivo: number | null
+          segundosReserva: number | null
+        }
+      }
+      if (primera) {
+        cuerpo.carrito.segundosReserva = 1
+        primera = false
+      } else {
+        cuerpo.carrito.idCheckoutActivo = null
+        cuerpo.carrito.segundosReserva = null
+      }
+      await ruta.fulfill({ response: original, json: cuerpo })
+    })
+
+    await page.goto("/carrito")
+    const continuar = page.getByRole("link", {
+      name: "Continuar con mi reserva",
+    })
+    await expect(continuar).toBeVisible()
+
+    await expect(continuar).toBeHidden({ timeout: 8000 })
+  })
+
+  test("RF-06: pagar desde otra pestaña también avisa si la respuesta se pierde", async ({
+    page,
+    context,
+  }) => {
+    const { producto } = await productoConExistencia(page)
+    await hastaElPago(page, producto)
+
+    const otra = await context.newPage()
+    await otra.goto("/carrito")
+    await otra.getByRole("link", { name: "Continuar con mi reserva" }).click()
+    await expect(botonPagar(otra)).toBeVisible()
+    await otra.route("**/api/checkout/*/pagar", (ruta) => ruta.abort())
+
+    await pagar(otra)
+    await expect(otra.getByText("No pudimos confirmar el pago")).toBeVisible()
+
+    await otra.goto("/carrito")
+    await expect(otra.getByText("Tienes un pago sin confirmar")).toBeVisible()
+  })
+
   test("RF-06: si el carrito cambió no cobra y lleva de vuelta", async ({
     page,
     context,
@@ -627,7 +689,9 @@ test.describe("pago", etiqueta, () => {
 
     await pagar(page)
 
-    await expect(page.getByRole("alert")).toContainText("El carrito cambió")
+    await expect(page.getByRole("alert")).toContainText(
+      "porque cambió el carrito"
+    )
     await expect(botonPagar(page)).toBeHidden()
     await page.getByRole("link", { name: "Volver al carrito" }).click()
     await expect(lineas(page)).toHaveCount(1)
@@ -746,6 +810,35 @@ test.describe("mis pedidos", etiqueta, () => {
     await expect(encabezadoPedido(page)).toBeVisible()
     const idPedido = Number(new URL(page.url()).pathname.split("/").pop())
     return { idPedido, producto, variante }
+  }
+
+  for (const ancho of [820, 390]) {
+    test(`la compra completa cabe a ${ancho} px`, async ({ page }) => {
+      await page.setViewportSize({ width: ancho, height: 900 })
+      const sinDesborde = async () => {
+        await page.waitForLoadState("networkidle")
+        const sobrante = await page.evaluate(() => {
+          const raiz = document.documentElement
+          return raiz.scrollWidth - raiz.clientWidth
+        })
+        expect(sobrante, page.url()).toBeLessThanOrEqual(0)
+      }
+      const { producto } = await productoConExistencia(page)
+
+      await clienteListoParaPagar(page, producto)
+      await sinDesborde()
+      await page.goto("/checkout")
+      await sinDesborde()
+      await page.getByRole("button", { name: "Reservar y pagar" }).click()
+      await expect(botonPagar(page)).toBeVisible()
+      await sinDesborde()
+      await pagar(page)
+      await expect(encabezadoPedido(page)).toBeVisible()
+      await sinDesborde()
+      await page.goto("/mis-pedidos")
+      await expect(filtroEstado(page)).toBeVisible()
+      await sinDesborde()
+    })
   }
 
   /** El operador mueve el pedido por el API, en otra sesión, como pasaría en la tienda. */

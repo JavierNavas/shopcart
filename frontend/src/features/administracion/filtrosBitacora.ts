@@ -11,10 +11,14 @@ import {
   inicioDelDiaSiguiente,
   leerFecha,
 } from "@/lib/fechasFiltro"
+import { escribirOrden, leerOrden, type Orden } from "@/lib/ordenUrl"
 
 export const REGISTROS_POR_PAGINA = 20
 
-export interface FiltrosBitacora {
+const CAMPOS_ORDEN = ["fecha", "modulo", "accion"] as const
+export type OrdenBitacora = (typeof CAMPOS_ORDEN)[number]
+
+export interface FiltrosBitacora extends Orden<OrdenBitacora> {
   modulo?: ModuloBitacora
   accion?: AccionBitacora
   desde?: string
@@ -41,6 +45,7 @@ export function leerFiltrosBitacora(params: URLSearchParams): FiltrosBitacora {
     ...(esAccion(accion) ? { accion } : {}),
     ...(desde ? { desde } : {}),
     ...(hasta && !invertido ? { hasta } : {}),
+    ...leerOrden(params, CAMPOS_ORDEN),
     page: entero(params.get("page"), MAX_PAGINA) ?? 1,
   }
 }
@@ -51,12 +56,14 @@ export function escribirFiltrosBitacora({
   desde,
   hasta,
   page,
+  ...orden
 }: FiltrosBitacora) {
   const params = new URLSearchParams()
   if (modulo) params.set("modulo", modulo)
   if (accion) params.set("accion", accion)
   if (desde) params.set("desde", desde)
   if (hasta) params.set("hasta", hasta)
+  escribirOrden(params, orden)
   if (page > 1) params.set("page", String(page))
   return params
 }

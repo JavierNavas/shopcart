@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { obtenerCheckout, pagarCheckout, type Checkout } from "@/api/checkout"
 
 import { Pago } from "./Pago"
-import { intentoDePago } from "./pagoEnCurso"
+import { intentoDePago, leerIntento } from "./pagoEnCurso"
 
 vi.mock("@/api/checkout", async (original) => ({
   ...(await original<typeof import("@/api/checkout")>()),
@@ -162,5 +162,20 @@ describe("pantalla de pago", () => {
       )
     ).toBeTruthy()
     expect(screen.queryByText("Tu reserva venció")).toBeNull()
+  })
+
+  it.each([
+    ["Cancelado", "Este pago se canceló"],
+    ["Vencido", "Tu reserva venció"],
+  ])("un pago %s deja de estar en duda", async (estado, titulo) => {
+    vi.mocked(obtenerCheckout).mockResolvedValue(
+      checkout({ estado: estado as Checkout["estado"] })
+    )
+    intentoDePago(1, "4242")
+
+    abrirPago()
+
+    await screen.findByText(titulo)
+    await waitFor(() => expect(leerIntento(1)).toBeNull())
   })
 })

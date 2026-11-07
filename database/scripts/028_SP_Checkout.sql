@@ -70,6 +70,33 @@ BEGIN
 END
 GO
 
+-- Interno: el carrito cambió, así que lo congelado ya no coincide y sus unidades vuelven a la venta.
+-- Corre con el candado del carrito tomado; si el cambio se rechaza, la transacción lo revierte todo.
+CREATE OR ALTER PROCEDURE dbo.SP_Checkout_LiberarDeCarrito
+    @IDCarrito INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    IF @@TRANCOUNT = 0
+        THROW 50000, 'ERROR_INTERNO|SP_Checkout_LiberarDeCarrito requiere una transacción', 1;
+
+    DECLARE @IDCheckout INT;
+    DECLARE activos CURSOR LOCAL STATIC FOR
+        SELECT IDCheckout FROM dbo.Checkouts WHERE IDCarrito = @IDCarrito AND Estado = 'Activo';
+    OPEN activos;
+    FETCH NEXT FROM activos INTO @IDCheckout;
+    WHILE @@FETCH_STATUS = 0
+    BEGIN
+        EXEC dbo.SP_Checkout_LiberarReserva @IDCheckout, 'Cancelado';
+        FETCH NEXT FROM activos INTO @IDCheckout;
+    END
+    CLOSE activos;
+    DEALLOCATE activos;
+END
+GO
+
 -- Inicia el pago: valida el carrito, reemplaza el checkout activo anterior y reserva cada variante con un
 -- UPDATE condicional (sin leer y luego escribir). Con la última unidad, dos clientes a la vez: el segundo
 -- espera al primero, ve que ya no alcanza y recibe EXISTENCIA_INSUFICIENTE. Nunca hay sobreventa.
@@ -89,6 +116,7 @@ BEGIN
     DECLARE @Subtotal DECIMAL(18,2), @Descuento DECIMAL(18,2) = 0, @Base DECIMAL(18,2), @CostoEnvio DECIMAL(18,2);
     DECLARE @IDVariante INT, @Cantidad INT;
     DECLARE @Minutos INT = (SELECT CAST(Valor AS INT) FROM dbo.Parametros WHERE Clave = 'MinutosReserva');
+    DECLARE @MaxMinutos INT = (SELECT CAST(Valor AS INT) FROM dbo.Parametros WHERE Clave = 'MaxMinutosReservaSinPagar');
     DECLARE @Envio DECIMAL(18,2) = (SELECT CAST(Valor AS DECIMAL(18,2)) FROM dbo.Parametros WHERE Clave = 'CostoEnvio');
     DECLARE @EnvioGratis DECIMAL(18,2) = (SELECT CAST(Valor AS DECIMAL(18,2)) FROM dbo.Parametros WHERE Clave = 'MontoEnvioGratis');
 
@@ -100,6 +128,13 @@ BEGIN
             THROW 50004, 'NO_ENCONTRADO|La dirección no existe', 1;
         IF NOT EXISTS (SELECT 1 FROM dbo.CarritoDetalle WHERE IDCarrito = @IDCarrito)
             THROW 50602, 'CARRITO_VACIO|Agregue productos antes de pagar', 1;
+
+        -- Antes de tocar nada: quien llega al tope conserva la reserva que ya tiene. Cuenta el tiempo que cada
+        -- reserva retuvo existencia en las últimas 6 horas: al liberarla, ActualizadoEn marca su fin. Lo pagado no cuenta.
+        IF (SELECT ISNULL(SUM(DATEDIFF(SECOND, CreadoEn, LEAST(ExpiraEn, IIF(Estado = 'Activo', SYSUTCDATETIME(), ActualizadoEn)))), 0)
+            FROM dbo.Checkouts
+            WHERE IDUsuario = @IDUsuario AND Estado <> 'Pagado' AND CreadoEn > DATEADD(HOUR, -6, SYSUTCDATETIME())) >= @MaxMinutos * 60
+            THROW 50809, 'DEMASIADAS_RESERVAS|Llevas demasiado tiempo con productos reservados sin pagar; intenta de nuevo en unas horas', 1;
 
         -- Un solo checkout activo por cliente: el anterior se cancela y devuelve su reserva (antes de medir lo
         -- disponible, para que su propia reserva no cuente como agotada).
@@ -217,13 +252,15 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF NOT EXISTS (SELECT 1 FROM dbo.Checkouts WHERE IDCheckout = @IDCheckout AND IDUsuario = @IDUsuario)
+    -- READCOMMITTEDLOCK espera a un pago en curso, que toma la fila antes de revisar el vencimiento: una foto
+    -- previa lo mostraría como vencido justo cuando se está cobrando.
+    IF NOT EXISTS (SELECT 1 FROM dbo.Checkouts WITH (READCOMMITTEDLOCK) WHERE IDCheckout = @IDCheckout AND IDUsuario = @IDUsuario)
         THROW 50004, 'NO_ENCONTRADO|El checkout no existe', 1;
     SELECT * FROM dbo.FU_Checkout_Resumen(@IDCheckout);
 END
 GO
 
--- El cliente vuelve al carrito: la reserva se libera de inmediato, sin esperar a que venza.
+-- El cliente decide soltar su reserva desde el carrito, sin esperar a que venza.
 CREATE OR ALTER PROCEDURE dbo.SP_Checkout_Cancelar
     @IDUsuario  INT,
     @IDCheckout INT

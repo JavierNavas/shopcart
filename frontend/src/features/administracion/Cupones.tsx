@@ -21,7 +21,7 @@ import { datosVigentes } from "@/lib/datosVigentes"
 import { formatearDia, formatearFecha, formatearPrecio } from "@/lib/formato"
 
 import { avisarFallo } from "./avisos"
-import { CUPONES_POR_PAGINA } from "./filtrosCupones"
+import { CUPONES_POR_PAGINA, type OrdenCupones } from "./filtrosCupones"
 import { FormCupon } from "./FormCupon"
 import {
   useCupones,
@@ -87,6 +87,7 @@ export function Cupones() {
     {
       id: "codigo",
       titulo: "Código",
+      ordenable: true,
       celda: (c) => (
         <div className="flex flex-col items-start gap-1 [overflow-wrap:anywhere] whitespace-normal">
           <span className="font-medium">{c.codigo}</span>
@@ -119,8 +120,9 @@ export function Cupones() {
       celda: (c) => c.nombreCategoria ?? "Toda la tienda",
     },
     {
-      id: "vigencia",
+      id: "vigenteHasta",
       titulo: "Vigencia",
+      ordenable: true,
       soloPantallaAncha: true,
       celda: (c) => (
         <div className="flex flex-col text-xs">
@@ -129,7 +131,13 @@ export function Cupones() {
         </div>
       ),
     },
-    { id: "usos", titulo: "Usos", soloPantallaAncha: true, celda: usos },
+    {
+      id: "usosActuales",
+      titulo: "Usos",
+      ordenable: true,
+      soloPantallaAncha: true,
+      celda: usos,
+    },
     {
       id: "estado",
       titulo: "Estado",
@@ -196,6 +204,16 @@ export function Cupones() {
           page={datos?.page ?? filtros.page}
           pageSize={datos?.pageSize ?? CUPONES_POR_PAGINA}
           total={datos?.total ?? 0}
+          orden={
+            filtros.sort &&
+            filtros.order && {
+              columna: filtros.sort,
+              direccion: filtros.order,
+            }
+          }
+          alOrdenar={(columna, order) =>
+            cambiar({ sort: columna as OrdenCupones, order })
+          }
           alCambiarPagina={(page) => cambiar({ page })}
           error={datos ? undefined : cupones.error}
           reintentar={() => void cupones.refetch()}
@@ -215,9 +233,17 @@ export function Cupones() {
             </DialogTitle>
           </DialogHeader>
           <FormCupon
-            key={elegido?.idCupon ?? "nuevo"}
+            key={
+              elegido ? `${elegido.idCupon}-${elegido.versionEdicion}` : "nuevo"
+            }
             cupon={elegido}
             guardar={guardar}
+            alCargarReciente={() =>
+              setElegido(
+                datos?.items.find((c) => c.idCupon === elegido?.idCupon) ??
+                  elegido
+              )
+            }
             alGuardar={() => {
               cerrar()
               toast.add({

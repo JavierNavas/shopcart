@@ -1,4 +1,4 @@
-import { Link, useParams, useSearchParams } from "react-router"
+import { Link, useLocation, useParams, useSearchParams } from "react-router"
 
 import { codigoDeError } from "@/api/errores"
 import type { MovimientoKardex } from "@/api/inventario"
@@ -9,6 +9,7 @@ import { EstadoVacio } from "@/components/comunes/EstadoVacio"
 import { buttonVariants } from "@/components/ui/button"
 import { entero, MAX_ID } from "@/features/tienda/filtros"
 import { datosVigentes } from "@/lib/datosVigentes"
+import { filtrosDeRegreso } from "@/lib/filtrosRegreso"
 import { formatearFecha } from "@/lib/formato"
 
 import {
@@ -81,14 +82,8 @@ const COLUMNAS: Columna<MovimientoKardex>[] = [
   },
 ]
 
-function Encabezado({
-  idVariante,
-  sku,
-}: {
-  idVariante: number
-  sku: string | null
-}) {
-  const variante = useVarianteDeKardex(idVariante, sku)
+function Encabezado({ idVariante }: { idVariante: number }) {
+  const variante = useVarianteDeKardex(idVariante)
 
   return (
     <div className="flex flex-col gap-1">
@@ -110,6 +105,8 @@ function Encabezado({
 }
 
 export function Kardex() {
+  const location = useLocation()
+  const listaInventario = `/panel/inventario${filtrosDeRegreso(location.state)}`
   const { id } = useParams()
   const [params, setParams] = useSearchParams()
   const idVariante = entero(id, MAX_ID) ?? null
@@ -124,7 +121,7 @@ export function Kardex() {
         descripcion="Puede que el enlace esté incompleto."
         accion={
           <Link
-            to="/panel/inventario"
+            to={listaInventario}
             className={buttonVariants({ variant: "outline" })}
           >
             Volver a inventario
@@ -137,13 +134,13 @@ export function Kardex() {
   const cambiarPagina = (pagina: number) => {
     const siguientes = new URLSearchParams(params)
     siguientes.set("page", String(pagina))
-    setParams(siguientes)
+    setParams(siguientes, { state: location.state })
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <EnlaceVolver a="/panel/inventario" texto="Inventario" />
-      <Encabezado idVariante={idVariante} sku={params.get("sku")} />
+      <EnlaceVolver a={listaInventario} texto="Inventario" />
+      <Encabezado idVariante={idVariante} />
 
       {kardex.isFetching && !datos ? (
         <Cargando />

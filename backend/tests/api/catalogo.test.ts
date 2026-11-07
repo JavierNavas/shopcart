@@ -60,7 +60,7 @@ describe('gestión de categorías (ADMIN)', () => {
     const res = await request(app)
       .put(`/api/admin/catalogo/categorias/${id}`)
       .set(comoAdmin)
-      .send({ nombre: `${nombre} y jardín`, descripcion: null, activa: false });
+      .send({ nombre: `${nombre} y jardín`, descripcion: null, activa: false, versionEdicion: 1 });
     expect(res.status).toBe(200);
     expect(res.body.categoria).toMatchObject({ idCategoria: id, activa: false });
 
@@ -143,13 +143,42 @@ describe('gestión de productos (ADMIN)', () => {
     expect(res.body.error.code).toBe('SKU_DUPLICADO');
   });
 
+  it('guardar sobre datos viejos responde 409 y exige la versión', async () => {
+    const p = await producto(await categoria());
+    const idVariante = p.variantes[0]?.idVariante;
+    const ruta = `/api/admin/catalogo/variantes/${idVariante}`;
+
+    const sinVersion = await request(app).put(ruta).set(comoAdmin).send({ precio: 175, activa: true });
+    expect(sinVersion.status).toBe(400);
+
+    const primero = await request(app).put(ruta).set(comoAdmin).send({ precio: 175, activa: true, versionEdicion: 1 });
+    expect(
+      primero.body.producto.variantes.find((v: { idVariante: number }) => v.idVariante === idVariante).versionEdicion,
+    ).toBe(2);
+
+    const viejo = await request(app).put(ruta).set(comoAdmin).send({ precio: 180, activa: true, versionEdicion: 1 });
+    expect(viejo.status).toBe(409);
+    expect(viejo.body.error.code).toBe('EDICION_DESACTUALIZADA');
+  });
+
+  it('producto y categoría exponen su versión al panel, no a la tienda', async () => {
+    const id = await categoria();
+    const p = await producto(id);
+
+    expect(p).toMatchObject({ versionEdicion: 1 });
+    const lista = await request(app).get('/api/admin/catalogo/categorias').set(comoAdmin);
+    expect(lista.body.items.find((c: { idCategoria: number }) => c.idCategoria === id).versionEdicion).toBe(1);
+    const tienda = await request(app).get(`/api/catalogo/productos/${p.idProducto}`);
+    expect(JSON.stringify(tienda.body)).not.toContain('versionEdicion');
+  });
+
   it('cambia el precio de una variante y la desactiva', async () => {
     const p = await producto(await categoria());
     const variante = p.variantes[0];
     const res = await request(app)
       .put(`/api/admin/catalogo/variantes/${variante?.idVariante}`)
       .set(comoAdmin)
-      .send({ precio: 175, activa: false });
+      .send({ precio: 175, activa: false, versionEdicion: 1 });
     expect(res.status).toBe(200);
     expect(
       res.body.producto.variantes.find((v: { idVariante: number }) => v.idVariante === variante?.idVariante),

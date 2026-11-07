@@ -76,6 +76,14 @@ const carrito = (f: repo.CarritoFila) => ({
 
 export function carritosAbandonados(idAccion: number, q: CarritosQuery) {
   const consulta = (pagina: number, tamanoPagina: number) =>
-    repo.carritosAbandonados(idAccion, { horas: q.horas, desde: q.desde, hasta: q.hasta, pagina, tamanoPagina });
+    repo.carritosAbandonados(idAccion, {
+      horas: q.horas,
+      desde: q.desde,
+      hasta: q.hasta,
+      pagina,
+      tamanoPagina,
+      ordenarPor: q.sort,
+      direccion: q.order,
+    });
   return consultarPagina(consulta, q.page, q.pageSize, carrito);
 }

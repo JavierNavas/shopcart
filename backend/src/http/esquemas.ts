@@ -6,6 +6,12 @@ import { z } from 'zod';
 const MAX_INT = 2_147_483_647;
 
 export const id = z.coerce.number().int().positive('Id no válido').max(MAX_INT, 'Id no válido');
+/** La versión que se leyó antes de editar: si ya cambió, guardar se rechaza (`EDICION_DESACTUALIZADA`). */
+export const versionEdicion = z
+  .number('Es obligatoria')
+  .int('Versión no válida')
+  .positive('Versión no válida')
+  .max(MAX_INT);
 export const idParams = z.object({ id });
 
 /** Número opcional de la query string: un campo vacío ("?precioMin=") equivale a no enviarlo. */
@@ -21,6 +27,28 @@ export const paginacion = {
   page: z.coerce.number().int().min(1).max(1_000_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 };
+
+/**
+ * `sort` usa el nombre del campo en la respuesta y se traduce a la lista blanca del SP; cualquier
+ * otro valor es 400 aquí mismo. Sin parámetros, cada listado conserva su orden natural.
+ */
+export function ordenQuery<Campo extends string>(
+  columnas: Record<Campo, string>,
+  campo: NoInfer<Campo>,
+  direccion: 'asc' | 'desc',
+) {
+  const nombres = Object.keys(columnas) as [Campo, ...Campo[]];
+  return {
+    sort: z
+      .enum(nombres)
+      .default(campo as never)
+      .transform((nombre) => columnas[nombre as Campo]),
+    order: z
+      .enum(['asc', 'desc'])
+      .default(direccion)
+      .transform((valor) => (valor === 'asc' ? 'ASC' : 'DESC')),
+  };
+}
 
 /** Monto en quetzales: positivo y con máximo 2 decimales (no se redondea en silencio). */
 const dosDecimales = (v: number) => Math.abs(Math.round(v * 100) - v * 100) < 1e-6;

@@ -9,14 +9,16 @@ import { InsigniaEstado } from "@/components/comunes/InsigniaEstado"
 import { buttonVariants } from "@/components/ui/button"
 import { datosVigentes } from "@/lib/datosVigentes"
 import { formatearFecha, formatearPrecio } from "@/lib/formato"
+import { soloOrden } from "@/lib/ordenUrl"
 
-import { PEDIDOS_POR_PAGINA } from "./filtrosPedidos"
+import { PEDIDOS_POR_PAGINA, type OrdenMisPedidos } from "./filtrosPedidos"
 import { useFiltrosPedidos, usePedidos } from "./usePedidos"
 
 const COLUMNAS: Columna<PedidoEnLista>[] = [
   {
-    id: "numero",
+    id: "numeroPedido",
     titulo: "Pedido",
+    ordenable: true,
     celda: (pedido) => (
       <div className="flex flex-col">
         <Link
@@ -32,8 +34,9 @@ const COLUMNAS: Columna<PedidoEnLista>[] = [
     ),
   },
   {
-    id: "fecha",
+    id: "creadoEn",
     titulo: "Fecha",
+    ordenable: true,
     soloEscritorio: true,
     celda: (pedido) => formatearFecha(pedido.creadoEn),
   },
@@ -45,6 +48,7 @@ const COLUMNAS: Columna<PedidoEnLista>[] = [
   {
     id: "total",
     titulo: "Total",
+    ordenable: true,
     derecha: true,
     celda: (pedido) => formatearPrecio(pedido.total),
   },
@@ -63,7 +67,11 @@ export function MisPedidos() {
         <FiltroEstadoPedido
           estado={filtros.estado}
           alCambiar={(estado) =>
-            cambiar({ page: 1, ...(estado ? { estado } : {}) })
+            cambiar({
+              ...soloOrden(filtros),
+              page: 1,
+              ...(estado ? { estado } : {}),
+            })
           }
         />
       </div>
@@ -88,6 +96,18 @@ export function MisPedidos() {
           page={filtros.page}
           pageSize={PEDIDOS_POR_PAGINA}
           total={datos?.total ?? 0}
+          orden={{
+            columna: filtros.sort ?? "creadoEn",
+            direccion: filtros.order ?? "desc",
+          }}
+          alOrdenar={(columna, order) =>
+            cambiar({
+              ...filtros,
+              sort: columna as OrdenMisPedidos,
+              order,
+              page: 1,
+            })
+          }
           alCambiarPagina={(page) => cambiar({ ...filtros, page })}
           error={datos ? undefined : pedidos.error}
           reintentar={() => void pedidos.refetch()}

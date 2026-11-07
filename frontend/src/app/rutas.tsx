@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import { lazy, type ReactNode } from "react"
 import { createBrowserRouter, Navigate } from "react-router"
 
 import { OPCIONES_PANEL, rutaInicial } from "@/auth/roles"
@@ -8,10 +8,6 @@ import { EnConstruccion } from "@/components/layout/EnConstruccion"
 import { LayoutPanel } from "@/components/layout/LayoutPanel"
 import { LayoutTienda } from "@/components/layout/LayoutTienda"
 import { NoEncontrada } from "@/components/layout/NoEncontrada"
-import { Categorias } from "@/features/admin/Categorias"
-import { ProductoEditar } from "@/features/admin/ProductoEditar"
-import { ProductoNuevo } from "@/features/admin/ProductoNuevo"
-import { Productos } from "@/features/admin/Productos"
 import { Carrito } from "@/features/carrito/Carrito"
 import { DetallePedido } from "@/features/compra/DetallePedido"
 import { Direcciones } from "@/features/compra/Direcciones"
@@ -19,19 +15,67 @@ import { Entrega } from "@/features/compra/Entrega"
 import { MisPedidos } from "@/features/compra/MisPedidos"
 import { Pago } from "@/features/compra/Pago"
 import { Cuenta } from "@/features/cuenta/Cuenta"
-import { Inventario } from "@/features/inventario/Inventario"
-import { Kardex } from "@/features/inventario/Kardex"
-import { Bitacora } from "@/features/administracion/Bitacora"
-import { Cupones } from "@/features/administracion/Cupones"
-import { Usuarios } from "@/features/administracion/Usuarios"
-import { Dashboard } from "@/features/dashboard/Dashboard"
-import { DetalleOperacion } from "@/features/operacion/DetalleOperacion"
-import { PedidosPanel } from "@/features/operacion/PedidosPanel"
 import { Entrar } from "@/features/sesion/Entrar"
 import { Registro } from "@/features/sesion/Registro"
 import { Catalogo } from "@/features/tienda/Catalogo"
 import { Detalle } from "@/features/tienda/Detalle"
 import { Portada } from "@/features/tienda/Portada"
+
+// El panel va en bloques aparte: quien solo compra no descarga su código.
+const Categorias = lazy(() =>
+  import("@/features/admin/Categorias").then((m) => ({ default: m.Categorias }))
+)
+const ProductoEditar = lazy(() =>
+  import("@/features/admin/ProductoEditar").then((m) => ({
+    default: m.ProductoEditar,
+  }))
+)
+const ProductoNuevo = lazy(() =>
+  import("@/features/admin/ProductoNuevo").then((m) => ({
+    default: m.ProductoNuevo,
+  }))
+)
+const Productos = lazy(() =>
+  import("@/features/admin/Productos").then((m) => ({ default: m.Productos }))
+)
+const Inventario = lazy(() =>
+  import("@/features/inventario/Inventario").then((m) => ({
+    default: m.Inventario,
+  }))
+)
+const Kardex = lazy(() =>
+  import("@/features/inventario/Kardex").then((m) => ({ default: m.Kardex }))
+)
+const Bitacora = lazy(() =>
+  import("@/features/administracion/Bitacora").then((m) => ({
+    default: m.Bitacora,
+  }))
+)
+const Cupones = lazy(() =>
+  import("@/features/administracion/Cupones").then((m) => ({
+    default: m.Cupones,
+  }))
+)
+const Usuarios = lazy(() =>
+  import("@/features/administracion/Usuarios").then((m) => ({
+    default: m.Usuarios,
+  }))
+)
+const Dashboard = lazy(() =>
+  import("@/features/dashboard/Dashboard").then((m) => ({
+    default: m.Dashboard,
+  }))
+)
+const DetalleOperacion = lazy(() =>
+  import("@/features/operacion/DetalleOperacion").then((m) => ({
+    default: m.DetalleOperacion,
+  }))
+)
+const PedidosPanel = lazy(() =>
+  import("@/features/operacion/PedidosPanel").then((m) => ({
+    default: m.PedidosPanel,
+  }))
+)
 
 const [, ...pantallas] = OPCIONES_PANEL
 

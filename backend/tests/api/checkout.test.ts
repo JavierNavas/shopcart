@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { crearApp } from '../../src/app.js';
 import { firmarAccessToken } from '../../src/modules/auth/tokens.js';
 import { pagarBody } from '../../src/modules/checkout/checkout.schemas.js';
+import sql from 'mssql';
 import { conexionAdmin } from '../helpers/db.js';
 import { crearUsuarioDirecto } from '../helpers/datos.js';
 import { crearVariante } from '../helpers/escenario.js';
@@ -35,6 +36,27 @@ async function clienteListo() {
   expect(d.status).toBe(201);
   return { cliente, idVariante, idDireccion: d.body.direccion.idDireccion as number };
 }
+
+describe('tope de tiempo retenido sin pagar', () => {
+  it('responde 429 con su motivo y deja la reserva vigente', async () => {
+    const { cliente, idDireccion } = await clienteListo();
+    const { checkout } = (await request(app).post('/api/checkout').set(cliente).send({ idDireccion })).body;
+    await (
+      await conexionAdmin()
+    )
+      .request()
+      .input('id', sql.Int, checkout.idCheckout)
+      .query(`UPDATE dbo.Checkouts SET CreadoEn = DATEADD(MINUTE, -61, SYSUTCDATETIME()) WHERE IDCheckout = @id`);
+
+    const otra = await request(app).post('/api/checkout').set(cliente).send({ idDireccion });
+
+    expect(otra.status).toBe(429);
+    expect(otra.body.error.code).toBe('DEMASIADAS_RESERVAS');
+    expect((await request(app).get(`/api/checkout/${checkout.idCheckout}`).set(cliente)).body.checkout.estado).toBe(
+      'Activo',
+    );
+  });
+});
 
 describe('direcciones', () => {
   it('crea, lista, modifica y elimina; la de otro cliente responde 404', async () => {

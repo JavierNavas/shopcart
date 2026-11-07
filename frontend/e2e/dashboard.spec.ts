@@ -1,4 +1,10 @@
-import { expect, test, type Page, type Route } from "@playwright/test"
+import {
+  expect,
+  test,
+  type Page,
+  type Response,
+  type Route,
+} from "@playwright/test"
 
 import { ADMIN, CLIENTE, entrar, OPERADOR } from "./ayudas"
 
@@ -128,19 +134,23 @@ async function retener(page: Page, desde: string) {
 }
 
 test.describe("dashboard", etiqueta, () => {
-  test("RF-08: los indicadores son los del API real", async ({
-    page,
-    request,
-  }) => {
-    await abrir(page)
-    const sesion = await request.post("/api/auth/login", { data: ADMIN })
-    const { accessToken } = (await sesion.json()) as { accessToken: string }
-    const respuesta = await request.get("/api/admin/reportes/resumen", {
-      headers: { Authorization: `Bearer ${accessToken}` },
+  test("RF-08: los indicadores son los del API real", async ({ page }) => {
+    // La respuesta que recibió la pantalla: otras pruebas crean pedidos en paralelo.
+    const resumenes: Response[] = []
+    page.on("response", (respuesta) => {
+      if (/\/reportes\/resumen\?/.test(respuesta.url()))
+        resumenes.push(respuesta)
     })
-    const { pedidos } = (await respuesta.json()) as { pedidos: number }
+    await abrir(page)
 
-    await expect(tarjeta(page, "Pedidos")).toContainText(String(pedidos))
+    await expect(async () => {
+      const respuesta = resumenes.at(-1)
+      expect(respuesta?.ok()).toBe(true)
+      const { pedidos } = (await respuesta?.json()) as { pedidos: number }
+      await expect(tarjeta(page, "Pedidos")).toContainText(String(pedidos), {
+        timeout: 500,
+      })
+    }).toPass()
     await expect(
       seccion(page, "Ventas netas por periodo").getByText("No se pudo cargar")
     ).toHaveCount(0)

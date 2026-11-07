@@ -3,6 +3,7 @@ import { useMemo } from "react"
 import { useSearchParams } from "react-router"
 
 import { listarBitacora } from "@/api/bitacora"
+import { soloOrden } from "@/lib/ordenUrl"
 
 import {
   aConsultaBitacora,
@@ -30,6 +31,7 @@ export function useFiltrosBitacora() {
     filtros,
     cambiar: (cambios: Partial<FiltrosBitacora>) =>
       setParams(escribirFiltrosBitacora({ ...filtros, page: 1, ...cambios })),
-    limpiar: () => setParams(new URLSearchParams()),
+    limpiar: () =>
+      setParams(escribirFiltrosBitacora({ ...soloOrden(filtros), page: 1 })),
   }
 }

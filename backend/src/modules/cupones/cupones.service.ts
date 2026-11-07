@@ -19,6 +19,7 @@ function cupon(f: repo.CuponFila) {
     nombreCategoria: f.NombreCategoria,
     activo: f.Activo,
     estado: f.Estado,
+    versionEdicion: f.VersionEdicion,
     creadoEn: f.CreadoEn,
   };
 }
@@ -33,6 +34,13 @@ export const eliminar = async (idAccion: number, idCupon: number) => ({
 
 export function listar(idAccion: number, q: CuponesQuery) {
   const consulta = (pagina: number, tamanoPagina: number) =>
-    repo.listar(idAccion, { texto: q.q || undefined, activo: q.activo, pagina, tamanoPagina });
+    repo.listar(idAccion, {
+      texto: q.q || undefined,
+      activo: q.activo,
+      pagina,
+      tamanoPagina,
+      ordenarPor: q.sort,
+      direccion: q.order,
+    });
   return consultarPagina(consulta, q.page, q.pageSize, cupon);
 }
