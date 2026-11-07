@@ -1,3 +1,4 @@
+import type { ConsultaProductos, ProductoResumen } from "@/api/catalogo"
 import { cliente } from "@/api/cliente"
 
 const BASE = "/admin/catalogo"
@@ -45,4 +46,31 @@ export async function actualizarCategoria(
 
 export async function eliminarCategoria(idCategoria: number) {
   await cliente.delete(`${BASE}/categorias/${idCategoria}`)
+}
+
+export interface ProductoAdminResumen extends ProductoResumen {
+  activo: boolean
+}
+
+export interface PaginaProductosAdmin {
+  items: ProductoAdminResumen[]
+  page: number
+  pageSize: number
+  total: number
+}
+
+export async function listarProductosAdmin(consulta: ConsultaProductos) {
+  const { data } = await cliente.get<PaginaProductosAdmin>(
+    `${BASE}/productos`,
+    { params: consulta }
+  )
+  return data
+}
+
+/** Con ventas no se borra: el API lo desactiva y dice cuál de las dos hizo. */
+export async function eliminarProducto(idProducto: number) {
+  const { data } = await cliente.delete<{
+    accion: "ELIMINADO" | "DESACTIVADO"
+  }>(`${BASE}/productos/${idProducto}`)
+  return data
 }

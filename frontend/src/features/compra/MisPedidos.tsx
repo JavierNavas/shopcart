@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { datosVigentes } from "@/lib/datosVigentes"
 import { ETIQUETAS_ESTADO } from "@/lib/estadosPedido"
 import { formatearFecha, formatearPrecio } from "@/lib/formato"
 
@@ -74,10 +75,7 @@ const COLUMNAS: Columna<PedidoEnLista>[] = [
 export function MisPedidos() {
   const { filtros, cambiar } = useFiltrosPedidos()
   const pedidos = usePedidos(filtros)
-  // Lo anterior sirve de relleno mientras carga, salvo que esté vacío o que la consulta nueva haya fallado.
-  const rellenoInutil =
-    pedidos.isPlaceholderData && (pedidos.isError || pedidos.data?.total === 0)
-  const datos = rellenoInutil ? undefined : pedidos.data
+  const datos = datosVigentes(pedidos)
   const sinPedidos = datos?.total === 0 && !filtros.estado
 
   return (

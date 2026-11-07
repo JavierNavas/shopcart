@@ -9,6 +9,7 @@ import { LayoutPanel } from "@/components/layout/LayoutPanel"
 import { LayoutTienda } from "@/components/layout/LayoutTienda"
 import { NoEncontrada } from "@/components/layout/NoEncontrada"
 import { Categorias } from "@/features/admin/Categorias"
+import { Productos } from "@/features/admin/Productos"
 import { Carrito } from "@/features/carrito/Carrito"
 import { DetallePedido } from "@/features/compra/DetallePedido"
 import { Direcciones } from "@/features/compra/Direcciones"
@@ -26,6 +27,7 @@ const [dashboard, ...pantallas] = OPCIONES_PANEL
 
 const PANTALLAS: Record<string, ReactNode> = {
   "/panel/categorias": <Categorias />,
+  "/panel/productos": <Productos />,
 }
 
 // El dashboard es solo del administrador; el operador entra directo a sus pedidos.

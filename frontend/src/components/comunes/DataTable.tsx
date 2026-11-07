@@ -24,6 +24,8 @@ export interface Columna<T> {
   derecha?: boolean
   /** Se oculta en un teléfono: lo que importe de ella debe verse en otra columna. */
   soloEscritorio?: boolean
+  /** Como `soloEscritorio`, para tablas anchas que además comparten pantalla con el menú lateral. */
+  soloPantallaAncha?: boolean
   celda: (fila: T) => ReactNode
 }
 
@@ -102,7 +104,8 @@ export function DataTable<T>({
                 key={columna.id}
                 className={cn(
                   columna.derecha && "text-right",
-                  columna.soloEscritorio && "hidden sm:table-cell"
+                  columna.soloEscritorio && "hidden sm:table-cell",
+                  columna.soloPantallaAncha && "hidden xl:table-cell"
                 )}
                 aria-sort={
                   direccionDe(columna.id) === "asc"
@@ -139,7 +142,8 @@ export function DataTable<T>({
                   key={columna.id}
                   className={cn(
                     columna.derecha && "text-right tabular-nums",
-                    columna.soloEscritorio && "hidden sm:table-cell"
+                    columna.soloEscritorio && "hidden sm:table-cell",
+                    columna.soloPantallaAncha && "hidden xl:table-cell"
                   )}
                 >
                   {columna.celda(fila)}
