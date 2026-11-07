@@ -1,9 +1,10 @@
 import type { CarritoAbandonado, Periodo } from "@/api/reportes"
 import { DataTable, type Columna } from "@/components/comunes/DataTable"
-import { datosVigentes } from "@/lib/datosVigentes"
+import { FiltroOpciones } from "@/components/comunes/FiltroOpciones"
 import { formatearFecha, formatearPrecio } from "@/lib/formato"
 
-import { CARRITOS_POR_PAGINA } from "./filtrosDashboard"
+import { ContenidoReporte } from "./ContenidoReporte"
+import { HORAS_DE_ABANDONO } from "./filtrosDashboard"
 import { Seccion } from "./Seccion"
 import { useCarritosAbandonados } from "./useDashboard"
 
@@ -29,6 +30,13 @@ const COLUMNAS: Columna<CarritoAbandonado>[] = [
     celda: (c) => formatearFecha(c.ultimaActividadEn),
   },
   {
+    id: "horas",
+    titulo: "Sin actividad",
+    derecha: true,
+    soloEscritorio: true,
+    celda: (c) => `${c.horasSinActividad} h`,
+  },
+  {
     id: "articulos",
     titulo: "Artículos",
     derecha: true,
@@ -43,31 +51,57 @@ const COLUMNAS: Columna<CarritoAbandonado>[] = [
   },
 ]
 
+const OPCIONES_HORAS = HORAS_DE_ABANDONO.map((horas) => ({
+  value: String(horas),
+  label: `Más de ${horas} h`,
+}))
+
 interface Props {
   periodo: Periodo
   page: number
+  horas?: number
+  alCambiarHoras: (horas: number | undefined) => void
   alCambiarPagina: (page: number) => void
 }
 
-export function CarritosAbandonados({ periodo, page, alCambiarPagina }: Props) {
-  const carritos = useCarritosAbandonados(periodo, page)
-  const datos = datosVigentes(carritos)
+export function CarritosAbandonados({
+  periodo,
+  page,
+  horas,
+  alCambiarHoras,
+  alCambiarPagina,
+}: Props) {
+  const carritos = useCarritosAbandonados(periodo, page, horas)
 
   return (
-    <Seccion titulo="Carritos abandonados">
-      <DataTable
-        columnas={COLUMNAS}
-        filas={datos?.items ?? []}
-        idFila={(c) => c.idCarrito}
-        page={datos?.page ?? page}
-        pageSize={datos?.pageSize ?? CARRITOS_POR_PAGINA}
-        total={datos?.total ?? 0}
-        alCambiarPagina={alCambiarPagina}
-        cargando={carritos.isFetching && !datos}
-        error={datos ? undefined : carritos.error}
-        reintentar={() => void carritos.refetch()}
-        tituloVacio="No hay carritos abandonados"
-      />
+    <Seccion
+      titulo="Carritos abandonados"
+      accion={
+        <FiltroOpciones
+          etiqueta="Horas sin actividad"
+          todos="Umbral del sistema"
+          opciones={OPCIONES_HORAS}
+          valor={horas === undefined ? undefined : String(horas)}
+          alCambiar={(valor) =>
+            alCambiarHoras(valor === undefined ? undefined : Number(valor))
+          }
+        />
+      }
+    >
+      <ContenidoReporte consulta={carritos}>
+        {(datos) => (
+          <DataTable
+            columnas={COLUMNAS}
+            filas={datos.items}
+            idFila={(c) => c.idCarrito}
+            page={datos.page}
+            pageSize={datos.pageSize}
+            total={datos.total}
+            alCambiarPagina={alCambiarPagina}
+            tituloVacio="No hay carritos abandonados"
+          />
+        )}
+      </ContenidoReporte>
     </Seccion>
   )
 }

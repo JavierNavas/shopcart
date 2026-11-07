@@ -1,8 +1,10 @@
 import { AGRUPACIONES, type Agrupacion } from "@/api/reportes"
 import { CampoFecha } from "@/components/comunes/CampoFecha"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 
 import { CarritosAbandonados } from "./CarritosAbandonados"
+import { problemaDelPeriodo } from "./filtrosDashboard"
 import { TarjetasResumen } from "./TarjetasResumen"
 import { TopProductos } from "./TopProductos"
 import { useFiltrosDashboard } from "./useDashboard"
@@ -17,6 +19,7 @@ const ETIQUETAS: Record<Agrupacion, string> = {
 
 export function Dashboard() {
   const { filtros, periodo, cambiar } = useFiltrosDashboard()
+  const problema = problemaDelPeriodo(periodo)
 
   return (
     <div className="flex flex-col gap-4">
@@ -41,7 +44,13 @@ export function Dashboard() {
           value={[filtros.agrupacion]}
           onValueChange={([agrupacion]) => {
             // Tocar la opción ya elegida no debe dejarla sin agrupación.
-            if (agrupacion) cambiar({ agrupacion: agrupacion as Agrupacion })
+            if (agrupacion) {
+              // Solo cambia la gráfica: los carritos siguen en su página.
+              cambiar({
+                agrupacion: agrupacion as Agrupacion,
+                page: filtros.page,
+              })
+            }
           }}
         >
           {AGRUPACIONES.map((agrupacion) => (
@@ -52,17 +61,27 @@ export function Dashboard() {
         </ToggleGroup>
       </div>
 
-      <TarjetasResumen periodo={periodo} />
-      <VentasPorPeriodo periodo={periodo} agrupacion={filtros.agrupacion} />
-      <div className="grid items-start gap-4 xl:grid-cols-2">
-        <VentasPorCategoria periodo={periodo} />
-        <TopProductos periodo={periodo} />
-      </div>
-      <CarritosAbandonados
-        periodo={periodo}
-        page={filtros.page}
-        alCambiarPagina={(page) => cambiar({ page })}
-      />
+      {problema ? (
+        <Alert variant="destructive">
+          <AlertDescription>{problema}</AlertDescription>
+        </Alert>
+      ) : (
+        <>
+          <TarjetasResumen periodo={periodo} />
+          <VentasPorPeriodo periodo={periodo} agrupacion={filtros.agrupacion} />
+          <div className="grid items-start gap-4 xl:grid-cols-2">
+            <VentasPorCategoria periodo={periodo} />
+            <TopProductos periodo={periodo} />
+          </div>
+          <CarritosAbandonados
+            periodo={periodo}
+            page={filtros.page}
+            horas={filtros.horas}
+            alCambiarHoras={(horas) => cambiar({ horas })}
+            alCambiarPagina={(page) => cambiar({ page })}
+          />
+        </>
+      )}
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
 import { useSearchParams } from "react-router"
 
@@ -23,10 +23,8 @@ import {
 
 const CLAVE = ["reportes"]
 
-const opciones = {
-  placeholderData: keepPreviousData,
-  networkMode: "always",
-} as const
+// Sin datos de relleno: bajo las fechas nuevas parecerían ser de ese periodo.
+const opciones = { networkMode: "always" } as const
 
 export const useResumen = (periodo: Periodo) =>
   useQuery({
@@ -56,12 +54,16 @@ export const useTopProductos = (periodo: Periodo) =>
     queryFn: () => listarTopProductos(periodo),
   })
 
-export const useCarritosAbandonados = (periodo: Periodo, page: number) =>
+export const useCarritosAbandonados = (
+  periodo: Periodo,
+  page: number,
+  horas?: number
+) =>
   useQuery({
     ...opciones,
-    queryKey: [...CLAVE, "carritos", periodo, page],
+    queryKey: [...CLAVE, "carritos", periodo, page, horas],
     queryFn: () =>
-      listarCarritosAbandonados(periodo, page, CARRITOS_POR_PAGINA),
+      listarCarritosAbandonados(periodo, page, CARRITOS_POR_PAGINA, horas),
   })
 
 /** Los filtros viven en la URL. Cambiar uno cambia los resultados, por eso vuelve a la primera página. */

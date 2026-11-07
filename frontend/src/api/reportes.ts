@@ -101,11 +101,12 @@ export async function listarTopProductos(periodo: Periodo) {
 export async function listarCarritosAbandonados(
   periodo: Periodo,
   page: number,
-  pageSize: number
+  pageSize: number,
+  horas?: number
 ) {
   const { data } = await cliente.get<PaginaCarritos>(
     `${RUTA}/carritos-abandonados`,
-    { params: { ...periodo, page, pageSize } }
+    { params: { ...periodo, page, pageSize, horas } }
   )
   return data
 }

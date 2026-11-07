@@ -9,10 +9,10 @@ import {
   type TooltipContentProps,
 } from "recharts"
 
-import type { Agrupacion, VentaPeriodo } from "@/api/reportes"
+import type { Agrupacion, Periodo, VentaPeriodo } from "@/api/reportes"
 import { formatearPrecio } from "@/lib/formato"
 
-import { etiquetaPeriodo } from "./filtrosDashboard"
+import { etiquetaPeriodo, tituloPeriodo } from "./filtrosDashboard"
 
 /** Con más puntos se tocarían entre sí. */
 const MAX_PUNTOS_VISIBLES = 16
@@ -25,20 +25,22 @@ const montoCorto = new Intl.NumberFormat("en-US", {
 interface Props {
   ventas: VentaPeriodo[]
   agrupacion: Agrupacion
+  rango: Periodo
 }
 
 function Detalle({
   active,
   payload,
   agrupacion,
-}: TooltipContentProps & { agrupacion: Agrupacion }) {
+  rango,
+}: TooltipContentProps & { agrupacion: Agrupacion; rango: Periodo }) {
   const venta = payload?.[0]?.payload as VentaPeriodo | undefined
   if (!active || !venta) return null
 
   return (
     <div className="flex flex-col gap-0.5 rounded-lg border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-md">
       <span className="text-muted-foreground">
-        {etiquetaPeriodo(venta.periodo, agrupacion)}
+        {tituloPeriodo(venta.periodo, agrupacion, rango)}
       </span>
       <span className="text-sm font-bold tabular-nums">
         {formatearPrecio(venta.ventasNetas)}
@@ -50,7 +52,7 @@ function Detalle({
   )
 }
 
-export default function GraficaVentas({ ventas, agrupacion }: Props) {
+export default function GraficaVentas({ ventas, agrupacion, rango }: Props) {
   const conPuntos = ventas.length <= MAX_PUNTOS_VISIBLES
 
   return (
@@ -68,7 +70,7 @@ export default function GraficaVentas({ ventas, agrupacion }: Props) {
           <XAxis
             dataKey="periodo"
             tickFormatter={(periodo: string) =>
-              etiquetaPeriodo(periodo, agrupacion)
+              etiquetaPeriodo(periodo, agrupacion, rango)
             }
             tickLine={false}
             axisLine={{ stroke: "var(--border)" }}
@@ -83,7 +85,9 @@ export default function GraficaVentas({ ventas, agrupacion }: Props) {
             tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
           />
           <Tooltip
-            content={(props) => <Detalle {...props} agrupacion={agrupacion} />}
+            content={(props) => (
+              <Detalle {...props} agrupacion={agrupacion} rango={rango} />
+            )}
             cursor={{ stroke: "var(--muted-foreground)" }}
           />
           <Area

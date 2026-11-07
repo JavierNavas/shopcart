@@ -2,6 +2,7 @@ import type { Periodo, ProductoVendido } from "@/api/reportes"
 import { DataTable, type Columna } from "@/components/comunes/DataTable"
 import { formatearPrecio } from "@/lib/formato"
 
+import { ContenidoReporte } from "./ContenidoReporte"
 import { Seccion } from "./Seccion"
 import { useTopProductos } from "./useDashboard"
 
@@ -30,26 +31,24 @@ const COLUMNAS: Columna<ProductoVendido>[] = [
   },
 ]
 
-const TOPE = 10
-
 export function TopProductos({ periodo }: { periodo: Periodo }) {
   const top = useTopProductos(periodo)
-  const filas = top.data ?? []
 
   return (
     <Seccion titulo="Productos más vendidos">
-      <DataTable
-        columnas={COLUMNAS}
-        filas={filas}
-        idFila={(p) => p.idProducto}
-        page={1}
-        pageSize={TOPE}
-        total={filas.length}
-        cargando={top.isPending}
-        error={top.isError ? top.error : undefined}
-        reintentar={() => void top.refetch()}
-        tituloVacio="Sin ventas en este periodo"
-      />
+      <ContenidoReporte consulta={top}>
+        {(filas) => (
+          <DataTable
+            columnas={COLUMNAS}
+            filas={filas}
+            idFila={(p) => p.idProducto}
+            page={1}
+            pageSize={filas.length}
+            total={filas.length}
+            tituloVacio="Sin ventas en este periodo"
+          />
+        )}
+      </ContenidoReporte>
     </Seccion>
   )
 }
