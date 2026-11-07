@@ -338,6 +338,9 @@ test.describe("entradas y ajustes", etiqueta, () => {
 
     await expect(page.getByRole("button", { name: "Cancelar" })).toBeDisabled()
     await page.keyboard.press("Escape")
+    // Más que la animación de salida: si se cerrara, el formulario ya no estaría.
+    await page.waitForTimeout(500)
+    await expect(page.getByRole("button", { name: "Guardar" })).toBeVisible()
     soltar()
 
     await expect(page.getByText("Entrada registrada")).toBeVisible()
