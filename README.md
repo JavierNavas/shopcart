@@ -202,7 +202,7 @@ sumaría costo a cada inserción en `Kardex` y en el historial de pedidos. La pr
 misma regla.
 
 <!-- ER:INICIO (generado por database/er/generar.sh; no editar a mano) -->
-**31 tablas, 245 columnas y 54 llaves foráneas**, dibujadas a partir del
+**31 tablas, 249 columnas y 54 llaves foráneas**, dibujadas a partir del
 catálogo de SQL Server (no a mano) y agrupadas por módulo. Clic en la imagen para abrirla a tamaño real.
 
 [![Modelo entidad-relación completo de ShopCart](database/er/ShopCart.svg)](database/er/ShopCart.svg)
