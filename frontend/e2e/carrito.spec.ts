@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test"
 
-import { entrar, OPERADOR } from "./ayudas"
+import { correoNuevo, crearCliente, entrar, OPERADOR } from "./ayudas"
 
 const CLAVE_TOKEN = "shopcart-carrito-token"
 
@@ -335,3 +335,181 @@ test.describe("RF-04 carrito", { tag: "@carrito" }, () => {
     expect(desborde).toBeLessThanOrEqual(0)
   })
 })
+
+const miCuenta = (page: Page) => page.getByRole("link", { name: "Mi cuenta" })
+
+const tokenGuardado = (page: Page) =>
+  page.evaluate((clave) => localStorage.getItem(clave), CLAVE_TOKEN)
+
+test.describe(
+  "RF-04 fusión al entrar",
+  { tag: ["@carrito", "@sesion"] },
+  () => {
+    test("RF-04: lo agregado como invitado pasa a la cuenta al entrar", async ({
+      page,
+    }) => {
+      const { producto } = await productoConExistencia(page)
+      const cuenta = await crearCliente(page)
+      await agregarDesdeDetalle(page, producto)
+
+      await entrar(page, cuenta)
+
+      await expect(miCuenta(page)).toBeVisible()
+      await expect(enlaceCarrito(page)).toHaveAccessibleName(
+        "Carrito, 1 artículo"
+      )
+      await expect.poll(() => tokenGuardado(page)).toBeNull()
+
+      await page.goto("/carrito")
+      await expect(lineas(page)).toContainText(producto.nombre)
+    })
+
+    test("RF-04: se suma a lo que la cuenta ya tenía", async ({ page }) => {
+      const { producto, variante } = await productoConExistencia(page)
+      const cuenta = await crearCliente(page)
+      await entrar(page, cuenta)
+      await expect(miCuenta(page)).toBeVisible()
+      await agregarDesdeDetalle(page, producto)
+      await miCuenta(page).click()
+      await page.getByRole("button", { name: "Cerrar sesión" }).click()
+      await expect(miCuenta(page)).toBeHidden()
+
+      await agregarDesdeDetalle(page, producto)
+      await entrar(page, cuenta)
+
+      await expect(enlaceCarrito(page)).toHaveAccessibleName(
+        "Carrito, 2 artículos"
+      )
+      await page.goto("/carrito")
+      await expect(page.getByTestId("total")).toHaveText(
+        quetzales(variante.precio * 2)
+      )
+    })
+
+    test("RF-04: una cuenta recién creada también recibe el carrito", async ({
+      page,
+    }) => {
+      const { producto } = await productoConExistencia(page)
+      await agregarDesdeDetalle(page, producto)
+
+      await page.goto("/registro")
+      await page.getByLabel("Nombres").fill("Prueba")
+      await page.getByLabel("Apellidos").fill("Registro")
+      await page.getByLabel("Correo").fill(correoNuevo())
+      await page.getByLabel("Contraseña").fill("Segura1234")
+      await page.getByRole("button", { name: "Crear cuenta" }).click()
+
+      await expect(miCuenta(page)).toBeVisible()
+      await expect(enlaceCarrito(page)).toHaveAccessibleName(
+        "Carrito, 1 artículo"
+      )
+      await expect.poll(() => tokenGuardado(page)).toBeNull()
+    })
+
+    test("RF-04: si la fusión falla no se pierde: se completa al recargar", async ({
+      page,
+    }) => {
+      const { producto } = await productoConExistencia(page)
+      const cuenta = await crearCliente(page)
+      await agregarDesdeDetalle(page, producto)
+      await page.route("**/api/carrito/fusionar", (ruta) =>
+        ruta.fulfill({ status: 503 })
+      )
+
+      await entrar(page, cuenta)
+      await expect(miCuenta(page)).toBeVisible()
+      await page.goto("/carrito")
+      await expect(page.getByText("No se pudo cargar")).toBeVisible()
+      expect(await tokenGuardado(page)).not.toBeNull()
+
+      await page.unroute("**/api/carrito/fusionar")
+      await page.reload()
+
+      await expect(lineas(page)).toContainText(producto.nombre)
+      expect(await tokenGuardado(page)).toBeNull()
+    })
+
+    test("RF-04: reintentar desde el aviso también completa la fusión", async ({
+      page,
+    }) => {
+      const { producto } = await productoConExistencia(page)
+      const cuenta = await crearCliente(page)
+      await agregarDesdeDetalle(page, producto)
+      await page.route("**/api/carrito/fusionar", (ruta) =>
+        ruta.fulfill({ status: 503 })
+      )
+      await entrar(page, cuenta)
+      await expect(miCuenta(page)).toBeVisible()
+      await page.goto("/carrito")
+      await expect(page.getByText("No se pudo cargar")).toBeVisible()
+
+      await page.unroute("**/api/carrito/fusionar")
+      await page.getByRole("button", { name: "Reintentar" }).click()
+
+      await expect(lineas(page)).toContainText(producto.nombre)
+    })
+
+    test("RF-04: otra pestaña abierta no duplica la fusión", async ({
+      page,
+      context,
+    }) => {
+      const { producto } = await productoConExistencia(page)
+      const cuenta = await crearCliente(page)
+      await agregarDesdeDetalle(page, producto)
+      const otra = await context.newPage()
+      await otra.goto("/carrito")
+      await expect(lineas(otra)).toHaveCount(1)
+
+      await entrar(page, cuenta)
+
+      await expect(miCuenta(otra)).toBeVisible()
+      await expect(enlaceCarrito(otra)).toHaveAccessibleName(
+        "Carrito, 1 artículo"
+      )
+      await expect(enlaceCarrito(page)).toHaveAccessibleName(
+        "Carrito, 1 artículo"
+      )
+    })
+
+    test("RF-04: al salir no queda a la vista el carrito de la cuenta", async ({
+      page,
+    }) => {
+      const { producto } = await productoConExistencia(page)
+      const cuenta = await crearCliente(page)
+      await agregarDesdeDetalle(page, producto)
+      await entrar(page, cuenta)
+      await expect(enlaceCarrito(page)).toHaveAccessibleName(
+        "Carrito, 1 artículo"
+      )
+
+      await miCuenta(page).click()
+      await page.getByRole("button", { name: "Cerrar sesión" }).click()
+
+      await expect(miCuenta(page)).toBeHidden()
+      await expect(enlaceCarrito(page)).toHaveAccessibleName("Carrito")
+      await page.goto("/carrito")
+      await expect(page.getByText("Tu carrito está vacío")).toBeVisible()
+    })
+
+    test("RF-04: el personal interno no fusiona y el invitado conserva su carrito", async ({
+      page,
+    }) => {
+      const { producto } = await productoConExistencia(page)
+      await agregarDesdeDetalle(page, producto)
+      const fusiones: string[] = []
+      page.on("request", (peticion) => {
+        if (peticion.url().endsWith("/carrito/fusionar")) {
+          fusiones.push(peticion.url())
+        }
+      })
+
+      await entrar(page, OPERADOR)
+      await expect(page).toHaveURL("/panel/pedidos")
+      await page.goto("/")
+      await expect(page.getByRole("link", { name: "Panel" })).toBeVisible()
+
+      expect(fusiones).toEqual([])
+      expect(await tokenGuardado(page)).not.toBeNull()
+    })
+  }
+)

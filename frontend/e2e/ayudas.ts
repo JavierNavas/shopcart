@@ -19,3 +19,12 @@ export async function entrar(page: Page, cuenta: typeof CLIENTE) {
 
 export const correoNuevo = () =>
   `e2e-${Date.now()}-${Math.floor(Math.random() * 1e6)}@prueba.gt`
+
+/** Cuenta propia de la prueba: su carrito no choca con el de ninguna otra. */
+export async function crearCliente(page: Page) {
+  const cuenta = { correo: correoNuevo(), contrasena: "Segura1234" }
+  await page.request.post("/api/auth/registro", {
+    data: { ...cuenta, nombres: "Prueba", apellidos: "Carrito" },
+  })
+  return cuenta
+}
