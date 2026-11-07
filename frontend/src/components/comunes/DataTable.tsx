@@ -33,7 +33,7 @@ interface Props<T> {
   total: number
   orden?: { columna: string; direccion: Direccion }
   alCambiarPagina: (pagina: number) => void
-  alOrdenar: (columna: string, direccion: Direccion) => void
+  alOrdenar?: (columna: string, direccion: Direccion) => void
   cargando?: boolean
   error?: unknown
   reintentar?: () => void
@@ -112,7 +112,7 @@ export function DataTable<T>({
                     size="sm"
                     aria-label={`Ordenar por ${columna.titulo}`}
                     onClick={() =>
-                      alOrdenar(columna.id, siguienteDireccion(columna.id))
+                      alOrdenar?.(columna.id, siguienteDireccion(columna.id))
                     }
                   >
                     {columna.titulo}

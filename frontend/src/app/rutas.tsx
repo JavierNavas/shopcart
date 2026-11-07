@@ -10,6 +10,7 @@ import { NoEncontrada } from "@/components/layout/NoEncontrada"
 import { Carrito } from "@/features/carrito/Carrito"
 import { Direcciones } from "@/features/compra/Direcciones"
 import { Entrega } from "@/features/compra/Entrega"
+import { MisPedidos } from "@/features/compra/MisPedidos"
 import { Pago } from "@/features/compra/Pago"
 import { Cuenta } from "@/features/cuenta/Cuenta"
 import { Entrar } from "@/features/sesion/Entrar"
@@ -49,10 +50,7 @@ export const rutas = createBrowserRouter([
           { path: "direcciones", element: <Direcciones /> },
           { path: "checkout", element: <Entrega /> },
           { path: "checkout/:id", element: <Pago /> },
-          {
-            path: "mis-pedidos",
-            element: <EnConstruccion titulo="Mis pedidos" />,
-          },
+          { path: "mis-pedidos", element: <MisPedidos /> },
           {
             path: "mis-pedidos/:id",
             element: <EnConstruccion titulo="Pedido" />,
