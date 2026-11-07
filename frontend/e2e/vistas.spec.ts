@@ -145,3 +145,40 @@ test.describe("S5: estados de los listados", etiqueta, () => {
     })
   }
 })
+
+test.describe("carga del panel por partes", etiqueta, () => {
+  test("quien solo compra no descarga el panel", async ({ page }) => {
+    const codigo: Promise<string>[] = []
+    page.on("response", (respuesta) => {
+      if (respuesta.url().endsWith(".js")) codigo.push(respuesta.text())
+    })
+
+    await page.goto("/")
+    await page.waitForLoadState("networkidle")
+
+    const descargado = (await Promise.all(codigo)).join("")
+    expect(descargado).toContain("Don Arturo")
+    for (const texto of ["Nueva categoría", "Carritos abandonados", "Kardex"]) {
+      expect(descargado).not.toContain(texto)
+    }
+  })
+
+  test("si una pantalla no se descarga, se avisa y se puede recargar", async ({
+    page,
+  }) => {
+    await page.route(/\/assets\/Usuarios-.*\.js/, (peticion) =>
+      peticion.abort()
+    )
+    await entrar(page, ADMIN)
+    await expect(page).toHaveURL(/\/panel/)
+
+    await page.getByRole("link", { name: "Usuarios" }).click()
+
+    await expect(
+      page.getByText("No se pudo cargar esta pantalla")
+    ).toBeVisible()
+    await expect(page.getByRole("button", { name: "Recargar" })).toBeVisible()
+    await page.getByRole("link", { name: "Cupones" }).click()
+    await expect(page.getByRole("heading", { name: "Cupones" })).toBeVisible()
+  })
+})
