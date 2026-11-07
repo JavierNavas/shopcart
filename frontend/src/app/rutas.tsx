@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { createBrowserRouter, Navigate } from "react-router"
 
 import { OPCIONES_PANEL, rutaInicial } from "@/auth/roles"
@@ -7,6 +8,10 @@ import { EnConstruccion } from "@/components/layout/EnConstruccion"
 import { LayoutPanel } from "@/components/layout/LayoutPanel"
 import { LayoutTienda } from "@/components/layout/LayoutTienda"
 import { NoEncontrada } from "@/components/layout/NoEncontrada"
+import { Categorias } from "@/features/admin/Categorias"
+import { ProductoEditar } from "@/features/admin/ProductoEditar"
+import { ProductoNuevo } from "@/features/admin/ProductoNuevo"
+import { Productos } from "@/features/admin/Productos"
 import { Carrito } from "@/features/carrito/Carrito"
 import { DetallePedido } from "@/features/compra/DetallePedido"
 import { Direcciones } from "@/features/compra/Direcciones"
@@ -21,6 +26,11 @@ import { Detalle } from "@/features/tienda/Detalle"
 import { Portada } from "@/features/tienda/Portada"
 
 const [dashboard, ...pantallas] = OPCIONES_PANEL
+
+const PANTALLAS: Record<string, ReactNode> = {
+  "/panel/categorias": <Categorias />,
+  "/panel/productos": <Productos />,
+}
 
 // El dashboard es solo del administrador; el operador entra directo a sus pedidos.
 function InicioPanel() {
@@ -68,9 +78,19 @@ export const rutas = createBrowserRouter([
           ...pantallas.map(({ ruta, roles, titulo }) => ({
             element: <RutaProtegida roles={roles} />,
             children: [
-              { path: ruta, element: <EnConstruccion titulo={titulo} /> },
+              {
+                path: ruta,
+                element: PANTALLAS[ruta] ?? <EnConstruccion titulo={titulo} />,
+              },
             ],
           })),
+          {
+            element: <RutaProtegida roles={["ADMIN"]} />,
+            children: [
+              { path: "panel/productos/nuevo", element: <ProductoNuevo /> },
+              { path: "panel/productos/:id", element: <ProductoEditar /> },
+            ],
+          },
         ],
       },
     ],

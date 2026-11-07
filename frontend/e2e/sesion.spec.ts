@@ -366,6 +366,7 @@ test.describe("Rutas y menú por rol", () => {
       "Panel",
       "Pedidos",
       "Productos",
+      "Categorías",
       "Inventario",
       "Cupones",
       "Usuarios",

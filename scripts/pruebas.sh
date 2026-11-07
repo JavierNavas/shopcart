@@ -89,6 +89,13 @@ clasificar() {
       agregar_e2e "@$modulo"
       ;;
     frontend/e2e/*) todo_e2e=si ;;
+    # Una prueba unitaria no cambia lo que corre en el navegador.
+    frontend/src/*.test.ts | frontend/src/*.test.tsx) frontend=si ;;
+    frontend/src/api/admin*.ts)
+      frontend=si
+      agregar_e2e "@admin"
+      agregar_e2e "@humo"
+      ;;
     frontend/src/features/*)
       modulo="${archivo#frontend/src/features/}"
       frontend=si

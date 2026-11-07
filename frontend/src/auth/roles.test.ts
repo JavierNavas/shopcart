@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { destinoTrasEntrar, rutaInicial } from "./roles"
+import { destinoTrasEntrar, opcionesPara, rutaInicial } from "./roles"
 
 describe("destino al iniciar sesión", () => {
   it("sin destino guardado va al inicio del rol", () => {
@@ -36,5 +36,36 @@ describe("destino al iniciar sesión", () => {
     expect(destinoTrasEntrar("OPERADOR", "/panel/usuarios")).toBe(
       rutaInicial("OPERADOR")
     )
+  })
+})
+
+describe("destino dentro de una pantalla del panel", () => {
+  it("respeta la subruta si el rol puede abrir esa pantalla", () => {
+    expect(destinoTrasEntrar("ADMIN", "/panel/productos/5")).toBe(
+      "/panel/productos/5"
+    )
+  })
+
+  it("no la respeta si el rol no puede", () => {
+    expect(destinoTrasEntrar("OPERADOR", "/panel/productos/5")).toBe(
+      "/panel/pedidos"
+    )
+  })
+
+  it("una subruta que no existe vuelve al inicio del rol", () => {
+    expect(destinoTrasEntrar("OPERADOR", "/panel/pedidos/5")).toBe(
+      "/panel/pedidos"
+    )
+    expect(destinoTrasEntrar("ADMIN", "/panel/categorias/1")).toBe("/panel")
+  })
+})
+
+describe("opciones del panel", () => {
+  it("categorías es solo del administrador", () => {
+    const rutas = (rol: "ADMIN" | "OPERADOR") =>
+      opcionesPara(rol).map((opcion) => opcion.ruta)
+
+    expect(rutas("ADMIN")).toContain("/panel/categorias")
+    expect(rutas("OPERADOR")).not.toContain("/panel/categorias")
   })
 })

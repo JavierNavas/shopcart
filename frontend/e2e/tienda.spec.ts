@@ -3,6 +3,27 @@ import { expect, test, type Page } from "@playwright/test"
 const productos = (page: Page) =>
   page.getByRole("list", { name: "Productos" }).getByRole("listitem")
 
+const SEMILLAS_EN_CATALOGO = 108
+
+/**
+ * Las pruebas del panel crean productos en Ropa mientras estas corren: el total
+ * general solo puede crecer. Los conteos exactos se hacen en Calzado.
+ */
+async function esperarCatalogoCompleto(page: Page) {
+  const total = page.getByText(/^\d+ productos$/)
+  await expect
+    .poll(async () => parseInt((await total.textContent()) ?? "0"))
+    .toBeGreaterThanOrEqual(SEMILLAS_EN_CATALOGO)
+}
+
+async function idCalzado(page: Page) {
+  const respuesta = await page.request.get("/api/catalogo/categorias")
+  const { items } = (await respuesta.json()) as {
+    items: { idCategoria: number; nombre: string }[]
+  }
+  return items.find((c) => c.nombre === "Calzado")!.idCategoria
+}
+
 const precios = async (page: Page) =>
   (await productos(page).getByTestId("precio").allTextContents()).map((t) =>
     Number(t.replace(/[^\d.]/g, ""))
@@ -37,7 +58,7 @@ test.describe("catálogo", { tag: "@tienda" }, () => {
     await page.getByRole("link", { name: "Ver productos" }).click()
 
     await expect(page).toHaveURL("/productos")
-    await expect(page.getByText("108 productos")).toBeVisible()
+    await esperarCatalogoCompleto(page)
     await expect(productos(page)).toHaveCount(12)
   })
 
@@ -104,7 +125,7 @@ test.describe("catálogo", { tag: "@tienda" }, () => {
     await page.getByRole("button", { name: "Limpiar filtros" }).click()
 
     await expect(page).toHaveURL("/productos")
-    await expect(page.getByText("108 productos")).toBeVisible()
+    await esperarCatalogoCompleto(page)
   })
 
   test("elegir una categoría vuelve a la primera página", async ({ page }) => {
@@ -240,14 +261,16 @@ test.describe("catálogo", { tag: "@tienda" }, () => {
   }) => {
     await page.goto("/productos?page=abc&orden=x&categoria=z&precioMin=-1")
 
-    await expect(page.getByText("108 productos")).toBeVisible()
+    await esperarCatalogoCompleto(page)
   })
 
   test("una página que no existe lleva a la última", async ({ page }) => {
-    await page.goto("/productos?page=999")
+    const categoria = await idCalzado(page)
 
-    await expect(page).toHaveURL("/productos?page=9")
-    await expect(productos(page)).toHaveCount(12)
+    await page.goto(`/productos?categoria=${categoria}&page=999`)
+
+    await expect(page).toHaveURL(`/productos?categoria=${categoria}&page=2`)
+    await expect(productos(page)).toHaveCount(6)
   })
 
   test("si el API falla, reintentar recupera la lista", async ({ page }) => {

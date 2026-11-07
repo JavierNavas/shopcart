@@ -1,6 +1,7 @@
 import {
   Boxes,
   ClipboardList,
+  FolderTree,
   LayoutDashboard,
   Package,
   ScrollText,
@@ -16,6 +17,8 @@ export interface OpcionPanel {
   titulo: string
   icono: LucideIcon
   roles: Rol[]
+  /** Tiene pantallas propias debajo de `ruta`, a las que se puede volver tras iniciar sesión. */
+  conSubrutas?: boolean
 }
 
 // Una sola lista para el menú y para las rutas: lo que no se ve tampoco se puede abrir por URL.
@@ -29,8 +32,15 @@ export const OPCIONES_PANEL: OpcionPanel[] = [
   },
   {
     ruta: "/panel/productos",
+    conSubrutas: true,
     titulo: "Productos",
     icono: Package,
+    roles: ["ADMIN"],
+  },
+  {
+    ruta: "/panel/categorias",
+    titulo: "Categorías",
+    icono: FolderTree,
     roles: ["ADMIN"],
   },
   {
@@ -77,7 +87,9 @@ export const rutaInicial = (rol: Rol) =>
 export function destinoTrasEntrar(rol: Rol, desde?: string) {
   if (!desde) return rutaInicial(rol)
   const ruta = desde.split("?")[0]
-  const opcion = OPCIONES_PANEL.find((o) => o.ruta === ruta)
+  const opcion = OPCIONES_PANEL.find(
+    (o) => o.ruta === ruta || (o.conSubrutas && ruta.startsWith(`${o.ruta}/`))
+  )
   if (esRutaDeCompra(ruta) && !puedeComprar(rol)) return rutaInicial(rol)
   const soloPanel = ruta.startsWith("/panel")
   if (soloPanel && !opcion?.roles.includes(rol)) return rutaInicial(rol)
