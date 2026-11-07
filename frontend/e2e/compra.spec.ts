@@ -8,6 +8,7 @@ import {
   lineas,
   OPERADOR,
   productoConExistencia,
+  quetzales,
   type Producto,
 } from "./ayudas"
 
@@ -325,6 +326,306 @@ test.describe("inicio del pago", etiqueta, () => {
     await expect(
       page.getByRole("button", { name: "Reservar y pagar" })
     ).toBeVisible()
+
+    const desborde = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth
+    )
+    expect(desborde).toBeLessThanOrEqual(0)
+  })
+})
+
+const botonPagar = (page: Page) => page.getByRole("button", { name: /^Pagar/ })
+const campoTarjeta = (page: Page) =>
+  page.getByLabel("Últimos 4 dígitos de la tarjeta")
+
+async function hastaElPago(page: Page, producto: Producto) {
+  await clienteListoParaPagar(page, producto)
+  await page.goto("/checkout")
+  await page.getByRole("button", { name: "Reservar y pagar" }).click()
+  await expect(page).toHaveURL(/\/checkout\/\d+$/)
+  await expect(botonPagar(page)).toBeVisible()
+}
+
+async function pagar(page: Page, digitos = "4242") {
+  await campoTarjeta(page).fill(digitos)
+  await botonPagar(page).click()
+}
+
+/** Anota la clave de cada intento de pago; cortar simula "se cobró pero se perdió la respuesta". */
+async function vigilarPagos(page: Page, { perderLaPrimera = false } = {}) {
+  const claves: (string | undefined)[] = []
+  const estados: number[] = []
+  await page.route("**/api/checkout/*/pagar", async (ruta) => {
+    claves.push(ruta.request().headers()["idempotency-key"])
+    const respuesta = await ruta.fetch()
+    estados.push(respuesta.status())
+    if (perderLaPrimera && estados.length === 1) await ruta.abort()
+    else await ruta.fulfill({ response: respuesta })
+  })
+  return { claves, estados }
+}
+
+test.describe("pago", etiqueta, () => {
+  test("RF-06-AC1: compra completa con envío y carrito vacío al final", async ({
+    page,
+  }) => {
+    const { producto, variante } = await productoConExistencia(
+      page,
+      (v) => v.precio < 250
+    )
+    await hastaElPago(page, producto)
+
+    await expect(page.getByTestId("envio")).toHaveText("Q35.00")
+    await expect(page.getByTestId("total")).toHaveText(
+      quetzales(variante.precio + 35)
+    )
+    await expect(page.getByText("Ana Pérez")).toBeVisible()
+    await expect(page.getByRole("timer")).toContainText(/1[0-5]:\d\d/)
+
+    await pagar(page)
+
+    await expect(page).toHaveURL(/\/mis-pedidos\/\d+$/)
+    await expect(enlaceCarrito(page)).toHaveAccessibleName("Carrito")
+  })
+
+  test("RF-06: desde Q250 el envío es gratis", async ({ page }) => {
+    const { producto } = await productoConExistencia(
+      page,
+      (v) => v.precio >= 250
+    )
+    await hastaElPago(page, producto)
+
+    await expect(page.getByTestId("envio")).toHaveText("Gratis")
+  })
+
+  test("RF-06: el formulario pide los 4 dígitos", async ({ page }) => {
+    const { producto } = await productoConExistencia(page)
+    await hastaElPago(page, producto)
+
+    await pagar(page, "12")
+
+    await expect(page.getByText("Escribe los últimos 4 dígitos")).toBeVisible()
+    await expect(page).toHaveURL(/\/checkout\/\d+$/)
+  })
+
+  test("RF-06: una tarjeta rechazada deja pagar con otra usando otra clave", async ({
+    page,
+  }) => {
+    const { producto } = await productoConExistencia(page)
+    await hastaElPago(page, producto)
+    const { claves, estados } = await vigilarPagos(page)
+
+    await pagar(page, "0000")
+    await expect(page.getByText("La tarjeta fue rechazada")).toBeVisible()
+
+    await pagar(page, "4242")
+
+    await expect(page).toHaveURL(/\/mis-pedidos\/\d+$/)
+    expect(estados).toEqual([402, 201])
+    expect(claves[0]).not.toBe(claves[1])
+  })
+
+  test("RF-06-AC2: doble clic en pagar envía un solo pago", async ({
+    page,
+  }) => {
+    const { producto } = await productoConExistencia(page)
+    await hastaElPago(page, producto)
+    const { estados } = await vigilarPagos(page)
+
+    await campoTarjeta(page).fill("4242")
+    await botonPagar(page).dblclick()
+
+    await expect(page).toHaveURL(/\/mis-pedidos\/\d+$/)
+    expect(estados).toEqual([201])
+  })
+
+  test("RF-06-AC2: si se pierde la respuesta, reintentar no cobra dos veces", async ({
+    page,
+  }) => {
+    const { producto } = await productoConExistencia(page)
+    await hastaElPago(page, producto)
+    const { claves, estados } = await vigilarPagos(page, {
+      perderLaPrimera: true,
+    })
+
+    await pagar(page)
+    await expect(page.getByText("No pudimos confirmar el pago")).toBeVisible()
+    await botonPagar(page).click()
+
+    await expect(page).toHaveURL(/\/mis-pedidos\/\d+$/)
+    expect(estados).toEqual([201, 200])
+    expect(claves[0]).toBe(claves[1])
+  })
+
+  test("RF-06-AC2: recargar tras perder la respuesta recupera el pedido", async ({
+    page,
+  }) => {
+    const { producto } = await productoConExistencia(page)
+    await hastaElPago(page, producto)
+    const { claves, estados } = await vigilarPagos(page, {
+      perderLaPrimera: true,
+    })
+
+    await pagar(page)
+    await expect(page.getByText("No pudimos confirmar el pago")).toBeVisible()
+    await page.reload()
+
+    await expect(page).toHaveURL(/\/mis-pedidos\/\d+$/)
+    expect(estados).toEqual([201, 200])
+    expect(claves[0]).toBe(claves[1])
+  })
+
+  test("RF-06: una falla del servidor conserva la clave", async ({ page }) => {
+    const { producto } = await productoConExistencia(page)
+    await hastaElPago(page, producto)
+    const claves: (string | undefined)[] = []
+    let intentos = 0
+    await page.route("**/api/checkout/*/pagar", async (ruta) => {
+      claves.push(ruta.request().headers()["idempotency-key"])
+      intentos += 1
+      if (intentos === 1) await ruta.fulfill({ status: 503 })
+      else await ruta.fallback()
+    })
+
+    await pagar(page)
+    await expect(page.getByText("No pudimos confirmar el pago")).toBeVisible()
+    await botonPagar(page).click()
+
+    await expect(page).toHaveURL(/\/mis-pedidos\/\d+$/)
+    expect(claves[0]).toBe(claves[1])
+  })
+
+  test("RF-06: un pago en proceso se reintenta solo", async ({ page }) => {
+    const { producto } = await productoConExistencia(page)
+    await hastaElPago(page, producto)
+    let intentos = 0
+    await page.route("**/api/checkout/*/pagar", async (ruta) => {
+      intentos += 1
+      if (intentos > 1) return ruta.fallback()
+      return ruta.fulfill({
+        status: 409,
+        json: {
+          error: {
+            code: "IDEMPOTENCIA_EN_PROCESO",
+            message: "Este pago todavía se está procesando",
+          },
+        },
+      })
+    })
+
+    await pagar(page)
+
+    await expect(page).toHaveURL(/\/mis-pedidos\/\d+$/)
+    expect(intentos).toBe(2)
+  })
+
+  test("RF-06: si el carrito cambió no cobra y lleva de vuelta", async ({
+    page,
+    context,
+  }) => {
+    const { producto } = await productoConExistencia(page)
+    await hastaElPago(page, producto)
+
+    const otra = await context.newPage()
+    await otra.goto(`/productos/${producto.idProducto}`)
+    await otra.getByRole("button", { name: "Agregar al carrito" }).click()
+    await expect(enlaceCarrito(otra)).toHaveAccessibleName(
+      "Carrito, 2 artículos"
+    )
+    await otra.close()
+
+    await pagar(page)
+
+    await expect(page.getByRole("alert")).toContainText("El carrito cambió")
+    await expect(botonPagar(page)).toBeHidden()
+    await page.getByRole("link", { name: "Volver al carrito" }).click()
+    await expect(lineas(page)).toHaveCount(1)
+  })
+
+  test("RF-06: al vencer la reserva ya no deja pagar", async ({ page }) => {
+    const { producto } = await productoConExistencia(page)
+    await hastaElPago(page, producto)
+    await page.route("**/api/checkout/*", async (ruta) => {
+      const original = await ruta.fetch()
+      const cuerpo = (await original.json()) as {
+        checkout: { segundosRestantes: number }
+      }
+      cuerpo.checkout.segundosRestantes = 2
+      await ruta.fulfill({ response: original, json: cuerpo })
+    })
+
+    await page.reload()
+
+    await expect(page.getByText("Tu reserva venció")).toBeVisible()
+    await expect(botonPagar(page)).toBeHidden()
+    await expect(
+      page.getByRole("link", { name: "Volver al carrito" })
+    ).toBeVisible()
+  })
+
+  test("RF-06: recargar no reinicia el temporizador", async ({ page }) => {
+    const { producto } = await productoConExistencia(page)
+    await hastaElPago(page, producto)
+    const url = page.url()
+
+    await page.reload()
+
+    expect(page.url()).toBe(url)
+    await expect(page.getByRole("timer")).toContainText(/14:\d\d/)
+    await expect(botonPagar(page)).toBeVisible()
+  })
+
+  test("RF-06: un pago ya hecho no se puede repetir desde otra pestaña", async ({
+    page,
+    context,
+  }) => {
+    const { producto } = await productoConExistencia(page)
+    await hastaElPago(page, producto)
+    const url = page.url()
+    await pagar(page)
+    await expect(page).toHaveURL(/\/mis-pedidos\/\d+$/)
+
+    const otra = await context.newPage()
+    await otra.goto(url)
+
+    await expect(otra.getByText("Este pago ya se completó")).toBeVisible()
+    await expect(botonPagar(otra)).toBeHidden()
+    await expect(
+      otra.getByRole("link", { name: "Ver mis pedidos" })
+    ).toBeVisible()
+  })
+
+  test("RF-02: un id inválido o ajeno no muestra nada", async ({ page }) => {
+    await nuevoCliente(page)
+
+    await page.goto("/checkout/abc")
+    await expect(page.getByText("Este pago no existe")).toBeVisible()
+
+    await page.goto("/checkout/999999")
+    await expect(page.getByText("Este pago no existe")).toBeVisible()
+  })
+
+  test("RF-06: un error al cargar deja reintentar", async ({ page }) => {
+    const { producto } = await productoConExistencia(page)
+    await hastaElPago(page, producto)
+    await page.route("**/api/checkout/*", (ruta) =>
+      ruta.fulfill({ status: 503 })
+    )
+
+    await page.reload()
+    await expect(page.getByText("No se pudo cargar")).toBeVisible()
+
+    await page.unroute("**/api/checkout/*")
+    await page.getByRole("button", { name: "Reintentar" }).click()
+    await expect(botonPagar(page)).toBeVisible()
+  })
+
+  test("RF-06: a 390 px no hay desborde en el pago", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const { producto } = await productoConExistencia(page)
+    await hastaElPago(page, producto)
 
     const desborde = await page.evaluate(
       () =>

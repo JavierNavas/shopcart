@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest"
 
-import { contarArticulos, contarProductos, formatearPrecio } from "./formato"
+import {
+  contarArticulos,
+  contarProductos,
+  formatearPrecio,
+  formatearTiempo,
+} from "./formato"
+
+describe("formatearTiempo", () => {
+  it("muestra minutos y segundos con dos dígitos", () => {
+    expect(formatearTiempo(900)).toBe("15:00")
+    expect(formatearTiempo(65)).toBe("01:05")
+    expect(formatearTiempo(0)).toBe("00:00")
+  })
+})
 
 describe("contarArticulos", () => {
   it("concuerda con la cantidad", () => {
