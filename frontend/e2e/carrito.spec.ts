@@ -11,7 +11,6 @@ import {
   productoConExistencia,
   quetzales,
   type Producto,
-  type Variante,
 } from "./ayudas"
 
 const CLAVE_TOKEN = "shopcart-carrito-token"
