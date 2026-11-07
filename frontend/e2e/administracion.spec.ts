@@ -635,7 +635,6 @@ test.describe("cupones", etiqueta, () => {
 
   test("muestra si está programado o vencido", async ({ page, request }) => {
     const programado = await crearCupon(request, {
-      codigo: `PROG${unico()}`.slice(0, 30),
       vigenteDesde: "2098-01-01T00:00:00-06:00",
     })
     await abrirCon(page, programado.codigo)
@@ -743,10 +742,10 @@ test.describe("cupones", etiqueta, () => {
     await expect(page).toHaveURL(/\/panel/)
     await page.goto(ruta)
 
+    await expect(page.getByText("No tienes permiso")).toBeVisible()
     await expect(
       page.getByRole("heading", { name: "Cupones", level: 1 })
     ).toHaveCount(0)
-    await expect(page).not.toHaveURL(/cupones/)
   })
 
   for (const ancho of [390, 820]) {
