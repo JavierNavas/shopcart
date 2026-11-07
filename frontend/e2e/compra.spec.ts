@@ -281,7 +281,7 @@ test.describe("inicio del pago", etiqueta, () => {
     ).toBeHidden()
   })
 
-  test("RF-06: volver al carrito libera la reserva propia", async ({
+  test("RF-06: volver al carrito conserva la reserva propia", async ({
     page,
   }) => {
     const { producto, variante } = await productoConExistencia(
@@ -307,6 +307,15 @@ test.describe("inicio del pago", etiqueta, () => {
     await expect(lineas(page)).toHaveCount(1)
     await expect(page.getByText("Solo quedan")).toBeHidden()
     await expect(page.getByText("Se agotó")).toBeHidden()
+    await page.getByRole("link", { name: "Continuar con mi reserva" }).click()
+    await expect(page).toHaveURL(/\/checkout\/\d+$/)
+    await expect(botonPagar(page)).toBeVisible()
+
+    await page.goto("/carrito")
+    await page.getByRole("button", { name: "Liberar reserva" }).click()
+    await expect(
+      page.getByRole("link", { name: "Continuar con mi reserva" })
+    ).toBeHidden()
     await expect(
       page.getByRole("link", { name: "Continuar al pago" })
     ).toBeVisible()
