@@ -1,8 +1,13 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query"
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
 import { useMemo } from "react"
 import { useSearchParams } from "react-router"
 
-import { listarPedidos } from "@/api/pedidos"
+import { cancelarPedido, listarPedidos, obtenerPedido } from "@/api/pedidos"
+import { useMutacionUnica } from "@/lib/useMutacionUnica"
 
 import {
   escribirFiltrosPedidos,
@@ -18,6 +23,27 @@ export const usePedidos = (filtros: FiltrosPedidos) =>
     placeholderData: keepPreviousData,
     networkMode: "always",
   })
+
+export const usePedido = (idPedido: number | null) =>
+  useQuery({
+    queryKey: ["pedidos", "detalle", idPedido],
+    queryFn: () => obtenerPedido(idPedido!),
+    enabled: idPedido !== null,
+    staleTime: 0,
+    networkMode: "always",
+  })
+
+export function useCancelarPedido(idPedido: number) {
+  const consultas = useQueryClient()
+
+  return useMutacionUnica({
+    mutationFn: () => cancelarPedido(idPedido),
+    // Las unidades vuelven al catálogo.
+    onSuccess: () => consultas.invalidateQueries({ queryKey: ["catalogo"] }),
+    // También al fallar: si lo rechazó la base, el pedido ya cambió y hay que mostrar su estado real.
+    onSettled: () => consultas.invalidateQueries({ queryKey: ["pedidos"] }),
+  })
+}
 
 /** Estado y página viven en la URL: sobreviven a recargar y al botón atrás. */
 export function useFiltrosPedidos() {

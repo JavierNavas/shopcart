@@ -11,3 +11,7 @@ export const ETIQUETAS_ESTADO: Record<EstadoPedido, string> = {
   DevueltoParcial: "Devuelto parcialmente",
   Devuelto: "Devuelto",
 }
+
+/** Solo para ocultar el botón: quien decide es la tabla `TransicionPedidoRoles`. */
+export const clientePuedeCancelar = (estado: EstadoPedido) =>
+  estado === "PendientePago" || estado === "Pagado"

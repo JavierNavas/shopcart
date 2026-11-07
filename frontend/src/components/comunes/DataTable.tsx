@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { cn } from "@/lib/utils"
 
 export type Direccion = "asc" | "desc"
 
@@ -21,6 +22,8 @@ export interface Columna<T> {
   titulo: string
   ordenable?: boolean
   derecha?: boolean
+  /** Se oculta en un teléfono: lo que importe de ella debe verse en otra columna. */
+  soloEscritorio?: boolean
   celda: (fila: T) => ReactNode
 }
 
@@ -97,7 +100,10 @@ export function DataTable<T>({
             {columnas.map((columna) => (
               <TableHead
                 key={columna.id}
-                className={columna.derecha ? "text-right" : undefined}
+                className={cn(
+                  columna.derecha && "text-right",
+                  columna.soloEscritorio && "hidden sm:table-cell"
+                )}
                 aria-sort={
                   direccionDe(columna.id) === "asc"
                     ? "ascending"
@@ -131,9 +137,10 @@ export function DataTable<T>({
               {columnas.map((columna) => (
                 <TableCell
                   key={columna.id}
-                  className={
-                    columna.derecha ? "text-right tabular-nums" : undefined
-                  }
+                  className={cn(
+                    columna.derecha && "text-right tabular-nums",
+                    columna.soloEscritorio && "hidden sm:table-cell"
+                  )}
                 >
                   {columna.celda(fila)}
                 </TableCell>

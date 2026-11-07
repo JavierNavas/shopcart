@@ -39,17 +39,23 @@ const COLUMNAS: Columna<PedidoEnLista>[] = [
     id: "numero",
     titulo: "Pedido",
     celda: (pedido) => (
-      <Link
-        to={`/mis-pedidos/${pedido.idPedido}`}
-        className={buttonVariants({ variant: "link", size: "sm" })}
-      >
-        {pedido.numeroPedido}
-      </Link>
+      <div className="flex flex-col">
+        <Link
+          to={`/mis-pedidos/${pedido.idPedido}`}
+          className="font-medium text-(--azul) underline-offset-4 hover:underline"
+        >
+          {pedido.numeroPedido}
+        </Link>
+        <span className="text-xs text-muted-foreground sm:hidden">
+          {formatearFecha(pedido.creadoEn)}
+        </span>
+      </div>
     ),
   },
   {
     id: "fecha",
     titulo: "Fecha",
+    soloEscritorio: true,
     celda: (pedido) => formatearFecha(pedido.creadoEn),
   },
   {
