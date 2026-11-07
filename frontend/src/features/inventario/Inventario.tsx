@@ -22,7 +22,11 @@ import { datosVigentes } from "@/lib/datosVigentes"
 
 import { VARIANTES_POR_PAGINA } from "./filtrosInventario"
 import { FormMovimiento } from "./FormMovimiento"
-import { useExistencias, useFiltrosInventario } from "./useInventario"
+import {
+  useExistencias,
+  useFiltrosInventario,
+  useMovimientoEnCurso,
+} from "./useInventario"
 import { VerificacionKardex } from "./VerificacionKardex"
 
 const TEXTOS: Record<
@@ -54,6 +58,7 @@ export function Inventario() {
   // Separados: al cerrar, el contenido debe seguir igual durante la animación de salida.
   const [abierto, setAbierto] = useState(false)
   const [movimiento, setMovimiento] = useState<Movimiento>()
+  const guardando = useMovimientoEnCurso()
 
   const abrir = (tipo: TipoMovimiento, variante: ExistenciaVariante) => {
     setMovimiento({ tipo, variante })
@@ -192,7 +197,12 @@ export function Inventario() {
         />
       )}
 
-      <Dialog open={abierto} onOpenChange={setAbierto}>
+      <Dialog
+        open={abierto}
+        onOpenChange={(siguiente) => {
+          if (!guardando) setAbierto(siguiente)
+        }}
+      >
         <DialogContent>
           {movimiento && (
             <>

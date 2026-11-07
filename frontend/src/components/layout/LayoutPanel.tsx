@@ -24,18 +24,20 @@ function ContenidoMenu({ rol, alElegir }: { rol: Rol; alElegir?: () => void }) {
         <img src="/logo.png" alt="Don Arturo" className="h-24 w-auto" />
       </Link>
       <nav aria-label="Menú del panel" className="flex flex-col gap-1">
-        {opcionesPara(rol).map(({ ruta, titulo, icono: Icono }) => (
-          <NavLink
-            key={ruta}
-            to={ruta}
-            end
-            className={claseOpcion}
-            onClick={alElegir}
-          >
-            <Icono className="size-4" />
-            {titulo}
-          </NavLink>
-        ))}
+        {opcionesPara(rol).map(
+          ({ ruta, titulo, icono: Icono, conSubrutas }) => (
+            <NavLink
+              key={ruta}
+              to={ruta}
+              end={!conSubrutas}
+              className={claseOpcion}
+              onClick={alElegir}
+            >
+              <Icono className="size-4" />
+              {titulo}
+            </NavLink>
+          )
+        )}
       </nav>
       <div className="mt-auto flex flex-col gap-1">
         <Link

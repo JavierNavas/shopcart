@@ -409,10 +409,9 @@ test.describe("entradas y ajustes", etiqueta, () => {
     await expect(
       page.getByRole("heading", { name: "Kardex", level: 1 })
     ).toBeVisible()
-    await expect(menu.getByRole("link", { name: "Inventario" })).toHaveAttribute(
-      "aria-current",
-      "page"
-    )
+    await expect(
+      menu.getByRole("link", { name: "Inventario" })
+    ).toHaveAttribute("aria-current", "page")
 
     await page.goto("/panel/productos/nuevo")
     await expect(menu.getByRole("link", { name: "Productos" })).toHaveAttribute(

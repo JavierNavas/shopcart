@@ -1,7 +1,7 @@
 import {
   keepPreviousData,
+  useIsMutating,
   useQuery,
-  useQueryClient,
 } from "@tanstack/react-query"
 import { useMemo } from "react"
 import { useSearchParams } from "react-router"
@@ -14,7 +14,10 @@ import {
   type DatosMovimiento,
   type TipoMovimiento,
 } from "@/api/inventario"
-import { useRefrescarCatalogo } from "@/features/admin/useRefrescarCatalogo"
+import {
+  CLAVE_INVENTARIO as CLAVE,
+  useRefrescarCatalogo,
+} from "@/features/admin/useRefrescarCatalogo"
 import { useMutacionUnica } from "@/lib/useMutacionUnica"
 
 import { MOVIMIENTOS_POR_PAGINA } from "./filtrosKardex"
@@ -26,7 +29,7 @@ import {
   type FiltrosInventario,
 } from "./filtrosInventario"
 
-const CLAVE = ["inventario"]
+const CLAVE_MOVIMIENTO = [...CLAVE, "movimiento"]
 
 export const useExistencias = (filtros: FiltrosInventario) =>
   useQuery({
@@ -88,17 +91,17 @@ interface Movimiento {
 }
 
 export function useRegistrarMovimiento(tipo: TipoMovimiento) {
-  const consultas = useQueryClient()
   const refrescarCatalogo = useRefrescarCatalogo()
 
   return useMutacionUnica({
+    mutationKey: CLAVE_MOVIMIENTO,
     mutationFn: ({ idVariante, datos }: Movimiento) =>
       registrarMovimiento(tipo, idVariante, datos),
     // También al fallar: un rechazo por existencia suele venir de datos ya viejos en pantalla.
-    onSettled: () =>
-      Promise.all([
-        consultas.invalidateQueries({ queryKey: CLAVE }),
-        refrescarCatalogo(),
-      ]),
+    onSettled: () => refrescarCatalogo(),
   })
 }
+
+/** Cerrar el diálogo a mitad de un guardado perdería el aviso, no el movimiento. */
+export const useMovimientoEnCurso = () =>
+  useIsMutating({ mutationKey: CLAVE_MOVIMIENTO }) > 0
