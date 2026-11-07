@@ -10,7 +10,15 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
-export type Rol = "ADMIN" | "OPERADOR" | "CLIENTE"
+export const ROLES = ["CLIENTE", "OPERADOR", "ADMIN"] as const
+
+export type Rol = (typeof ROLES)[number]
+
+export const ETIQUETAS_ROL: Record<Rol, string> = {
+  CLIENTE: "Cliente",
+  OPERADOR: "Operador",
+  ADMIN: "Administrador",
+}
 
 export interface OpcionPanel {
   ruta: string

@@ -4,9 +4,9 @@ import { useForm } from "react-hook-form"
 
 import type { DatosDevolucion, LineaPedido } from "@/api/pedidos"
 import { Campo } from "@/components/comunes/Campo"
+import { DialogoGuardando } from "@/components/comunes/DialogoGuardando"
 import { Button } from "@/components/ui/button"
 import {
-  Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -101,12 +101,10 @@ interface Props extends Form {
 
 export function DialogoDevolucion({ numeroPedido, abierto, ...form }: Props) {
   return (
-    <Dialog
-      open={abierto}
-      onOpenChange={(siguiente, detalles) => {
-        if (form.ocupado) detalles.cancel()
-        else if (!siguiente) form.alCerrar()
-      }}
+    <DialogoGuardando
+      abierto={abierto}
+      guardando={form.ocupado}
+      alCerrar={form.alCerrar}
     >
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
@@ -118,6 +116,6 @@ export function DialogoDevolucion({ numeroPedido, abierto, ...form }: Props) {
         </DialogHeader>
         <FormDevolucion {...form} />
       </DialogContent>
-    </Dialog>
+    </DialogoGuardando>
   )
 }

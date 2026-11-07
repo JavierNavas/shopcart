@@ -1,13 +1,12 @@
-import { Pencil, Plus, Search } from "lucide-react"
-import type { FormEvent } from "react"
+import { Pencil, Plus } from "lucide-react"
 import { Link } from "react-router"
 
 import type { ProductoAdminResumen } from "@/api/adminCatalogo"
+import { BuscadorTabla } from "@/components/comunes/BuscadorTabla"
 import { DataTable, type Columna } from "@/components/comunes/DataTable"
 import { Cargando } from "@/components/comunes/Cargando"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import {
   Select,
   SelectContent,
@@ -127,12 +126,6 @@ export function Productos() {
     })),
   ]
 
-  const buscar = (evento: FormEvent<HTMLFormElement>) => {
-    evento.preventDefault()
-    const q = String(new FormData(evento.currentTarget).get("q") ?? "").trim()
-    cambiar({ q: q || undefined })
-  }
-
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -144,19 +137,12 @@ export function Productos() {
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row">
-        <form role="search" onSubmit={buscar} className="relative sm:flex-1">
-          <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            key={filtros.q ?? ""}
-            type="search"
-            name="q"
-            maxLength={100}
-            defaultValue={filtros.q}
-            aria-label="Buscar productos"
-            placeholder="Buscar por nombre o SKU"
-            className="pl-9"
-          />
-        </form>
+        <BuscadorTabla
+          etiqueta="Buscar productos"
+          placeholder="Buscar por nombre o SKU"
+          valor={filtros.q}
+          alBuscar={(q) => cambiar({ q })}
+        />
         <Select
           items={opciones}
           value={filtros.categoria?.toString() ?? TODAS}

@@ -2,9 +2,9 @@ import { useState, type FormEvent } from "react"
 
 import type { EstadoPedido } from "@/api/pedidos"
 import { Campo } from "@/components/comunes/Campo"
+import { DialogoGuardando } from "@/components/comunes/DialogoGuardando"
 import { Button } from "@/components/ui/button"
 import {
-  Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -40,12 +40,10 @@ export function DialogoEstado({
   }
 
   return (
-    <Dialog
-      open={abierto}
-      onOpenChange={(siguiente, detalles) => {
-        if (ocupado) detalles.cancel()
-        else if (!siguiente) alCerrar()
-      }}
+    <DialogoGuardando
+      abierto={abierto}
+      guardando={ocupado}
+      alCerrar={alCerrar}
       onOpenChangeComplete={(sigueAbierto) => {
         if (!sigueAbierto) setComentario("")
       }}
@@ -87,6 +85,6 @@ export function DialogoEstado({
           </DialogFooter>
         </form>
       </DialogContent>
-    </Dialog>
+    </DialogoGuardando>
   )
 }
