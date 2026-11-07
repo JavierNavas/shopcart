@@ -43,7 +43,10 @@ export function useCarrito() {
   })
 }
 
-function useCambioCarrito<Datos>(accion: (datos: Datos) => Promise<Carrito>) {
+function useCambioCarrito<Datos>(
+  accion: (datos: Datos) => Promise<Carrito>,
+  { avisarError = true } = {}
+) {
   const consultas = useQueryClient()
   const { usuario } = useSesion()
   const clave = claveCarrito(usuario?.idUsuario)
@@ -54,11 +57,13 @@ function useCambioCarrito<Datos>(accion: (datos: Datos) => Promise<Carrito>) {
     scope: { id: "carrito" },
     onSuccess: (carrito) => consultas.setQueryData(clave, carrito),
     onError: (error) => {
-      toast.add({
-        title: "No se pudo actualizar el carrito",
-        description: mensajeDeError(error),
-        type: "error",
-      })
+      if (avisarError) {
+        toast.add({
+          title: "No se pudo actualizar el carrito",
+          description: mensajeDeError(error),
+          type: "error",
+        })
+      }
       // Un rechazo suele significar que el carrito cambió: se muestra el real.
       return consultas.invalidateQueries({ queryKey: clave })
     },
@@ -91,5 +96,7 @@ export const useCambiarCantidad = () =>
 
 export const useQuitarDelCarrito = () => useCambioCarrito(quitarDelCarrito)
 export const useVaciarCarrito = () => useCambioCarrito<void>(vaciarCarrito)
-export const useAplicarCupon = () => useCambioCarrito(aplicarCupon)
+// El formulario muestra el rechazo en su campo, con el motivo exacto del API.
+export const useAplicarCupon = () =>
+  useCambioCarrito(aplicarCupon, { avisarError: false })
 export const useQuitarCupon = () => useCambioCarrito<void>(quitarCupon)

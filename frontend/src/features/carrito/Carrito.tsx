@@ -9,6 +9,7 @@ import { SinPermiso } from "@/components/layout/SinPermiso"
 import { buttonVariants } from "@/components/ui/button"
 
 import { ConfirmarVaciar } from "./ConfirmarVaciar"
+import { CuponCarrito } from "./CuponCarrito"
 import { FilaCarrito } from "./FilaCarrito"
 import { ResumenCarrito } from "./ResumenCarrito"
 import { useCarrito, useTieneCarrito } from "./useCarrito"
@@ -40,7 +41,10 @@ function ContenidoCarrito({ carrito }: { carrito: DatosCarrito }) {
           <ConfirmarVaciar />
         </div>
       </div>
-      <ResumenCarrito resumen={carrito.resumen} />
+      <div className="flex flex-col gap-4">
+        <ResumenCarrito resumen={carrito.resumen} />
+        <CuponCarrito cupon={carrito.cupon} />
+      </div>
     </div>
   )
 }
