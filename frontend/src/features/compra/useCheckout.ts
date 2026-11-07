@@ -1,17 +1,69 @@
-import { useQueryClient } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect } from "react"
 
-import { cancelarCheckout, iniciarCheckout } from "@/api/checkout"
-import { estadoDeError } from "@/api/errores"
+import {
+  cancelarCheckout,
+  iniciarCheckout,
+  obtenerCheckout,
+  pagarCheckout,
+  type DatosPago,
+} from "@/api/checkout"
+import { codigoDeError, estadoDeError } from "@/api/errores"
 import { useSesion } from "@/auth/SesionProvider"
 import { useMutacionUnica } from "@/lib/useMutacionUnica"
 
 import {
   checkoutDeEstaPestana,
+  claveDePago,
+  debeOlvidarClave,
   olvidarCheckout,
   olvidarIntento,
   recordarCheckout,
 } from "./pagoEnCurso"
+
+const REINTENTOS_EN_PROCESO = 3
+const ESPERA_EN_PROCESO = 1500
+
+export const useCheckout = (idCheckout: number | null) =>
+  useQuery({
+    queryKey: ["checkout", idCheckout],
+    queryFn: () => obtenerCheckout(idCheckout!),
+    enabled: idCheckout !== null,
+    networkMode: "always",
+    // El temporizador se corrige con lo que diga el servidor al volver a la pestaña.
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+  })
+
+export function usePagar() {
+  const consultas = useQueryClient()
+
+  return useMutacionUnica({
+    mutationFn: ({ idCheckout, ...pago }: DatosPago & { idCheckout: number }) =>
+      pagarCheckout(
+        idCheckout,
+        claveDePago(idCheckout, pago.ultimosDigitos),
+        pago
+      ),
+    // Otra petición con la misma clave sigue en curso: su resultado es este mismo pago.
+    retry: (intentos, error) =>
+      intentos < REINTENTOS_EN_PROCESO &&
+      codigoDeError(error) === "IDEMPOTENCIA_EN_PROCESO",
+    retryDelay: ESPERA_EN_PROCESO,
+    onSuccess: (_pedido, { idCheckout }) => {
+      olvidarIntento(idCheckout)
+      olvidarCheckout()
+      void consultas.invalidateQueries({ queryKey: ["carrito"] })
+      void consultas.invalidateQueries({ queryKey: ["catalogo"] })
+      void consultas.invalidateQueries({ queryKey: ["pedidos"] })
+    },
+    onError: (error, { idCheckout }) => {
+      if (!debeOlvidarClave(error)) return
+      olvidarIntento(idCheckout)
+      void consultas.invalidateQueries({ queryKey: ["carrito"] })
+    },
+  })
+}
 
 export const useIniciarCheckout = () =>
   useMutacionUnica({

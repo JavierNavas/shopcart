@@ -39,4 +39,13 @@ export const esquemaDireccion = z.object({
   referencias: opcional(250),
 })
 
+// El API solo recibe estos 4 dígitos: el número completo nunca pasa por la aplicación.
+export const esquemaPago = z.object({
+  ultimosDigitos: z
+    .string()
+    .trim()
+    .regex(/^\d{4}$/, "Escribe los últimos 4 dígitos"),
+})
+
+export type DatosFormularioPago = z.infer<typeof esquemaPago>
 export type FormularioDireccion = z.input<typeof esquemaDireccion>
