@@ -1,6 +1,7 @@
 import {
   Boxes,
   ClipboardList,
+  FolderTree,
   LayoutDashboard,
   Package,
   ScrollText,
@@ -31,6 +32,12 @@ export const OPCIONES_PANEL: OpcionPanel[] = [
     ruta: "/panel/productos",
     titulo: "Productos",
     icono: Package,
+    roles: ["ADMIN"],
+  },
+  {
+    ruta: "/panel/categorias",
+    titulo: "Categorías",
+    icono: FolderTree,
     roles: ["ADMIN"],
   },
   {
