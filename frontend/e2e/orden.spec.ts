@@ -262,3 +262,43 @@ test(
     await expect(boton).toBeFocused({ timeout: 1_000 })
   }
 )
+
+test.describe("orden con columnas ocultas", etiqueta, () => {
+  const selector = (page: Page) =>
+    page.getByRole("combobox", { name: "Ordenar por" })
+
+  test("en el teléfono se ordena por una columna oculta", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.route(/\/api\/pedidos\?/, (peticion) =>
+      peticion.fulfill({
+        json: { items: [PEDIDO], page: 1, pageSize: 10, total: 1 },
+      })
+    )
+    await abrir(page, CLIENTE, "/mis-pedidos")
+
+    await selector(page).click()
+    await page.getByRole("option", { name: "Fecha (ascendente)" }).click()
+
+    await expect(page).toHaveURL(/sort=creadoEn&order=asc/)
+    await expect(selector(page)).toContainText("Fecha (ascendente)")
+  })
+
+  test("en una laptop la bitácora ofrece ordenar por fecha", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1100, height: 800 })
+    await abrir(page, ADMIN, "/panel/bitacora")
+
+    await expect(selector(page)).toContainText("Fecha (descendente)")
+  })
+
+  test("con todas las columnas a la vista no hace falta", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await abrir(page, ADMIN, "/panel/bitacora")
+
+    await expect(
+      page.getByRole("button", { name: "Ordenar por Fecha" })
+    ).toBeVisible()
+    await expect(selector(page)).toBeHidden()
+  })
+})
