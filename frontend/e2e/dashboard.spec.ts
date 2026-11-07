@@ -207,6 +207,8 @@ test.describe("dashboard", etiqueta, () => {
       "9"
     )
 
+    await expect(top.getByRole("button", { name: /Página/ })).toHaveCount(0)
+
     const carritos = seccion(page, "Carritos abandonados")
     await expect(carritos).toContainText("Invitado")
     await expect(carritos).toContainText("Ana Díaz")
