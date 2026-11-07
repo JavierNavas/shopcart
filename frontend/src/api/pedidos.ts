@@ -14,6 +14,12 @@ export const ESTADOS_PEDIDO = [
 
 export type EstadoPedido = (typeof ESTADOS_PEDIDO)[number]
 
+export interface ClienteDePedido {
+  idUsuario: number
+  nombre: string
+  correo: string
+}
+
 export interface PedidoEnLista {
   idPedido: number
   numeroPedido: string
@@ -21,6 +27,7 @@ export interface PedidoEnLista {
   total: number
   cantidadArticulos: number
   creadoEn: string
+  cliente: ClienteDePedido
 }
 
 export interface LineaPedido {
@@ -69,6 +76,10 @@ export interface ConsultaPedidos {
   page: number
   pageSize: number
   estado?: EstadoPedido
+  idCliente?: number
+  /** ISO 8601 con zona. `desde` se incluye y `hasta` se excluye. */
+  desde?: string
+  hasta?: string
 }
 
 export interface PaginaPedidos {

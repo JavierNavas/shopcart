@@ -32,7 +32,7 @@ const conToken = (token: string, extra = {}) => ({
 
 /** Compra completa por el API: cada prueba trabaja con un cliente y un pedido propios. */
 async function crearPedido(page: Page, request: APIRequestContext) {
-  const { producto, variante } = await productoConExistencia(page)
+  const { variante } = await productoConExistencia(page)
   const cuenta = { correo: correoNuevo(), contrasena: "Segura1234" }
   const apellidos = `Operación ${Math.floor(Math.random() * 1e8)}`
   await request.post("/api/auth/registro", {
