@@ -748,6 +748,35 @@ test.describe("mis pedidos", etiqueta, () => {
     return { idPedido, producto, variante }
   }
 
+  for (const ancho of [820, 390]) {
+    test(`la compra completa cabe a ${ancho} px`, async ({ page }) => {
+      await page.setViewportSize({ width: ancho, height: 900 })
+      const sinDesborde = async () => {
+        await page.waitForLoadState("networkidle")
+        const sobrante = await page.evaluate(() => {
+          const raiz = document.documentElement
+          return raiz.scrollWidth - raiz.clientWidth
+        })
+        expect(sobrante, page.url()).toBeLessThanOrEqual(0)
+      }
+      const { producto } = await productoConExistencia(page)
+
+      await clienteListoParaPagar(page, producto)
+      await sinDesborde()
+      await page.goto("/checkout")
+      await sinDesborde()
+      await page.getByRole("button", { name: "Reservar y pagar" }).click()
+      await expect(botonPagar(page)).toBeVisible()
+      await sinDesborde()
+      await pagar(page)
+      await expect(encabezadoPedido(page)).toBeVisible()
+      await sinDesborde()
+      await page.goto("/mis-pedidos")
+      await expect(filtroEstado(page)).toBeVisible()
+      await sinDesborde()
+    })
+  }
+
   /** El operador mueve el pedido por el API, en otra sesión, como pasaría en la tienda. */
   async function avanzar(
     request: APIRequestContext,
