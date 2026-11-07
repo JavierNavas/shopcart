@@ -68,9 +68,27 @@ export interface CambioDeEstado {
   fecha: string
 }
 
+export interface Devolucion {
+  idDevolucion: number
+  motivo: string
+  montoReintegro: number
+  creadoEn: string
+  lineas: {
+    idPedidoDetalle: number
+    cantidad: number
+    montoReintegro: number
+  }[]
+}
+
 export interface PedidoDetalle extends Pedido {
   cliente: ClienteDePedido
   historial: CambioDeEstado[]
+  devoluciones: Devolucion[]
+}
+
+export interface DatosDevolucion {
+  motivo: string
+  lineas: { idPedidoDetalle: number; cantidad: number }[]
 }
 
 export interface ConsultaPedidos {
@@ -112,6 +130,17 @@ export async function cambiarEstadoPedido(
   const { data } = await cliente.post<{ pedido: PedidoDetalle }>(
     `/pedidos/${idPedido}/estado`,
     { estado, comentario }
+  )
+  return data.pedido
+}
+
+export async function registrarDevolucion(
+  idPedido: number,
+  datos: DatosDevolucion
+) {
+  const { data } = await cliente.post<{ pedido: PedidoDetalle }>(
+    `/pedidos/${idPedido}/devoluciones`,
+    datos
   )
   return data.pedido
 }

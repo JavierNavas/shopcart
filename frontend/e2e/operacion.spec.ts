@@ -720,7 +720,7 @@ test.describe("devoluciones", etiqueta, () => {
         dialogo(page).getByText("Escribe un entero de 0 a 2")
       ).toBeVisible()
     }
-    await page.getByRole("button", { name: "Volver" }).click()
+    await page.getByRole("button", { name: "Volver", exact: true }).click()
     await expect(estadoActual(page)).toHaveText("Entregado")
   })
 
@@ -830,15 +830,21 @@ test.describe("devoluciones", etiqueta, () => {
     await unidades(page, pedido.producto).fill("1")
     await dialogo(page).getByLabel("Motivo").fill("Lento")
     await guardar(page)
-    await expect(page.getByRole("button", { name: "Volver" })).toBeDisabled()
+    await expect(
+      page.getByRole("button", { name: "Volver", exact: true })
+    ).toBeDisabled()
     await page.keyboard.press("Escape")
     // Más que la animación de salida: si se cerrara, el botón ya no estaría.
     await page.waitForTimeout(500)
-    await expect(page.getByRole("button", { name: "Volver" })).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: "Volver", exact: true })
+    ).toBeVisible()
     soltar()
 
     await expect(estadoActual(page)).toHaveText("Devuelto parcialmente")
-    await expect(page.getByRole("button", { name: "Volver" })).toBeHidden()
+    await expect(
+      page.getByRole("button", { name: "Volver", exact: true })
+    ).toBeHidden()
   })
 
   test("el diálogo cabe a 390 px", async ({ page, request }) => {

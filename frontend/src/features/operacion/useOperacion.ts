@@ -9,6 +9,8 @@ import { useSearchParams } from "react-router"
 import {
   cambiarEstadoPedido,
   listarPedidos,
+  registrarDevolucion,
+  type DatosDevolucion,
   type EstadoPedido,
 } from "@/api/pedidos"
 import { useRefrescarCatalogo } from "@/features/admin/useRefrescarCatalogo"
@@ -34,19 +36,35 @@ interface CambioDeEstado {
   comentario?: string
 }
 
-export function useCambiarEstado(idPedido: number) {
+/** También al fallar: si otra persona ya lo movió, hay que mostrar el estado real. */
+function useRefrescarPedidos() {
   const consultas = useQueryClient()
   const refrescarCatalogo = useRefrescarCatalogo()
+
+  return () =>
+    Promise.all([
+      consultas.invalidateQueries({ queryKey: ["pedidos"] }),
+      refrescarCatalogo(),
+    ])
+}
+
+export function useCambiarEstado(idPedido: number) {
+  const refrescar = useRefrescarPedidos()
 
   return useMutacionUnica({
     mutationFn: ({ estado, comentario }: CambioDeEstado) =>
       cambiarEstadoPedido(idPedido, estado, comentario),
-    // También al fallar: si otra persona ya lo movió, hay que mostrar el estado real.
-    onSettled: () =>
-      Promise.all([
-        consultas.invalidateQueries({ queryKey: ["pedidos"] }),
-        refrescarCatalogo(),
-      ]),
+    onSettled: () => refrescar(),
+  })
+}
+
+export function useRegistrarDevolucion(idPedido: number) {
+  const refrescar = useRefrescarPedidos()
+
+  return useMutacionUnica({
+    mutationFn: (datos: DatosDevolucion) =>
+      registrarDevolucion(idPedido, datos),
+    onSettled: () => refrescar(),
   })
 }
 
