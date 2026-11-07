@@ -468,3 +468,300 @@ test.describe("usuarios", etiqueta, () => {
     })
   }
 })
+
+test.describe("cupones", etiqueta, () => {
+  const ruta = "/panel/cupones"
+  const fila = (page: Page, codigo: string) =>
+    page.getByRole("row").filter({ hasText: codigo })
+  const abrirCon = (page: Page, codigo: string) =>
+    abrir(page, `${ruta}?q=${codigo}`, "Cupones")
+  const dialogoDe = (page: Page, titulo: string) =>
+    page.getByRole("dialog", { name: titulo })
+
+  async function llenar(page: Page, codigo: string) {
+    await page.getByRole("button", { name: "Nuevo cupón" }).click()
+    const dialogo = dialogoDe(page, "Nuevo cupón")
+    await dialogo.getByLabel("Código").fill(codigo)
+    await dialogo.getByLabel("Valor").fill("10")
+    await dialogo.getByLabel("Vigente desde").fill("2026-01-01T00:00")
+    await dialogo.getByLabel("Vigente hasta").fill("2099-12-31T23:59")
+    return dialogo
+  }
+
+  async function leerCupon(request: APIRequestContext, idCupon: number) {
+    const respuesta = await request.get(`/api/admin/cupones/${idCupon}`, {
+      headers: await encabezados(request),
+    })
+    return ((await respuesta.json()) as { cupon: Record<string, unknown> })
+      .cupon
+  }
+
+  test("RF-07: crea un cupón de porcentaje y queda vigente", async ({
+    page,
+  }) => {
+    await abrir(page, ruta, "Cupones")
+    const codigo = `nuevo-${unico()}`.slice(0, 30)
+
+    const dialogo = await llenar(page, codigo)
+    await dialogo.getByRole("button", { name: "Crear cupón" }).click()
+
+    await expect(page.getByText("Cupón creado")).toBeVisible()
+    await expect(dialogo).toBeHidden()
+    await page.goto(`${ruta}?q=${codigo}`)
+    const renglon = fila(page, codigo.toUpperCase())
+    await expect(renglon).toContainText("10 %")
+    await expect(renglon).toContainText("Vigente")
+  })
+
+  test("RF-07: crea un cupón de monto fijo con límites y categoría", async ({
+    page,
+    request,
+  }) => {
+    await abrir(page, ruta, "Cupones")
+    const codigo = `MONTO-${unico()}`.slice(0, 30)
+
+    const dialogo = await llenar(page, codigo)
+    await dialogo.getByRole("radio", { name: "Monto fijo" }).click()
+    await dialogo.getByLabel("Valor").fill("25.50")
+    await dialogo.getByLabel("Monto mínimo").fill("100")
+    await dialogo.getByLabel("Límite total").fill("5")
+    await dialogo.getByLabel("Límite por cliente").fill("1")
+    await dialogo.getByRole("combobox", { name: "Categoría" }).click()
+    const opcion = page.getByRole("option").nth(1)
+    const categoria = (await opcion.textContent()) ?? ""
+    await opcion.click()
+    await dialogo.getByRole("button", { name: "Crear cupón" }).click()
+
+    await expect(page.getByText("Cupón creado")).toBeVisible()
+    await page.goto(`${ruta}?q=${codigo}`)
+    await expect(fila(page, codigo)).toContainText("Q25.50")
+    await expect(fila(page, codigo)).toContainText("0 / 5")
+    await expect(fila(page, codigo)).toContainText(categoria)
+
+    const lista = await request.get(`/api/admin/cupones?q=${codigo}`, {
+      headers: await encabezados(request),
+    })
+    const { items } = (await lista.json()) as {
+      items: { montoMinimo: number; limitePorCliente: number }[]
+    }
+    expect(items[0]).toMatchObject({ montoMinimo: 100, limitePorCliente: 1 })
+  })
+
+  test("RF-07: valida el formulario y avisa si el código ya existe", async ({
+    page,
+    request,
+  }) => {
+    const { codigo } = await crearCupon(request)
+    await abrir(page, ruta, "Cupones")
+
+    await page.getByRole("button", { name: "Nuevo cupón" }).click()
+    const dialogo = dialogoDe(page, "Nuevo cupón")
+    await dialogo.getByRole("button", { name: "Crear cupón" }).click()
+    await expect(dialogo.getByText(/De 3 a 30 letras/)).toBeVisible()
+    await expect(dialogo.getByText("Escribe un monto")).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(dialogo).toBeHidden()
+
+    const segundo = await llenar(page, codigo)
+    await segundo.getByLabel("Valor").fill("150")
+    await segundo.getByLabel("Vigente hasta").fill("2025-01-01T00:00")
+    await segundo.getByRole("button", { name: "Crear cupón" }).click()
+    await expect(segundo.getByText(/no puede pasar de 100/)).toBeVisible()
+    await expect(segundo.getByText(/posterior/)).toBeVisible()
+
+    await segundo.getByLabel("Valor").fill("10")
+    await segundo.getByLabel("Vigente hasta").fill("2099-12-31T23:59")
+    await segundo.getByRole("button", { name: "Crear cupón" }).click()
+    await expect(segundo.getByText(/Ya existe un cupón/)).toBeVisible()
+    await expect(segundo).toBeVisible()
+  })
+
+  test("RF-07: al editar conserva el código, la hora y la categoría", async ({
+    page,
+    request,
+  }) => {
+    const { codigo, idCupon } = await crearCupon(request, {
+      vigenteHasta: "2099-06-15T17:45:30-06:00",
+      limiteTotal: 9,
+    })
+    const antes = await leerCupon(request, idCupon)
+    await abrirCon(page, codigo)
+
+    await page.getByRole("button", { name: `Editar ${codigo}` }).click()
+    const dialogo = dialogoDe(page, `Editar ${codigo}`)
+    await expect(dialogo.getByLabel("Código")).toBeDisabled()
+    await expect(dialogo.getByLabel("Vigente hasta")).toHaveValue(
+      "2099-06-15T17:45:30"
+    )
+    await dialogo.getByLabel("Valor").fill("15")
+    await dialogo.getByRole("button", { name: "Guardar" }).click()
+
+    await expect(dialogo).toBeHidden()
+    await expect(fila(page, codigo)).toContainText("15 %")
+    const despues = await leerCupon(request, idCupon)
+    expect(despues).toMatchObject({
+      valor: 15,
+      codigo,
+      vigenteDesde: antes.vigenteDesde,
+      vigenteHasta: antes.vigenteHasta,
+      limiteTotal: 9,
+    })
+  })
+
+  test("RF-07: desactiva desde la edición y filtra inactivos", async ({
+    page,
+    request,
+  }) => {
+    const { codigo } = await crearCupon(request)
+    await abrirCon(page, codigo)
+
+    await page.getByRole("button", { name: `Editar ${codigo}` }).click()
+    const dialogo = dialogoDe(page, `Editar ${codigo}`)
+    await dialogo.getByRole("checkbox", { name: "Cupón activo" }).click()
+    await dialogo.getByRole("button", { name: "Guardar" }).click()
+    await expect(fila(page, codigo)).toContainText("Inactivo")
+
+    await page.getByRole("combobox", { name: "Filtrar por estado" }).click()
+    await page.getByRole("option", { name: "Inactivos" }).click()
+    await expect(page).toHaveURL(/activo=false/)
+    await expect(fila(page, codigo)).toBeVisible()
+
+    await page.reload()
+    await expect(fila(page, codigo)).toContainText("Inactivo")
+    await expect(
+      page.getByRole("combobox", { name: "Filtrar por estado" })
+    ).toContainText("Inactivos")
+  })
+
+  test("muestra si está programado o vencido", async ({ page, request }) => {
+    const programado = await crearCupon(request, {
+      codigo: `PROG${unico()}`.slice(0, 30),
+      vigenteDesde: "2098-01-01T00:00:00-06:00",
+    })
+    await abrirCon(page, programado.codigo)
+    await expect(fila(page, programado.codigo)).toContainText("Programado")
+
+    const vencido = await crearCupon(request, {
+      vigenteDesde: "2020-01-01T00:00:00-06:00",
+      vigenteHasta: "2020-02-01T00:00:00-06:00",
+    })
+    await page.goto(`${ruta}?q=${vencido.codigo}`)
+    await expect(fila(page, vencido.codigo)).toContainText("Vencido")
+  })
+
+  test("elimina un cupón sin usos tras confirmar", async ({
+    page,
+    request,
+  }) => {
+    const { codigo } = await crearCupon(request)
+    await abrirCon(page, codigo)
+
+    await page.getByRole("button", { name: `Eliminar ${codigo}` }).click()
+    await page.getByRole("button", { name: "Volver" }).click()
+    await expect(fila(page, codigo)).toBeVisible()
+
+    await page.getByRole("button", { name: `Eliminar ${codigo}` }).click()
+    await page.getByRole("button", { name: "Sí, eliminar" }).click()
+
+    await expect(page.getByText("Cupón eliminado")).toBeVisible()
+    await expect(fila(page, codigo)).toHaveCount(0)
+  })
+
+  test("si ya tenía usos avisa que solo se desactivó", async ({
+    page,
+    request,
+  }) => {
+    const { codigo } = await crearCupon(request)
+    await abrirCon(page, codigo)
+    await page.route("**/api/admin/cupones/*", (ruta) =>
+      ruta.request().method() === "DELETE"
+        ? ruta.fulfill({ json: { accion: "DESACTIVADO" } })
+        : ruta.continue()
+    )
+
+    await page.getByRole("button", { name: `Eliminar ${codigo}` }).click()
+    await page.getByRole("button", { name: "Sí, eliminar" }).click()
+
+    await expect(page.getByText(/se desactivó/)).toBeVisible()
+  })
+
+  test("muestra el motivo si el servidor rechaza el cambio", async ({
+    page,
+    request,
+  }) => {
+    const { codigo } = await crearCupon(request)
+    await abrirCon(page, codigo)
+    await page.route("**/api/admin/cupones/*", (ruta) =>
+      ruta.fulfill({
+        status: 422,
+        json: {
+          error: {
+            code: "VALIDACION",
+            message: "El límite total no puede ser menor que los usos actuales",
+          },
+        },
+      })
+    )
+
+    await page.getByRole("button", { name: `Editar ${codigo}` }).click()
+    const dialogo = dialogoDe(page, `Editar ${codigo}`)
+    await dialogo.getByRole("button", { name: "Guardar" }).click()
+
+    await expect(dialogo.getByText(/usos actuales/)).toBeVisible()
+    await expect(dialogo).toBeVisible()
+  })
+
+  test("mientras se guarda el diálogo no se cierra", async ({
+    page,
+    request,
+  }) => {
+    const { codigo } = await crearCupon(request)
+    await abrirCon(page, codigo)
+    let soltar = () => {}
+    const espera = new Promise<void>((resolver) => {
+      soltar = resolver
+    })
+    await page.route("**/api/admin/cupones/*", async (ruta) => {
+      await espera
+      await ruta.continue()
+    })
+
+    await page.getByRole("button", { name: `Editar ${codigo}` }).click()
+    const dialogo = dialogoDe(page, `Editar ${codigo}`)
+    await dialogo.getByRole("button", { name: "Guardar" }).click()
+    await expect(dialogo.getByRole("button", { name: "Volver" })).toBeDisabled()
+    await page.keyboard.press("Escape")
+    await page.waitForTimeout(500)
+    await expect(dialogo).toBeVisible()
+    soltar()
+
+    await expect(dialogo).toBeHidden()
+  })
+
+  test("el operador no entra a cupones", async ({ page }) => {
+    await entrar(page, OPERADOR)
+    await expect(page).toHaveURL(/\/panel/)
+    await page.goto(ruta)
+
+    await expect(
+      page.getByRole("heading", { name: "Cupones", level: 1 })
+    ).toHaveCount(0)
+    await expect(page).not.toHaveURL(/cupones/)
+  })
+
+  for (const ancho of [390, 820]) {
+    test(`a ${ancho} px no desborda y las acciones se alcanzan`, async ({
+      page,
+      request,
+    }) => {
+      const { codigo } = await crearCupon(request)
+      await page.setViewportSize({ width: ancho, height: 800 })
+      await abrirCon(page, codigo)
+
+      await expect(
+        page.getByRole("button", { name: `Eliminar ${codigo}` })
+      ).toBeInViewport({ ratio: 1 })
+      await sinDesborde(page)
+    })
+  }
+})
