@@ -12,6 +12,8 @@ const LISTADOS = [
   'SP_Cupones_Listar',
   'SP_Pedidos_Listar',
   'SP_Reportes_CarritosAbandonados',
+  'SP_Usuarios_Listar',
+  'SP_Catalogo_BuscarProductos',
 ];
 
 let app: sql.ConnectionPool;
@@ -27,7 +29,9 @@ describe.each(LISTADOS)('%s', (sp) => {
   it.each(['OrdenarPor', 'Direccion'])('rechaza @%s nulo', async (parametro) => {
     await esperarErrorSql(
       ejecutarSp(app, sp, {
-        IDUsuarioAccion: { type: sql.Int, value: idAdmin },
+        ...(sp !== 'SP_Catalogo_BuscarProductos' && {
+          IDUsuarioAccion: { type: sql.Int, value: idAdmin },
+        }),
         [parametro]: { type: sql.VarChar(20), value: null },
       }),
       50001,
