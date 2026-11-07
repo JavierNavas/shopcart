@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import type { Cupon } from "@/api/cupones"
 
 import {
+  conservarVigencia,
   cuponAFormulario,
   esquemaCupon,
   FORMULARIO_CUPON_VACIO,
@@ -87,6 +88,13 @@ describe("formulario de cupón", () => {
     expect(errores(fin).vigenteHasta).toMatch(/posterior/)
   })
 
+  it("rechaza un año que con la zona horaria se saldría del calendario", () => {
+    expect(errores({ vigenteHasta: "9999-12-31T23:00" }).vigenteHasta).toBe(
+      "Escribe una fecha válida"
+    )
+    expect(errores({ vigenteHasta: "9998-12-31T23:00" })).toEqual({})
+  })
+
   it("rechaza el año a medio escribir y una fecha vacía", () => {
     expect(errores({ vigenteDesde: "0002-01-01T00:00" }).vigenteDesde).toBe(
       "Escribe una fecha válida"
@@ -131,6 +139,23 @@ describe("cupón a formulario", () => {
       limitePorCliente: "2",
       idCategoria: "7",
       activo: false,
+    })
+  })
+
+  it("conserva los milisegundos de una fecha que nadie tocó", () => {
+    const original = {
+      ...cupon,
+      vigenteDesde: "2026-11-14T14:32:52.775Z",
+      vigenteHasta: "2027-11-07T14:32:52.775Z",
+    }
+    const datos = esquemaCupon.parse({
+      ...cuponAFormulario(original),
+      vigenteHasta: "2027-12-01T00:00",
+    })
+
+    expect(conservarVigencia(datos, original)).toMatchObject({
+      vigenteDesde: "2026-11-14T14:32:52.775Z",
+      vigenteHasta: "2027-12-01T00:00:00-06:00",
     })
   })
 

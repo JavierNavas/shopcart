@@ -272,6 +272,7 @@ test.describe("usuarios", etiqueta, () => {
     await dialogo.getByRole("radio", { name: "Operador" }).click()
     await dialogo.getByRole("button", { name: "Guardar" }).click()
 
+    await expect(page.getByText("Rol actualizado")).toBeVisible()
     await expect(fila(page, cuenta.correo)).toContainText("Operador")
     expect(await entra(request, cuenta)).toBe("OPERADOR")
   })
@@ -287,6 +288,7 @@ test.describe("usuarios", etiqueta, () => {
       .getByRole("button", { name: `Desactivar ${cuenta.correo}` })
       .click()
     await page.getByRole("button", { name: "Sí, desactivar" }).click()
+    await expect(page.getByText("Cuenta desactivada")).toBeVisible()
     await expect(fila(page, cuenta.correo)).toContainText("Inactivo")
     expect(await entra(request, cuenta)).toBeNull()
 
@@ -294,6 +296,65 @@ test.describe("usuarios", etiqueta, () => {
     await page.getByRole("button", { name: "Sí, activar" }).click()
     await expect(fila(page, cuenta.correo)).toContainText("Activo")
     expect(await entra(request, cuenta)).toBe("CLIENTE")
+  })
+
+  test("si la respuesta de crear falla, la lista muestra lo que sí quedó", async ({
+    page,
+  }) => {
+    await abrir(page, ruta, "Usuarios")
+    await page.route("**/api/usuarios", async (ruta) => {
+      if (ruta.request().method() !== "POST") return ruta.continue()
+      await ruta.fetch()
+      await ruta.fulfill({
+        status: 500,
+        json: { error: { code: "ERROR_INTERNO", message: "Falló" } },
+      })
+    })
+    const correo = correoNuevo()
+
+    await page.getByRole("button", { name: "Nuevo usuario" }).click()
+    const dialogo = page.getByRole("dialog", { name: "Nuevo usuario" })
+    await dialogo.getByLabel("Nombres").fill("Luis")
+    await dialogo.getByLabel("Apellidos").fill("Pérez")
+    await dialogo.getByLabel("Correo").fill(correo)
+    await dialogo.getByLabel("Contraseña").fill("Segura1234")
+    await dialogo.getByRole("button", { name: "Crear usuario" }).click()
+    await expect(dialogo.getByText("Falló")).toBeVisible()
+    await dialogo.getByRole("button", { name: "Volver" }).click()
+
+    await expect(fila(page, correo)).toBeVisible()
+  })
+
+  test("muestra en su campo el error que devuelve el API", async ({ page }) => {
+    await abrir(page, ruta, "Usuarios")
+    await page.route("**/api/usuarios", (ruta) =>
+      ruta.request().method() === "POST"
+        ? ruta.fulfill({
+            status: 400,
+            json: {
+              error: {
+                code: "VALIDACION",
+                message: "Los datos enviados no son válidos",
+                details: [{ campo: "body.apellidos", mensaje: "Rechazado" }],
+              },
+            },
+          })
+        : ruta.continue()
+    )
+
+    await page.getByRole("button", { name: "Nuevo usuario" }).click()
+    const dialogo = page.getByRole("dialog", { name: "Nuevo usuario" })
+    await dialogo.getByLabel("Nombres").fill("Luis")
+    await dialogo.getByLabel("Apellidos").fill("Pérez")
+    await dialogo.getByLabel("Correo").fill(correoNuevo())
+    await dialogo.getByLabel("Contraseña").fill("Segura1234")
+    await dialogo.getByRole("button", { name: "Crear usuario" }).click()
+
+    await expect(dialogo.getByText("Rechazado")).toBeVisible()
+    await expect(dialogo.getByLabel("Apellidos")).toHaveAttribute(
+      "aria-invalid",
+      "true"
+    )
   })
 
   test("volver en la confirmación no cambia nada", async ({
@@ -682,6 +743,112 @@ test.describe("cupones", etiqueta, () => {
     await page.getByRole("button", { name: "Sí, eliminar" }).click()
 
     await expect(page.getByText(/se desactivó/)).toBeVisible()
+  })
+
+  test("guardar sin tocar las fechas no las altera y registra solo lo cambiado", async ({
+    page,
+    request,
+  }) => {
+    const { codigo, idCupon } = await crearCupon(request, {
+      vigenteDesde: "2026-01-01T00:00:00.775-06:00",
+      vigenteHasta: "2099-01-01T00:00:00.775-06:00",
+    })
+    const antes = await leerCupon(request, idCupon)
+    await abrirCon(page, codigo)
+
+    await page.getByRole("button", { name: `Editar ${codigo}` }).click()
+    const dialogo = dialogoDe(page, `Editar ${codigo}`)
+    await dialogo.getByRole("checkbox", { name: "Cupón activo" }).click()
+    await dialogo.getByRole("button", { name: "Guardar" }).click()
+    await expect(fila(page, codigo)).toContainText("Inactivo")
+
+    expect(await leerCupon(request, idCupon)).toMatchObject({
+      vigenteDesde: antes.vigenteDesde,
+      vigenteHasta: antes.vigenteHasta,
+    })
+    await page.goto("/panel/bitacora?modulo=Cupones&accion=DESACTIVAR")
+    await expect(
+      page.getByRole("row").filter({ hasText: `#${idCupon}` })
+    ).toBeVisible()
+  })
+
+  test("reabrir el diálogo muestra los datos del cupón elegido", async ({
+    page,
+    request,
+  }) => {
+    const a = await crearCupon(request, { valor: 11 })
+    const b = await crearCupon(request, { valor: 22 })
+    await abrir(page, ruta, "Cupones")
+    await page.getByRole("button", { name: `Editar ${a.codigo}` }).click()
+    await expect(
+      dialogoDe(page, `Editar ${a.codigo}`).getByLabel("Valor (%)")
+    ).toHaveValue("11.00")
+
+    // Sin esperar la animación de salida: el formulario anterior sigue montado.
+    await page.evaluate((codigo) => {
+      const boton = (nombre: string) =>
+        [...document.querySelectorAll("button")].find(
+          (b) =>
+            b.textContent === nombre || b.getAttribute("aria-label") === nombre
+        )
+      boton("Volver")?.click()
+      boton(`Editar ${codigo}`)?.click()
+    }, b.codigo)
+
+    await expect(
+      dialogoDe(page, `Editar ${b.codigo}`).getByLabel("Valor (%)")
+    ).toHaveValue("22.00")
+  })
+
+  test("si falla eliminar lo dice, no que falló guardar", async ({
+    page,
+    request,
+  }) => {
+    const { codigo } = await crearCupon(request)
+    await abrirCon(page, codigo)
+    await page.route("**/api/admin/cupones/*", (ruta) =>
+      ruta.fulfill({
+        status: 404,
+        json: {
+          error: { code: "NO_ENCONTRADO", message: "El cupón no existe" },
+        },
+      })
+    )
+
+    await page.getByRole("button", { name: `Eliminar ${codigo}` }).click()
+    await page.getByRole("button", { name: "Sí, eliminar" }).click()
+
+    await expect(page.getByText("No se pudo eliminar")).toBeVisible()
+  })
+
+  test("muestra en su campo el error que devuelve el API", async ({
+    page,
+    request,
+  }) => {
+    const { codigo } = await crearCupon(request)
+    await abrirCon(page, codigo)
+    await page.route("**/api/admin/cupones/*", (ruta) =>
+      ruta.fulfill({
+        status: 400,
+        json: {
+          error: {
+            code: "VALIDACION",
+            message: "Los datos enviados no son válidos",
+            details: [{ campo: "body.limiteTotal", mensaje: "Rechazado" }],
+          },
+        },
+      })
+    )
+
+    await page.getByRole("button", { name: `Editar ${codigo}` }).click()
+    const dialogo = dialogoDe(page, `Editar ${codigo}`)
+    await dialogo.getByRole("button", { name: "Guardar" }).click()
+
+    await expect(dialogo.getByText("Rechazado")).toBeVisible()
+    await expect(dialogo.getByLabel("Límite total")).toHaveAttribute(
+      "aria-invalid",
+      "true"
+    )
   })
 
   test("muestra el motivo si el servidor rechaza el cambio", async ({

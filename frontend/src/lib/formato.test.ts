@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest"
 import {
   contarArticulos,
   contarProductos,
+  formatearDia,
   formatearFecha,
   formatearPrecio,
   formatearTiempo,
@@ -41,6 +42,12 @@ describe("formatearPrecio", () => {
     [1000000, "Q1,000,000.00"],
   ])("%d se muestra como %s", (monto, texto) => {
     expect(formatearPrecio(monto)).toBe(texto)
+  })
+})
+
+describe("formatearDia", () => {
+  it("usa el día de Guatemala, aunque en UTC ya sea el siguiente", () => {
+    expect(formatearDia("2026-01-01T05:59:59.000Z")).toMatch(/^31 dic\.? 2025$/)
   })
 })
 
