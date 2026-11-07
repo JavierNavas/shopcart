@@ -295,6 +295,8 @@ test.describe("RF-04 carrito", { tag: "@carrito" }, () => {
     await agregarDesdeDetalle(page, producto)
     await enlaceCarrito(page).click()
     await expect(lineas(page)).toHaveCount(1)
+    // El foco se une a una lectura en curso: esa respondería bien y no habría falla.
+    await page.waitForLoadState("networkidle")
 
     await page.route("**/api/carrito", (ruta) => ruta.fulfill({ status: 503 }))
     await page.evaluate(() =>
