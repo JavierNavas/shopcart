@@ -321,7 +321,7 @@ BEGIN
         THROW 50003, 'PERMISO_DENEGADO|Usuario inactivo', 1;
     IF @Pagina < 1 OR @TamanoPagina NOT BETWEEN 1 AND 100
         THROW 50001, 'VALIDACION|Paginación no válida', 1;
-    IF @OrdenarPor NOT IN ('NumeroPedido', 'Total', 'CreadoEn') OR @Direccion NOT IN ('ASC', 'DESC')
+    IF ISNULL(@OrdenarPor, '') NOT IN ('NumeroPedido', 'Total', 'CreadoEn') OR ISNULL(@Direccion, '') NOT IN ('ASC', 'DESC')
         THROW 50001, 'VALIDACION|Orden no permitido', 1;
     IF @Rol = 'CLIENTE'
         SET @IDCliente = @IDUsuarioAccion;

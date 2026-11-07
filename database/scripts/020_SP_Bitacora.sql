@@ -59,7 +59,7 @@ BEGIN
         THROW 50001, 'VALIDACION|La fecha inicial no puede ser posterior a la final', 1;
     IF ISNULL(@Pagina, 0) < 1 OR ISNULL(@TamanoPagina, 0) NOT BETWEEN 1 AND 100
         THROW 50001, 'VALIDACION|Paginación no válida', 1;
-    IF @OrdenarPor NOT IN ('Fecha', 'Modulo', 'Accion') OR @Direccion NOT IN ('ASC', 'DESC')
+    IF ISNULL(@OrdenarPor, '') NOT IN ('Fecha', 'Modulo', 'Accion') OR ISNULL(@Direccion, '') NOT IN ('ASC', 'DESC')
         THROW 50001, 'VALIDACION|Orden no permitido', 1;
 
     -- Filtros opcionales: RECOMPILE deja usar IX_Bitacora_Modulo_Fecha o IX_Bitacora_Entidad_IDEntidad según lo que llegue.

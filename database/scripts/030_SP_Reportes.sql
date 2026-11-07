@@ -266,7 +266,7 @@ BEGIN
         THROW 50001, 'VALIDACION|Las horas sin actividad deben estar entre 1 y 8760', 1;
     IF ISNULL(@Pagina, 0) < 1 OR ISNULL(@TamanoPagina, 0) NOT BETWEEN 1 AND 100
         THROW 50001, 'VALIDACION|Paginación no válida', 1;
-    IF @OrdenarPor NOT IN ('UltimaActividadEn', 'Subtotal', 'CantidadArticulos') OR @Direccion NOT IN ('ASC', 'DESC')
+    IF ISNULL(@OrdenarPor, '') NOT IN ('UltimaActividadEn', 'Subtotal', 'CantidadArticulos') OR ISNULL(@Direccion, '') NOT IN ('ASC', 'DESC')
         THROW 50001, 'VALIDACION|Orden no permitido', 1;
 
     DECLARE @Limite DATETIME2(3) = DATEADD(HOUR, -@Horas, SYSUTCDATETIME());

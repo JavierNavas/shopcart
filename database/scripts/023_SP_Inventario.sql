@@ -225,7 +225,7 @@ BEGIN
         THROW 50003, 'PERMISO_DENEGADO|Solo operadores y administradores consultan existencias', 1;
     IF @Pagina < 1 OR @TamanoPagina NOT BETWEEN 1 AND 100
         THROW 50001, 'VALIDACION|Página o tamaño de página fuera de rango', 1;
-    IF @OrdenarPor NOT IN ('SKU', 'NombreProducto', 'ExistenciaDisponible') OR @Direccion NOT IN ('ASC', 'DESC')
+    IF ISNULL(@OrdenarPor, '') NOT IN ('SKU', 'NombreProducto', 'ExistenciaDisponible') OR ISNULL(@Direccion, '') NOT IN ('ASC', 'DESC')
         THROW 50001, 'VALIDACION|Orden no permitido', 1;
 
     DECLARE @Patron NVARCHAR(310) = CASE WHEN NULLIF(TRIM(@Busqueda), N'') IS NULL THEN NULL ELSE

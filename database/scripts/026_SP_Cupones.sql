@@ -258,7 +258,7 @@ BEGIN
         THROW 50003, 'PERMISO_DENEGADO|Solo un administrador gestiona cupones', 1;
     IF @Pagina < 1 OR @TamanoPagina NOT BETWEEN 1 AND 100
         THROW 50001, 'VALIDACION|Paginación no válida', 1;
-    IF @OrdenarPor NOT IN ('Codigo', 'VigenteHasta', 'UsosActuales', 'CreadoEn') OR @Direccion NOT IN ('ASC', 'DESC')
+    IF ISNULL(@OrdenarPor, '') NOT IN ('Codigo', 'VigenteHasta', 'UsosActuales', 'CreadoEn') OR ISNULL(@Direccion, '') NOT IN ('ASC', 'DESC')
         THROW 50001, 'VALIDACION|Orden no permitido', 1;
 
     DECLARE @Patron NVARCHAR(310) = CASE WHEN NULLIF(TRIM(@Texto), N'') IS NULL THEN NULL ELSE
