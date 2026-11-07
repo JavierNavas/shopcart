@@ -8,12 +8,16 @@ import { useSearchParams } from "react-router"
 
 import {
   listarExistencias,
+  listarKardex,
   registrarMovimiento,
+  verificarKardex,
   type DatosMovimiento,
   type TipoMovimiento,
 } from "@/api/inventario"
 import { useRefrescarCatalogo } from "@/features/admin/useRefrescarCatalogo"
 import { useMutacionUnica } from "@/lib/useMutacionUnica"
+
+import { MOVIMIENTOS_POR_PAGINA } from "./filtrosKardex"
 
 import {
   aConsultaExistencias,
@@ -42,6 +46,40 @@ export function useFiltrosInventario() {
     cambiar: (cambios: Partial<FiltrosInventario>) =>
       setParams(escribirFiltrosInventario({ ...filtros, page: 1, ...cambios })),
   }
+}
+
+export const useKardex = (idVariante: number | null, page: number) =>
+  useQuery({
+    queryKey: [...CLAVE, "kardex", idVariante, page],
+    queryFn: () => listarKardex(idVariante!, page, MOVIMIENTOS_POR_PAGINA),
+    enabled: idVariante !== null,
+    placeholderData: keepPreviousData,
+    networkMode: "always",
+  })
+
+export const useVerificacionKardex = () =>
+  useQuery({
+    queryKey: [...CLAVE, "verificacion"],
+    queryFn: verificarKardex,
+    networkMode: "always",
+  })
+
+/** El API de kardex no trae la variante: se busca por SKU y se confirma con el id de la ruta. */
+export function useVarianteDeKardex(idVariante: number, sku: string | null) {
+  const { data } = useQuery({
+    queryKey: [...CLAVE, "variante", sku],
+    queryFn: () =>
+      listarExistencias({
+        busqueda: sku!,
+        soloAgotados: false,
+        page: 1,
+        pageSize: 100,
+      }),
+    enabled: Boolean(sku),
+    networkMode: "always",
+  })
+
+  return data?.items.find((v) => v.idVariante === idVariante)
 }
 
 interface Movimiento {

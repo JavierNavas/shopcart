@@ -57,3 +57,52 @@ export async function registrarMovimiento(
   )
   return data.existencia
 }
+
+export interface MovimientoKardex {
+  idKardex: number
+  fecha: string
+  tipo: string
+  nombreTipo: string
+  cantidad: number
+  existenciaAnterior: number
+  existenciaResultante: number
+  motivo: string | null
+  idUsuario: number | null
+  usuario: string | null
+  idPedido: number | null
+  idDevolucion: number | null
+}
+
+export interface PaginaKardex {
+  items: MovimientoKardex[]
+  page: number
+  pageSize: number
+  total: number
+}
+
+export async function listarKardex(
+  idVariante: number,
+  page: number,
+  pageSize: number
+) {
+  const { data } = await cliente.get<PaginaKardex>(
+    `${BASE}/variantes/${idVariante}/kardex`,
+    { params: { page, pageSize } }
+  )
+  return data
+}
+
+export interface DiferenciaKardex {
+  idVariante: number
+  sku: string
+  existenciaFisica: number
+  sumaKardex: number
+}
+
+export async function verificarKardex() {
+  const { data } = await cliente.get<{
+    cuadra: boolean
+    diferencias: DiferenciaKardex[]
+  }>(`${BASE}/verificacion`)
+  return data
+}

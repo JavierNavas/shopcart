@@ -1,11 +1,12 @@
-import { PackagePlus, Search, SlidersHorizontal } from "lucide-react"
+import { History, PackagePlus, Search, SlidersHorizontal } from "lucide-react"
 import { useId, useState, type FormEvent } from "react"
+import { Link } from "react-router"
 
 import type { ExistenciaVariante, TipoMovimiento } from "@/api/inventario"
 import { Cargando } from "@/components/comunes/Cargando"
 import { DataTable, type Columna } from "@/components/comunes/DataTable"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
@@ -22,6 +23,7 @@ import { datosVigentes } from "@/lib/datosVigentes"
 import { VARIANTES_POR_PAGINA } from "./filtrosInventario"
 import { FormMovimiento } from "./FormMovimiento"
 import { useExistencias, useFiltrosInventario } from "./useInventario"
+import { VerificacionKardex } from "./VerificacionKardex"
 
 const TEXTOS: Record<
   TipoMovimiento,
@@ -132,6 +134,13 @@ export function Inventario() {
           >
             <SlidersHorizontal />
           </Button>
+          <Link
+            to={`/panel/inventario/${v.idVariante}?sku=${encodeURIComponent(v.sku)}`}
+            aria-label={`Ver kardex de ${v.sku}`}
+            className={buttonVariants({ variant: "ghost", size: "icon" })}
+          >
+            <History />
+          </Link>
         </div>
       ),
     },
@@ -140,6 +149,7 @@ export function Inventario() {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="font-heading text-3xl font-bold">Inventario</h1>
+      <VerificacionKardex />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <form role="search" onSubmit={buscar} className="relative sm:flex-1">

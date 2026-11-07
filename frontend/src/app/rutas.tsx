@@ -20,6 +20,7 @@ import { MisPedidos } from "@/features/compra/MisPedidos"
 import { Pago } from "@/features/compra/Pago"
 import { Cuenta } from "@/features/cuenta/Cuenta"
 import { Inventario } from "@/features/inventario/Inventario"
+import { Kardex } from "@/features/inventario/Kardex"
 import { Entrar } from "@/features/sesion/Entrar"
 import { Registro } from "@/features/sesion/Registro"
 import { Catalogo } from "@/features/tienda/Catalogo"
@@ -92,6 +93,10 @@ export const rutas = createBrowserRouter([
               { path: "panel/productos/nuevo", element: <ProductoNuevo /> },
               { path: "panel/productos/:id", element: <ProductoEditar /> },
             ],
+          },
+          {
+            element: <RutaProtegida roles={["ADMIN", "OPERADOR"]} />,
+            children: [{ path: "panel/inventario/:id", element: <Kardex /> }],
           },
         ],
       },
