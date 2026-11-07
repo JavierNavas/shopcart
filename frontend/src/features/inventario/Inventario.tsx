@@ -6,11 +6,11 @@ import type { ExistenciaVariante, TipoMovimiento } from "@/api/inventario"
 import { BuscadorTabla } from "@/components/comunes/BuscadorTabla"
 import { Cargando } from "@/components/comunes/Cargando"
 import { DataTable, type Columna } from "@/components/comunes/DataTable"
+import { DialogoGuardando } from "@/components/comunes/DialogoGuardando"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
-  Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -185,12 +185,10 @@ export function Inventario() {
         />
       )}
 
-      <Dialog
-        open={abierto}
-        onOpenChange={(siguiente, detalles) => {
-          if (registrar.isPending) detalles.cancel()
-          else setAbierto(siguiente)
-        }}
+      <DialogoGuardando
+        abierto={abierto}
+        guardando={registrar.isPending}
+        alCerrar={() => setAbierto(false)}
       >
         <DialogContent>
           {movimiento && (
@@ -216,7 +214,7 @@ export function Inventario() {
             </>
           )}
         </DialogContent>
-      </Dialog>
+      </DialogoGuardando>
     </div>
   )
 }
