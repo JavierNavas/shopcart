@@ -35,7 +35,7 @@ interface CategoriaActual {
 }
 
 /** Las inactivas no se ofrecen, salvo la que el producto ya tiene. */
-function useOpcionesCategoria(actual?: CategoriaActual) {
+export function useOpcionesCategoria(actual?: CategoriaActual) {
   const categorias = useCategoriasAdmin()
   const activas = (categorias.data ?? [])
     .filter((c) => c.activa || c.idCategoria === actual?.idCategoria)
