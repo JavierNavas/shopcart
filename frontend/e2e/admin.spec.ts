@@ -224,7 +224,7 @@ test.describe("productos", etiqueta, () => {
         `/api/admin/catalogo/productos/${producto.idProducto}`,
         {
           headers,
-          data: { idCategoria: 1, nombre, activo: false },
+          data: { idCategoria: 1, nombre, activo: false, versionEdicion: 1 },
         }
       )
       expect(cambio.ok()).toBe(true)
@@ -831,7 +831,7 @@ test.describe("variantes de un producto existente", etiqueta, () => {
 
     const cambio = await request.put(
       `/api/admin/catalogo/variantes/${variantes[0].idVariante}`,
-      { headers, data: { precio: 250, activa: true } }
+      { headers, data: { precio: 250, activa: true, versionEdicion: 1 } }
     )
     expect(cambio.ok()).toBe(true)
     await page.getByRole("button", { name: `Desactivar ${sku}` }).click()
@@ -841,7 +841,7 @@ test.describe("variantes de un producto existente", etiqueta, () => {
     expect(variante).toMatchObject({ precio: 250, activa: false })
   })
 
-  test("RF-02: cambiar el precio desde una pestaña vieja no reactiva la variante", async ({
+  test("RF-02: cambiar el precio desde una pestaña vieja se rechaza y deja reintentar", async ({
     page,
     request,
   }) => {
@@ -851,14 +851,55 @@ test.describe("variantes de un producto existente", etiqueta, () => {
 
     const cambio = await request.put(
       `/api/admin/catalogo/variantes/${variantes[0].idVariante}`,
-      { headers, data: { precio: 100, activa: false } }
+      { headers, data: { precio: 100, activa: false, versionEdicion: 1 } }
     )
     expect(cambio.ok()).toBe(true)
+    await cambiarPrecio(page, sku, "130")
+    await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
+      "Otra persona cambió este dato"
+    )
+    expect(await varianteActual(request, idProducto, headers)).toMatchObject({
+      precio: 100,
+      activa: false,
+    })
+
+    await page.getByRole("button", { name: "Cancelar" }).click()
     await cambiarPrecio(page, sku, "130")
     await expect(fila(page, sku)).toContainText("Q130.00")
 
     const variante = await varianteActual(request, idProducto, headers)
     expect(variante).toMatchObject({ precio: 130, activa: false })
+  })
+
+  test("RF-02: si otra persona guardó el producto, avisa y carga lo más reciente", async ({
+    page,
+    request,
+  }) => {
+    const { idProducto, headers } = await crearProducto(request)
+    await abrir(page, idProducto)
+    const ajeno = nombreNuevo("Ajeno")
+
+    const cambio = await request.put(
+      `/api/admin/catalogo/productos/${idProducto}`,
+      {
+        headers,
+        data: { idCategoria: 1, nombre: ajeno, activo: true, versionEdicion: 1 },
+      }
+    )
+    expect(cambio.ok()).toBe(true)
+    await page.getByLabel("Nombre").fill("Mi cambio")
+    await page.getByRole("button", { name: "Guardar", exact: true }).click()
+
+    await expect(page.getByRole("alert")).toContainText(
+      "Otra persona cambió este dato"
+    )
+    await page.getByRole("button", { name: "Cargar lo más reciente" }).click()
+    await expect(page.getByLabel("Nombre")).toHaveValue(ajeno)
+
+    const propio = nombreNuevo("Propio")
+    await page.getByLabel("Nombre").fill(propio)
+    await page.getByRole("button", { name: "Guardar", exact: true }).click()
+    await expect(page.getByText("Producto guardado")).toBeVisible()
   })
 
   test("RF-02: agrega una variante con atributos", async ({
@@ -1118,7 +1159,7 @@ test.describe("el panel se mantiene al día", etiqueta, () => {
     await expect(page.getByText("Tiene ventas")).toHaveCount(0)
   })
 
-  test("RF-02: editar desde una pestaña vieja no reactiva la categoría", async ({
+  test("RF-02: editar desde una pestaña vieja se rechaza sin pisar el cambio ajeno", async ({
     page,
     request,
   }) => {
@@ -1134,6 +1175,7 @@ test.describe("el panel se mantiene al día", etiqueta, () => {
           nombre: categoria.nombre,
           descripcion: "Original",
           activa: false,
+          versionEdicion: 1,
         },
       }
     )
@@ -1143,11 +1185,13 @@ test.describe("el panel se mantiene al día", etiqueta, () => {
       .click()
     await page.getByLabel("Descripción").fill("Corregida")
     await page.getByRole("button", { name: "Guardar" }).click()
-    await expect(page.getByRole("dialog")).toBeHidden()
 
+    await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
+      "Otra persona cambió este dato"
+    )
     expect(
       await categoriaActual(request, categoria.idCategoria, headers)
-    ).toMatchObject({ descripcion: "Corregida", activa: false })
+    ).toMatchObject({ descripcion: "Original", activa: false })
   })
 
   test("RF-02: desactivar desde una pestaña vieja no revierte un renombrado", async ({
@@ -1163,7 +1207,12 @@ test.describe("el panel se mantiene al día", etiqueta, () => {
       `/api/admin/catalogo/categorias/${categoria.idCategoria}`,
       {
         headers,
-        data: { nombre: renombrada, descripcion: "Otra", activa: true },
+        data: {
+          nombre: renombrada,
+          descripcion: "Otra",
+          activa: true,
+          versionEdicion: 1,
+        },
       }
     )
     expect(cambio.ok()).toBe(true)

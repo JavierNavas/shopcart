@@ -35,6 +35,22 @@ export async function actualizar(
   await request.query(`UPDATE dbo.[${tabla}] SET ${asignaciones.join(', ')} WHERE [${columnaId}] = @id;`);
 }
 
+/** Lo que el formulario habría leído antes de guardar. */
+export async function versionEdicion(
+  admin: sql.ConnectionPool,
+  tabla: 'Categorias' | 'Productos' | 'Variantes' | 'Cupones',
+  columnaId: string,
+  id: number,
+): Promise<number> {
+  const { recordset } = await admin
+    .request()
+    .input('id', id)
+    .query<{ VersionEdicion: number }>(`SELECT VersionEdicion FROM dbo.[${tabla}] WHERE [${columnaId}] = @id;`);
+  const fila = recordset[0];
+  if (!fila) throw new Error(`No existe ${id} en ${tabla}`);
+  return fila.VersionEdicion;
+}
+
 export async function idCatalogo(
   admin: sql.ConnectionPool,
   tabla: 'Roles' | 'EstadosPedido' | 'TiposMovimiento',

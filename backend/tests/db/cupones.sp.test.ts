@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import sql from 'mssql';
 import { conexionAdmin, conexionApp, ejecutarSp, esperarErrorSql } from '../helpers/db.js';
 import { crearUsuarioDirecto, sufijo } from '../helpers/datos.js';
-import { actualizar, crearPedido, crearVariante } from '../helpers/escenario.js';
+import { actualizar, crearPedido, crearVariante, versionEdicion } from '../helpers/escenario.js';
 
 // RF-05: cupones (CRUD con bitácora), aplicación al carrito con rechazos específicos y consumo atómico.
 
@@ -71,6 +71,7 @@ async function actualizarCupon(idCupon: number, d: DatosCupon & { Activo?: boole
     IDCupon: { type: sql.Int, value: idCupon },
     ...parametrosCupon(d),
     Activo: { type: sql.Bit, value: d.Activo ?? true },
+    VersionEdicion: { type: sql.Int, value: await versionEdicion(admin, 'Cupones', 'IDCupon', idCupon) },
   });
   return recordset[0] as CuponFila;
 }

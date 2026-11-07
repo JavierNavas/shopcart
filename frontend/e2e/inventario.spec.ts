@@ -432,7 +432,7 @@ test.describe("entradas y ajustes", etiqueta, () => {
       `/api/admin/catalogo/variantes/${ids[0]}`,
       {
         headers: { Authorization: `Bearer ${await tokenDe(request, ADMIN)}` },
-        data: { precio: 100, activa: false },
+        data: { precio: 100, activa: false, versionEdicion: 1 },
       }
     )
     expect(cambio.ok()).toBe(true)
