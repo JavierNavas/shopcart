@@ -9,6 +9,7 @@ import { EstadoError } from "@/components/comunes/EstadoError"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { AgregarAlCarrito } from "@/features/carrito/AgregarAlCarrito"
 import { formatearPrecio } from "@/lib/formato"
 import { cn } from "@/lib/utils"
 
@@ -136,6 +137,14 @@ function FichaProducto({ producto }: { producto: Producto }) {
               : "Disponible"}
           {` · SKU ${variante.sku}`}
         </p>
+      )}
+
+      {variante && (
+        <AgregarAlCarrito
+          key={variante.idVariante}
+          variante={variante}
+          nombreProducto={producto.nombre}
+        />
       )}
 
       {producto.descripcion && <p>{producto.descripcion}</p>}

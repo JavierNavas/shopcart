@@ -16,6 +16,14 @@ describe("destino al iniciar sesión", () => {
     )
   })
 
+  it("el personal interno no vuelve a una pantalla de compra", () => {
+    expect(destinoTrasEntrar("CLIENTE", "/carrito")).toBe("/carrito")
+    expect(destinoTrasEntrar("OPERADOR", "/carrito")).toBe(
+      rutaInicial("OPERADOR")
+    )
+    expect(destinoTrasEntrar("ADMIN", "/carrito")).toBe(rutaInicial("ADMIN"))
+  })
+
   it("ignora un destino del panel que el rol no puede abrir", () => {
     expect(destinoTrasEntrar("CLIENTE", "/panel/usuarios")).toBe("/")
     expect(destinoTrasEntrar("OPERADOR", "/panel/usuarios")).toBe(

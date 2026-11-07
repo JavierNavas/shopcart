@@ -1,10 +1,11 @@
-import { LayoutDashboard, ShoppingBag, User } from "lucide-react"
+import { LayoutDashboard, User } from "lucide-react"
 import { useEffect } from "react"
 import { Link, Outlet, ScrollRestoration, useLocation } from "react-router"
 
 import { rutaInicial } from "@/auth/roles"
 import { useSesion } from "@/auth/SesionProvider"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
+import { EnlaceCarrito } from "@/features/carrito/EnlaceCarrito"
 import { Buscador } from "@/features/tienda/Buscador"
 
 const claseEnlace = buttonVariants({
@@ -47,10 +48,7 @@ export function LayoutTienda() {
                 </span>
               </Link>
             )}
-            <Button>
-              <ShoppingBag />
-              Carrito
-            </Button>
+            <EnlaceCarrito />
           </div>
         </div>
       </header>

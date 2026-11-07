@@ -1,20 +1,8 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test } from "@playwright/test"
 
-const CLIENTE = { correo: "cliente1@shopcart.gt", contrasena: "Cliente1234" }
-const OPERADOR = { correo: "operador@shopcart.gt", contrasena: "Operador1234" }
-const ADMIN = { correo: "admin@shopcart.gt", contrasena: "Admin1234" }
+import { ADMIN, CLIENTE, correoNuevo, entrar, OPERADOR } from "./ayudas"
 
 const etiqueta = { tag: "@sesion" }
-
-async function entrar(page: Page, cuenta: typeof CLIENTE) {
-  await page.goto("/entrar")
-  await page.getByLabel("Correo").fill(cuenta.correo)
-  await page.getByLabel("Contraseña").fill(cuenta.contrasena)
-  await page.getByRole("button", { name: "Entrar" }).click()
-}
-
-const correoNuevo = () =>
-  `e2e-${Date.now()}-${Math.floor(Math.random() * 1e6)}@prueba.gt`
 
 test.describe("RF-01 acceso", () => {
   test(

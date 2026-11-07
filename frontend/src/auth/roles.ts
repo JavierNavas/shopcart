@@ -57,6 +57,11 @@ export const OPCIONES_PANEL: OpcionPanel[] = [
 export const opcionesPara = (rol: Rol) =>
   OPCIONES_PANEL.filter((opcion) => opcion.roles.includes(rol))
 
+/** Comprar es de clientes e invitados: al personal interno el API le responde 403. */
+export const puedeComprar = (rol?: Rol) => !rol || rol === "CLIENTE"
+
+const RUTAS_DE_COMPRA = ["/carrito"]
+
 export const rutaInicial = (rol: Rol) =>
   rol === "CLIENTE" ? "/" : opcionesPara(rol)[0].ruta
 
@@ -65,6 +70,9 @@ export function destinoTrasEntrar(rol: Rol, desde?: string) {
   if (!desde) return rutaInicial(rol)
   const ruta = desde.split("?")[0]
   const opcion = OPCIONES_PANEL.find((o) => o.ruta === ruta)
+  if (RUTAS_DE_COMPRA.includes(ruta) && !puedeComprar(rol)) {
+    return rutaInicial(rol)
+  }
   const soloPanel = ruta.startsWith("/panel")
   if (soloPanel && !opcion?.roles.includes(rol)) return rutaInicial(rol)
   return desde
