@@ -175,7 +175,9 @@ test.describe("RF-04 carrito", { tag: "@carrito" }, () => {
     const menos = page.getByRole("button", { name: "Una unidad menos" })
     await expect(menos).toBeDisabled()
 
-    await page.getByRole("button", { name: "Una unidad más" }).click()
+    await page
+      .getByRole("button", { name: `Una unidad más de ${producto.nombre}` })
+      .click()
     await expect(page.getByTestId("total")).toHaveText(
       quetzales(variante.precio * 2)
     )
@@ -201,10 +203,166 @@ test.describe("RF-04 carrito", { tag: "@carrito" }, () => {
     ).toBeDisabled()
 
     await page.goto(`/productos/${producto.idProducto}`)
+    await expect(page.getByText("Ya tienes en tu carrito")).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: "Agregar al carrito" })
+    ).toBeHidden()
+  })
+
+  test("RF-04: el selector descuenta lo que ya está en el carrito", async ({
+    page,
+  }) => {
+    const { producto, variante } = await productoConExistencia(page)
+    await sembrarCarrito(
+      page,
+      variante.idVariante,
+      variante.existenciaDisponible - 1
+    )
+
+    await page.goto(`/productos/${producto.idProducto}`)
+
+    await expect(
+      page.getByRole("button", { name: "Agregar al carrito" })
+    ).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: "Una unidad más" })
+    ).toBeDisabled()
+  })
+
+  test("RF-04: si otro compró antes, el rechazo actualiza la existencia", async ({
+    page,
+  }) => {
+    const { producto, variante } = await productoConExistencia(page)
+    await page.goto(`/productos/${producto.idProducto}`)
+    await page.getByRole("button", { name: "Una unidad más" }).click()
+    await page.getByRole("button", { name: "Una unidad más" }).click()
+
+    await page.route("**/api/carrito/items", (ruta) =>
+      ruta.fulfill({
+        status: 422,
+        json: {
+          error: {
+            code: "EXISTENCIA_INSUFICIENTE",
+            message: "Solo hay 2 disponibles",
+          },
+        },
+      })
+    )
+    await page.route(
+      `**/api/catalogo/productos/${producto.idProducto}`,
+      async (ruta) => {
+        const original = await ruta.fetch()
+        const cuerpo = (await original.json()) as { producto: Producto }
+        for (const v of cuerpo.producto.variantes) {
+          if (v.idVariante === variante.idVariante) v.existenciaDisponible = 2
+        }
+        await ruta.fulfill({ response: original, json: cuerpo })
+      }
+    )
     await page.getByRole("button", { name: "Agregar al carrito" }).click()
+
     await expect(
       page.getByText("No se pudo actualizar el carrito")
     ).toBeVisible()
+    await expect(page.getByRole("group", { name: /^Cantidad/ })).toContainText(
+      "2"
+    )
+    await expect(
+      page.getByRole("button", { name: "Una unidad más" })
+    ).toBeDisabled()
+  })
+
+  test("RF-04: sin conexión avisa y no deja el botón trabado", async ({
+    page,
+    context,
+  }) => {
+    const { producto } = await productoConExistencia(page)
+    await page.goto(`/productos/${producto.idProducto}`)
+    const agregar = page.getByRole("button", { name: "Agregar al carrito" })
+    await expect(agregar).toBeVisible()
+
+    await context.setOffline(true)
+    await agregar.click()
+
+    await expect(page.getByText("No hay conexión con la tienda")).toBeVisible()
+    await expect(agregar).toBeEnabled()
+  })
+
+  test("RF-04: una recarga fallida avisa que los precios pueden estar viejos", async ({
+    page,
+  }) => {
+    const { producto } = await productoConExistencia(page)
+    await agregarDesdeDetalle(page, producto)
+    await enlaceCarrito(page).click()
+    await expect(lineas(page)).toHaveCount(1)
+
+    await page.route("**/api/carrito", (ruta) => ruta.fulfill({ status: 503 }))
+    await page.evaluate(() =>
+      window.dispatchEvent(new Event("visibilitychange"))
+    )
+
+    await expect(page.getByText("no están al día")).toBeVisible()
+    await expect(lineas(page)).toHaveCount(1)
+
+    await page.unroute("**/api/carrito")
+    await page.getByRole("button", { name: "Reintentar" }).click()
+    await expect(page.getByText("no están al día")).toBeHidden()
+  })
+
+  test("RF-04: mientras se vacía no se puede tocar ninguna línea", async ({
+    page,
+  }) => {
+    const { producto } = await productoConExistencia(page)
+    await agregarDesdeDetalle(page, producto)
+    await enlaceCarrito(page).click()
+    await expect(lineas(page)).toHaveCount(1)
+
+    let soltar = () => {}
+    const barrera = new Promise<void>((resolver) => {
+      soltar = resolver
+    })
+    await page.route("**/api/carrito", async (ruta) => {
+      if (ruta.request().method() === "DELETE") await barrera
+      await ruta.fallback()
+    })
+
+    await page.getByRole("button", { name: "Vaciar carrito" }).click()
+    await page.getByRole("button", { name: "Sí, vaciar" }).click()
+
+    await expect(
+      page.getByRole("button", { name: `Quitar ${producto.nombre}` })
+    ).toBeDisabled()
+    await expect(
+      page.getByRole("button", { name: "Una unidad más" })
+    ).toBeDisabled()
+
+    soltar()
+    await expect(page.getByText("Tu carrito está vacío")).toBeVisible()
+  })
+
+  test("RF-04: el aviso de agregado sale aunque ya se haya ido de la página", async ({
+    page,
+  }) => {
+    const { producto } = await productoConExistencia(page)
+    let soltar = () => {}
+    const barrera = new Promise<void>((resolver) => {
+      soltar = resolver
+    })
+    await page.route("**/api/carrito/items", async (ruta) => {
+      await barrera
+      await ruta.fallback()
+    })
+
+    await page.goto(`/productos/${producto.idProducto}`)
+    await page.getByRole("button", { name: "Agregar al carrito" }).click()
+    await expect(
+      page.getByRole("button", { name: "Una unidad más" })
+    ).toBeDisabled()
+    await page.getByRole("link", { name: "Volver al catálogo" }).click()
+    await expect(page).toHaveURL(/\/productos(\?|$)/)
+
+    soltar()
+    await expect(page.getByText("Agregado al carrito")).toBeVisible()
   })
 
   test("RF-04: quitar el único producto deja el carrito vacío", async ({
@@ -501,6 +659,67 @@ test.describe(
       await expect(enlaceCarrito(page)).toHaveAccessibleName("Carrito")
       await page.goto("/carrito")
       await expect(page.getByText("Tu carrito está vacío")).toBeVisible()
+    })
+
+    test("RF-04: salir espera el cambio en curso y no deja nada como invitado", async ({
+      page,
+    }) => {
+      const { producto } = await productoConExistencia(page)
+      const cuenta = await crearCliente(page)
+      await entrar(page, cuenta)
+      await expect(miCuenta(page)).toBeVisible()
+      await page.goto(`/productos/${producto.idProducto}`)
+      await expect(miCuenta(page)).toBeVisible()
+
+      let soltar = () => {}
+      const barrera = new Promise<void>((resolver) => {
+        soltar = resolver
+      })
+      await page.route("**/api/carrito/items", async (ruta) => {
+        await barrera
+        await ruta.fallback()
+      })
+      await page.getByRole("button", { name: "Agregar al carrito" }).click()
+      await miCuenta(page).click()
+      await page.getByRole("button", { name: "Cerrar sesión" }).click()
+      await expect(miCuenta(page)).toBeVisible()
+
+      soltar()
+      await expect(miCuenta(page)).toBeHidden()
+      expect(await tokenGuardado(page)).toBeNull()
+
+      await entrar(page, cuenta)
+      await expect(enlaceCarrito(page)).toHaveAccessibleName(
+        "Carrito, 1 artículo"
+      )
+    })
+
+    test("RF-04: si la fusión sigue pendiente, agregar no la esconde", async ({
+      page,
+    }) => {
+      const { producto } = await productoConExistencia(page)
+      const cuenta = await crearCliente(page)
+      await agregarDesdeDetalle(page, producto)
+      await page.route("**/api/carrito/fusionar", (ruta) =>
+        ruta.fulfill({ status: 503 })
+      )
+      await entrar(page, cuenta)
+      await expect(miCuenta(page)).toBeVisible()
+
+      await page.goto(`/productos/${producto.idProducto}`)
+      await page.getByRole("button", { name: "Agregar al carrito" }).click()
+      await expect(page.getByText("Agregado al carrito")).toBeVisible()
+      await enlaceCarrito(page).click()
+
+      await expect(page.getByText("no están al día")).toBeVisible()
+
+      await page.unroute("**/api/carrito/fusionar")
+      await page.getByRole("button", { name: "Reintentar" }).click()
+
+      await expect(enlaceCarrito(page)).toHaveAccessibleName(
+        "Carrito, 2 artículos"
+      )
+      expect(await tokenGuardado(page)).toBeNull()
     })
 
     test("RF-04: el personal interno no fusiona y el invitado conserva su carrito", async ({

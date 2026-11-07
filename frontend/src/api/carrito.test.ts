@@ -5,6 +5,7 @@ import {
   agregarAlCarrito,
   aplicarCupon,
   cambiarCantidad,
+  esperarColaCarrito,
   leerTokenCarrito,
   obtenerCarrito,
   quitarCupon,
@@ -271,5 +272,76 @@ describe("cupón", () => {
     expect(JSON.parse(peticiones[0].data as string)).toEqual({
       codigo: "AHORRA50",
     })
+  })
+})
+
+describe("cola del carrito", () => {
+  /** Servidor que retiene la primera petición hasta llamar a `soltar`. */
+  function servidorRetenido() {
+    let soltar = () => {}
+    const barrera = new Promise<void>((resolver) => {
+      soltar = resolver
+    })
+    const peticiones: InternalAxiosRequestConfig[] = []
+    cliente.defaults.adapter = async (config) => {
+      peticiones.push(config)
+      if (peticiones.length === 1) await barrera
+      return {
+        status: 200,
+        data: { carrito: carrito(config.headers.Authorization ? null : TOKEN) },
+        statusText: "",
+        headers: {},
+        config,
+      }
+    }
+    return { peticiones, soltar }
+  }
+
+  beforeEach(() => {
+    localStorage.clear()
+    fijarToken("jwt")
+    colaDeLocks()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it("salir puede esperar lo que ya está en curso", async () => {
+    const { soltar } = servidorRetenido()
+    const orden: string[] = []
+
+    const cambio = agregarAlCarrito(7, 1).then(() => orden.push("cambio"))
+    const espera = esperarColaCarrito().then(() => orden.push("espera"))
+    soltar()
+    await Promise.all([cambio, espera])
+
+    expect(orden).toEqual(["cambio", "espera"])
+  })
+
+  it("un cambio de cliente no se envía como invitado si la sesión terminó en la cola", async () => {
+    const { peticiones, soltar } = servidorRetenido()
+
+    const primero = obtenerCarrito(true)
+    const encolado = agregarAlCarrito(7, 1)
+    await vi.waitFor(() => expect(peticiones).toHaveLength(1))
+    fijarToken(null)
+    soltar()
+    await primero
+
+    await expect(encolado).rejects.toThrow()
+    expect(peticiones).toHaveLength(1)
+    expect(leerTokenCarrito()).toBeNull()
+  })
+
+  it("toda llamada tiene tope de tiempo: una colgada bloquearía a las demás pestañas", async () => {
+    localStorage.setItem(CLAVE, TOKEN)
+    const peticiones = responde()
+
+    await obtenerCarrito(true)
+    await obtenerCarrito(true)
+    await agregarAlCarrito(7, 1)
+
+    expect(peticiones.map((p) => p.timeout)).toEqual([15_000, 15_000, 15_000])
   })
 })
