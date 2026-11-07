@@ -763,4 +763,39 @@ test.describe("cupones", etiqueta, () => {
       await sinDesborde(page)
     })
   }
+
+  test("a 820 px se ve hasta cuándo vale y cuántos usos lleva", async ({
+    page,
+    request,
+  }) => {
+    const { codigo } = await crearCupon(request, { limiteTotal: 7 })
+    await page.setViewportSize({ width: 820, height: 800 })
+    await abrirCon(page, codigo)
+
+    const renglon = fila(page, codigo)
+    await expect(renglon.getByText("Hasta 31 dic 2099")).toBeVisible()
+    await expect(renglon.getByText("0 / 7")).toBeVisible()
+  })
+
+  test("el formulario dice en qué unidad va el valor", async ({ page }) => {
+    await abrir(page, ruta, "Cupones")
+
+    await page.getByRole("button", { name: "Nuevo cupón" }).click()
+    const dialogo = dialogoDe(page, "Nuevo cupón")
+    await expect(dialogo.getByLabel("Valor (%)")).toBeVisible()
+    await dialogo.getByRole("radio", { name: "Monto fijo" }).click()
+    await expect(dialogo.getByLabel("Valor (Q)")).toBeVisible()
+  })
 })
+
+test(
+  "a 820 px el buscador de usuarios conserva un ancho útil",
+  etiqueta,
+  async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 800 })
+    await abrir(page, "/panel/usuarios", "Usuarios")
+
+    const caja = await page.getByRole("searchbox").boundingBox()
+    expect(caja?.width).toBeGreaterThanOrEqual(240)
+  }
+)
