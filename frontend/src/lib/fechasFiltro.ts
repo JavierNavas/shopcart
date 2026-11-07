@@ -21,6 +21,15 @@ export function leerFecha(valor: string | null) {
 export const aHoraTienda = (instante: string) =>
   new Date(Date.parse(instante) - DESFASE_TIENDA_MS).toISOString().slice(0, 19)
 
+export const fechaDeHoy = () =>
+  aHoraTienda(new Date().toISOString()).slice(0, 10)
+
+export function restarDias(dia: string, dias: number) {
+  const fecha = new Date(`${dia}T00:00:00Z`)
+  fecha.setUTCDate(fecha.getUTCDate() - dias)
+  return fecha.toISOString().slice(0, 10)
+}
+
 export const inicioDelDia = (dia: string) => dia + INICIO_DEL_DIA
 
 /** El API excluye `hasta`; quien filtra espera que el último día cuente. */
