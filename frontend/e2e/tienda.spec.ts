@@ -10,6 +10,10 @@ const SEMILLAS_EN_CATALOGO = 108
  * general solo puede crecer. Los conteos exactos se hacen en Calzado.
  */
 async function esperarCatalogoCompleto(page: Page) {
+  // La URL cambia antes de pintar, y las tarjetas de la portada dicen lo mismo.
+  await expect(
+    page.getByRole("heading", { name: "Productos", level: 1 })
+  ).toBeVisible()
   const total = page.getByText(/^\d+ productos$/)
   await expect
     .poll(async () => parseInt((await total.textContent()) ?? "0"))

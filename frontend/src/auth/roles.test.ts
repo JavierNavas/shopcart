@@ -52,6 +52,12 @@ describe("destino dentro de una pantalla del panel", () => {
     )
   })
 
+  it("el operador vuelve al kardex que estaba viendo", () => {
+    expect(destinoTrasEntrar("OPERADOR", "/panel/inventario/5?sku=A")).toBe(
+      "/panel/inventario/5?sku=A"
+    )
+  })
+
   it("una subruta que no existe vuelve al inicio del rol", () => {
     expect(destinoTrasEntrar("OPERADOR", "/panel/pedidos/5")).toBe(
       "/panel/pedidos"

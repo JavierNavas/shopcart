@@ -45,6 +45,7 @@ export const OPCIONES_PANEL: OpcionPanel[] = [
   },
   {
     ruta: "/panel/inventario",
+    conSubrutas: true,
     titulo: "Inventario",
     icono: Boxes,
     roles: ["ADMIN", "OPERADOR"],
