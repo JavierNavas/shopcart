@@ -54,7 +54,7 @@ export function Dashboard() {
 
       <TarjetasResumen periodo={periodo} />
       <VentasPorPeriodo periodo={periodo} agrupacion={filtros.agrupacion} />
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid items-start gap-4 xl:grid-cols-2">
         <VentasPorCategoria periodo={periodo} />
         <TopProductos periodo={periodo} />
       </div>

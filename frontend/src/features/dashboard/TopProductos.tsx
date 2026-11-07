@@ -45,7 +45,6 @@ export function TopProductos({ periodo }: { periodo: Periodo }) {
         page={1}
         pageSize={TOPE}
         total={filas.length}
-        alCambiarPagina={() => undefined}
         cargando={top.isPending}
         error={top.isError ? top.error : undefined}
         reintentar={() => void top.refetch()}

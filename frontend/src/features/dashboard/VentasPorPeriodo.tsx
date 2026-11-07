@@ -81,7 +81,6 @@ export function VentasPorPeriodo({ periodo, agrupacion }: Props) {
             page={1}
             pageSize={filas.length}
             total={filas.length}
-            alCambiarPagina={() => undefined}
             tituloVacio="Sin ventas en este periodo"
           />
         </div>
