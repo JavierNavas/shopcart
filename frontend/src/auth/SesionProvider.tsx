@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react"
 
+import { esperarColaCarrito } from "@/api/carrito"
 import { alPerderSesion, esperarRenovacion, fijarToken } from "@/api/cliente"
 import {
   cerrarSesion,
@@ -105,6 +106,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
 
   const salir = useCallback(async () => {
     await esperarRenovacion()
+    await esperarColaCarrito()
     await cerrarSesion()
     // Quien sale va a la tienda, no a /entrar: lo resuelve RutaProtegida y lo cierra LayoutTienda.
     setSaliendo(true)

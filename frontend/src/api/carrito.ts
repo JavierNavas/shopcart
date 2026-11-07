@@ -30,10 +30,12 @@ export interface Carrito {
 }
 
 type Respuesta = AxiosResponse<{ carrito: Carrito }>
-type Opciones = Pick<AxiosRequestConfig, "headers">
+type Opciones = Pick<AxiosRequestConfig, "headers" | "timeout">
 
 const CLAVE = "shopcart-carrito-token"
 const CABECERA = "X-Carrito-Token"
+// La cola es entre pestañas: sin tope, una petición colgada bloquearía el carrito en todas.
+const TIEMPO_MAXIMO = 15_000
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 
 /** Un token con otro formato haría que el API rechazara cada petición, así que se descarta. */
@@ -65,13 +67,14 @@ function olvidarToken() {
 }
 
 const conToken = (token: string): Opciones => ({
+  timeout: TIEMPO_MAXIMO,
   headers: { [CABECERA]: token },
 })
 
 // Con sesión el dueño sale del JWT; el token solo identifica al invitado.
 function opcionesDelDueno(): Opciones {
   const token = leerTokenCarrito()
-  return token && !obtenerToken() ? conToken(token) : {}
+  return token && !obtenerToken() ? conToken(token) : { timeout: TIEMPO_MAXIMO }
 }
 
 // Todo va por turnos, también entre pestañas: el token se lee dentro de la cola, así un segundo
@@ -79,12 +82,21 @@ function opcionesDelDueno(): Opciones {
 const enCola = <T>(tarea: () => Promise<T>) =>
   porTurnos("shopcart-carrito", tarea)
 
-const operar = (peticion: (opciones: Opciones) => Promise<Respuesta>) =>
-  enCola(async () => {
+/** Cerrar sesión debe esperar: lo encolado salió de la cuenta que está saliendo. */
+export const esperarColaCarrito = () => enCola(() => Promise.resolve())
+
+function operar(peticion: (opciones: Opciones) => Promise<Respuesta>) {
+  const conSesion = obtenerToken() !== null
+  return enCola(async () => {
+    // Sin esto, el cambio de un cliente saldría como invitado y lo heredaría quien entre después.
+    if (conSesion && !obtenerToken()) {
+      throw new Error("La sesión terminó antes de aplicar el cambio")
+    }
     const { data } = await peticion(opcionesDelDueno())
     if (data.carrito.tokenInvitado) guardarToken(data.carrito.tokenInvitado)
     return data.carrito
   })
+}
 
 async function fusionar(token: string) {
   const { data } = await cliente.post<{ carrito: Carrito }>(
