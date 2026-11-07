@@ -317,6 +317,110 @@ test.describe("entradas y ajustes", etiqueta, () => {
     expect(total).toBe(2)
   })
 
+  test("mientras se guarda no se puede cerrar y el aviso llega", async ({
+    page,
+    request,
+  }) => {
+    const { skus } = await crearVariantes(request, [5])
+    await abrir(page, `?q=${skus[0]}`)
+    let soltar = () => {}
+    const espera = new Promise<void>((resolver) => {
+      soltar = resolver
+    })
+    await page.route("**/api/inventario/variantes/*/entradas", async (ruta) => {
+      await espera
+      await ruta.continue()
+    })
+
+    await abrirEntrada(page, skus[0])
+    await llenar(page, "3")
+    await guardar(page)
+
+    await expect(page.getByRole("button", { name: "Cancelar" })).toBeDisabled()
+    await page.keyboard.press("Escape")
+    soltar()
+
+    await expect(page.getByText("Entrada registrada")).toBeVisible()
+    await esperarExistencias(page, skus[0], 8, 0, 8)
+  })
+
+  test("si se pierde la respuesta avisa que pudo registrarse y no repite", async ({
+    page,
+    request,
+  }) => {
+    const { skus } = await crearVariantes(request, [5])
+    await abrir(page, `?q=${skus[0]}`)
+    await page.route("**/api/inventario/variantes/*/entradas", async (ruta) => {
+      await ruta.fetch()
+      await ruta.abort("connectionfailed")
+    })
+
+    await abrirEntrada(page, skus[0])
+    await llenar(page, "3")
+    await guardar(page)
+
+    const dialogo = page.getByRole("dialog")
+    await expect(dialogo).toContainText("pudo haberse registrado")
+    await expect(dialogo).toContainText("Revisa el kardex")
+    await page.getByRole("button", { name: "Cancelar" }).click()
+    await esperarExistencias(page, skus[0], 8, 0, 8)
+  })
+
+  test("un cambio en el catálogo se ve al volver a inventario", async ({
+    page,
+    request,
+  }) => {
+    const { nombre, skus } = await crearVariantes(request, [5])
+    await abrir(page, `?q=${skus[0]}`)
+    await expect(fila(page, skus[0])).toContainText("Activa")
+    const menu = page.getByRole("navigation", { name: "Menú del panel" })
+
+    await menu.getByRole("link", { name: "Productos" }).click()
+    await expect(
+      page.getByRole("heading", { name: "Productos", level: 1 })
+    ).toBeVisible()
+    await page.getByRole("searchbox").fill(nombre)
+    await page.getByRole("searchbox").press("Enter")
+    await page.getByRole("link", { name: `Editar ${nombre}` }).click()
+    await page.getByRole("button", { name: `Desactivar ${skus[0]}` }).click()
+    await expect(
+      page.getByRole("button", { name: `Activar ${skus[0]}` })
+    ).toBeVisible()
+
+    await menu.getByRole("link", { name: "Inventario" }).click()
+    await expect(
+      page.getByRole("heading", { name: "Inventario", level: 1 })
+    ).toBeVisible()
+    await page.getByLabel("Buscar en inventario").fill(skus[0])
+    await page.getByLabel("Buscar en inventario").press("Enter")
+
+    await expect(fila(page, skus[0])).toContainText("Inactiva")
+  })
+
+  test("el menú marca su opción también en las subpantallas", async ({
+    page,
+    request,
+  }) => {
+    const { skus } = await crearVariantes(request, [5])
+    await abrir(page, `?q=${skus[0]}`)
+    const menu = page.getByRole("navigation", { name: "Menú del panel" })
+
+    await page.getByRole("link", { name: `Ver kardex de ${skus[0]}` }).click()
+    await expect(
+      page.getByRole("heading", { name: "Kardex", level: 1 })
+    ).toBeVisible()
+    await expect(menu.getByRole("link", { name: "Inventario" })).toHaveAttribute(
+      "aria-current",
+      "page"
+    )
+
+    await page.goto("/panel/productos/nuevo")
+    await expect(menu.getByRole("link", { name: "Productos" })).toHaveAttribute(
+      "aria-current",
+      "page"
+    )
+  })
+
   test("una variante inactiva se distingue en la lista", async ({
     page,
     request,
