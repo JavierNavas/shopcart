@@ -636,7 +636,9 @@ test.describe("pago", etiqueta, () => {
 
     await pagar(page)
 
-    await expect(page.getByRole("alert")).toContainText("El carrito cambió")
+    await expect(page.getByRole("alert")).toContainText(
+      "porque cambió el carrito"
+    )
     await expect(botonPagar(page)).toBeHidden()
     await page.getByRole("link", { name: "Volver al carrito" }).click()
     await expect(lineas(page)).toHaveCount(1)
