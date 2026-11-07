@@ -837,6 +837,36 @@ test.describe("mis pedidos", etiqueta, () => {
     await expect(page).not.toHaveURL(/estado=/)
   })
 
+  test("RF-07: al quitar un filtro vacío no dice que no hay pedidos", async ({
+    page,
+  }) => {
+    await comprar(page)
+    await page.goto("/mis-pedidos?estado=Entregado")
+    await expect(
+      page.getByText("No tienes pedidos en este estado")
+    ).toBeVisible()
+    let soltar = () => {}
+    const barrera = new Promise<void>((resolver) => {
+      soltar = resolver
+    })
+    await page.route("**/api/pedidos?*", async (ruta) => {
+      await barrera
+      await ruta.abort()
+    })
+
+    await elegirEstado(page, "Todos los estados")
+
+    await expect(page).not.toHaveURL(/estado=/)
+    await expect(page.getByText("Aún no tienes pedidos")).toBeHidden()
+    await expect(
+      page.getByText("No tienes pedidos en este estado")
+    ).toBeHidden()
+
+    soltar()
+    await expect(page.getByText("No se pudo cargar")).toBeVisible()
+    await expect(page.getByText("Aún no tienes pedidos")).toBeHidden()
+  })
+
   test("RF-07: la página vive en la URL", async ({ page }) => {
     await entrar(page, {
       correo: "cliente20@shopcart.gt",
