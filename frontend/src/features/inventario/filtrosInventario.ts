@@ -6,7 +6,7 @@ export const VARIANTES_POR_PAGINA = 20
 
 const MAX_TEXTO = 100
 
-const CAMPOS_ORDEN = ["sku", "producto", "existenciaDisponible"] as const
+const CAMPOS_ORDEN = ["producto", "existenciaDisponible"] as const
 export type OrdenInventario = (typeof CAMPOS_ORDEN)[number]
 
 export interface FiltrosInventario extends Orden<OrdenInventario> {

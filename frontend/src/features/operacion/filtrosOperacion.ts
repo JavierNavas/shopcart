@@ -73,7 +73,4 @@ export function aConsultaPedidos({
   }
 }
 
-export const hayFiltros = (filtros: FiltrosOperacion) =>
-  Object.keys(filtros).some(
-    (clave) => !["page", "sort", "order"].includes(clave)
-  )
+export { hayFiltros } from "@/lib/ordenUrl"

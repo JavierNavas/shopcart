@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dialog"
 import { datosVigentes } from "@/lib/datosVigentes"
 import { formatearFecha } from "@/lib/formato"
+import { hayFiltros } from "@/lib/ordenUrl"
 
 import { type OrdenBitacora, REGISTROS_POR_PAGINA } from "./filtrosBitacora"
 import { useBitacora, useFiltrosBitacora } from "./useBitacora"
@@ -73,7 +74,6 @@ export function Bitacora() {
   // Separados: al cerrar, el contenido debe seguir igual durante la animación de salida.
   const [abierto, setAbierto] = useState(false)
   const [viendo, setViendo] = useState<RegistroBitacora>()
-  const hayFiltros = Object.keys(filtros).some((clave) => clave !== "page")
 
   const columnas: Columna<RegistroBitacora>[] = [
     {
@@ -167,7 +167,7 @@ export function Bitacora() {
             alCambiar={(hasta) => cambiar({ hasta })}
           />
         </div>
-        {hayFiltros && (
+        {hayFiltros(filtros) && (
           <Button variant="ghost" onClick={limpiar}>
             Limpiar filtros
           </Button>

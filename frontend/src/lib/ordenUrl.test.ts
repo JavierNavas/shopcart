@@ -44,9 +44,14 @@ describe("orden frente a filtros", () => {
   })
 
   it("separa el orden elegido del resto de filtros", () => {
-    expect(
-      soloOrden({ sort: "total", order: "desc", estado: "Pagado", page: 3 })
-    ).toEqual({ sort: "total", order: "desc" })
-    expect(soloOrden({ estado: "Pagado", page: 3 })).toEqual({})
+    const conOrden = {
+      sort: "total",
+      order: "desc",
+      estado: "Pagado",
+      page: 3,
+    } as const
+
+    expect(soloOrden(conOrden)).toEqual({ sort: "total", order: "desc" })
+    expect(soloOrden({ sort: "total" })).toEqual({})
   })
 })

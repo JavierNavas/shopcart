@@ -20,6 +20,17 @@ export function leerOrden<Campo extends string>(
     : {}
 }
 
+/** El orden y la página dicen cómo ver el listado, no qué contiene. */
+export const hayFiltros = (filtros: object) =>
+  Object.keys(filtros).some(
+    (clave) => !["page", "sort", "order"].includes(clave)
+  )
+
+export const soloOrden = <Campo extends string>({
+  sort,
+  order,
+}: Orden<Campo>): Orden<Campo> => (sort && order ? { sort, order } : {})
+
 export function escribirOrden(
   params: URLSearchParams,
   { sort, order }: Orden<string>

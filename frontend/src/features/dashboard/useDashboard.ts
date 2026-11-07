@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query"
+import { hashKey, useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
 import { useSearchParams } from "react-router"
 
@@ -57,14 +57,25 @@ export const useTopProductos = (periodo: Periodo) =>
 export const useCarritosAbandonados = (
   periodo: Periodo,
   page: number,
-  filtros: { horas?: number; sort?: string; order?: string }
-) =>
-  useQuery({
+  { horas, sort, order }: { horas?: number; sort?: string; order?: string }
+) => {
+  const conjunto = { periodo, horas }
+  return useQuery({
     ...opciones,
-    queryKey: [...CLAVE, "carritos", periodo, page, filtros],
+    queryKey: [...CLAVE, "carritos", conjunto, page, sort, order],
     queryFn: () =>
-      listarCarritosAbandonados(periodo, page, CARRITOS_POR_PAGINA, filtros),
+      listarCarritosAbandonados(periodo, page, CARRITOS_POR_PAGINA, {
+        horas,
+        sort,
+        order,
+      }),
+    // Ordenar o paginar recorre los mismos carritos: la tabla sigue en pantalla mientras llegan.
+    placeholderData: (anteriores, consulta) =>
+      consulta && hashKey([consulta.queryKey[2]]) === hashKey([conjunto])
+        ? anteriores
+        : undefined,
   })
+}
 
 /** Los filtros viven en la URL. Cambiar uno cambia los resultados, por eso vuelve a la primera página. */
 export function useFiltrosDashboard() {

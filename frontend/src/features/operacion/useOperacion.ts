@@ -14,6 +14,7 @@ import {
   type EstadoPedido,
 } from "@/api/pedidos"
 import { useRefrescarCatalogo } from "@/features/admin/useRefrescarCatalogo"
+import { soloOrden } from "@/lib/ordenUrl"
 import { useMutacionUnica } from "@/lib/useMutacionUnica"
 
 import {
@@ -77,6 +78,7 @@ export function useFiltrosOperacion() {
     filtros,
     cambiar: (cambios: Partial<FiltrosOperacion>) =>
       setParams(escribirFiltrosOperacion({ ...filtros, page: 1, ...cambios })),
-    limpiar: () => setParams(new URLSearchParams()),
+    limpiar: () =>
+      setParams(escribirFiltrosOperacion({ ...soloOrden(filtros), page: 1 })),
   }
 }

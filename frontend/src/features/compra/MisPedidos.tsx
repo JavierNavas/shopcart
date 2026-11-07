@@ -9,6 +9,7 @@ import { InsigniaEstado } from "@/components/comunes/InsigniaEstado"
 import { buttonVariants } from "@/components/ui/button"
 import { datosVigentes } from "@/lib/datosVigentes"
 import { formatearFecha, formatearPrecio } from "@/lib/formato"
+import { soloOrden } from "@/lib/ordenUrl"
 
 import { PEDIDOS_POR_PAGINA, type OrdenMisPedidos } from "./filtrosPedidos"
 import { useFiltrosPedidos, usePedidos } from "./usePedidos"
@@ -66,7 +67,11 @@ export function MisPedidos() {
         <FiltroEstadoPedido
           estado={filtros.estado}
           alCambiar={(estado) =>
-            cambiar({ page: 1, ...(estado ? { estado } : {}) })
+            cambiar({
+              ...soloOrden(filtros),
+              page: 1,
+              ...(estado ? { estado } : {}),
+            })
           }
         />
       </div>
