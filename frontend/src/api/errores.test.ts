@@ -1,7 +1,7 @@
 import { AxiosError, type AxiosResponse } from "axios"
 import { describe, expect, it } from "vitest"
 
-import { erroresDeCampo, mensajeDeError } from "./errores"
+import { erroresDeCampo, mensajeDeError, pudoAplicarse } from "./errores"
 
 const errorApi = (status: number, data?: unknown) =>
   new AxiosError("fallo", undefined, undefined, undefined, {
@@ -46,5 +46,18 @@ describe("mensajes de error del API", () => {
     })
 
     expect(erroresDeCampo(error)).toEqual({ correo: "El correo no es válido" })
+  })
+})
+
+describe("pudoAplicarse", () => {
+  it("sin respuesta o con un 5xx no se sabe si el servidor lo guardó", () => {
+    expect(pudoAplicarse(new AxiosError("Network Error"))).toBe(true)
+    expect(pudoAplicarse(errorApi(500))).toBe(true)
+    expect(pudoAplicarse(errorApi(502))).toBe(true)
+  })
+
+  it("un rechazo 4xx sí dice que no se aplicó", () => {
+    expect(pudoAplicarse(errorApi(422))).toBe(false)
+    expect(pudoAplicarse(errorApi(429))).toBe(false)
   })
 })

@@ -252,6 +252,58 @@ test.describe("lista de pedidos", etiqueta, () => {
     ).toBeVisible()
   })
 
+  test("RF-08: una fecha se puede escribir con el teclado", async ({
+    page,
+    request,
+  }) => {
+    const pedido = await crearPedido(page, request)
+    await abrir(page, `?idCliente=${pedido.cliente.idUsuario}&desde=2026-01-01`)
+    const consultas: string[] = []
+    page.on("request", (peticion) => {
+      if (/\/api\/pedidos\?/.test(peticion.url()))
+        consultas.push(peticion.url())
+    })
+
+    await page.getByLabel("Hasta").click()
+    await page.keyboard.type("12312099", { delay: 30 })
+
+    await expect(page).toHaveURL(/hasta=2099-12-31/)
+    await expect(page.getByLabel("Hasta")).toHaveValue("2099-12-31")
+    await expect(fila(page, pedido.numeroPedido)).toBeVisible()
+    await expect.poll(() => consultas.length).toBe(1)
+    expect(consultas[0]).toContain("hasta=2100-01-01")
+  })
+
+  test("mientras cargan los pedidos de un cliente no muestra el nombre de otro", async ({
+    page,
+    request,
+  }) => {
+    const pedido = await crearPedido(page, request)
+    await crearPedido(page, request)
+    await abrir(page)
+    let soltar = () => {}
+    const espera = new Promise<void>((resolver) => {
+      soltar = resolver
+    })
+    await page.route(/\/api\/pedidos\?.*idCliente=/, async (ruta) => {
+      await espera
+      await ruta.continue()
+    })
+
+    await page
+      .getByRole("link", { name: `Ver pedidos de ${pedido.cliente.nombre}` })
+      .first()
+      .click()
+
+    await expect(
+      page.getByText(`Cliente: #${pedido.cliente.idUsuario}`)
+    ).toBeVisible()
+    soltar()
+    await expect(
+      page.getByText(`Cliente: ${pedido.cliente.nombre}`)
+    ).toBeVisible()
+  })
+
   test("limpiar quita todos los filtros", async ({ page, request }) => {
     const pedido = await crearPedido(page, request)
     await abrir(
@@ -453,6 +505,20 @@ test.describe("detalle y estados", etiqueta, () => {
     await expect(
       page.getByRole("button", { name: "Pasar a Entregado" })
     ).toBeVisible()
+  })
+
+  test("el diálogo avisa que el cliente verá el comentario", async ({
+    page,
+    request,
+  }) => {
+    const pedido = await crearPedido(page, request)
+    await abrirDetalle(page, pedido.idPedido)
+
+    await page.getByRole("button", { name: "Pasar a En preparación" }).click()
+
+    await expect(page.getByRole("dialog")).toContainText(
+      "El cliente verá este comentario"
+    )
   })
 
   test("el doble clic registra un solo cambio", async ({ page, request }) => {
@@ -794,6 +860,28 @@ test.describe("devoluciones", etiqueta, () => {
       "pudo haberse registrado"
     )
     await expect(estadoActual(page)).toHaveText("Devuelto parcialmente")
+    await expect(devoluciones(page)).toHaveCount(1)
+  })
+
+  test("un error del servidor también avisa que pudo registrarse", async ({
+    page,
+    request,
+  }) => {
+    const pedido = await pedidoEntregado(page, request)
+    await page.route("**/api/pedidos/*/devoluciones", async (ruta) => {
+      await ruta.fetch()
+      await ruta.fulfill({ status: 502, json: {} })
+    })
+
+    await abrirDevolucion(page)
+    await expect(dialogo(page)).toContainText("El cliente verá el motivo")
+    await unidades(page, pedido.producto).fill("1")
+    await dialogo(page).getByLabel("Motivo").fill("Proxy caído")
+    await guardar(page)
+
+    await expect(page.getByRole("alert")).toContainText(
+      "pudo haberse registrado"
+    )
     await expect(devoluciones(page)).toHaveCount(1)
   })
 

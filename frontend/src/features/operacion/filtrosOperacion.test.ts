@@ -33,6 +33,14 @@ describe("leerFiltrosOperacion", () => {
     expect(leer("desde=2026-02-30").desde).toBeUndefined()
   })
 
+  it("acepta el primer día de 1970, cuyo instante es cero", () => {
+    expect(leer("desde=1970-01-01").desde).toBe("1970-01-01")
+  })
+
+  it("ignora el último día posible: su día siguiente ya no cabe en el formato", () => {
+    expect(leer("hasta=9999-12-31").hasta).toBeUndefined()
+  })
+
   it("descarta el final si queda antes del inicio", () => {
     expect(leer("desde=2026-11-07&hasta=2026-11-01")).toEqual({
       desde: "2026-11-07",
