@@ -22,10 +22,12 @@ es_repetible() {
 borrar_base() {
   local db="$1"
   echo ">> RESET_DB: borrando ${db}"
+  # RESTRICTED_USER y no SINGLE_USER: con la API encendida, una conexión suya podía quedarse con el único
+  # lugar entre el ALTER y el DROP; el DROP fallaba y la base quedaba sin reiniciar y en un solo usuario.
   "$SQLCMD" "${CONN[@]}" -v DbName="$db" -Q "
   IF DB_ID(N'\$(DbName)') IS NOT NULL
   BEGIN
-      ALTER DATABASE [\$(DbName)] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+      ALTER DATABASE [\$(DbName)] SET RESTRICTED_USER WITH ROLLBACK IMMEDIATE;
       DROP DATABASE [\$(DbName)];
   END"
 }
