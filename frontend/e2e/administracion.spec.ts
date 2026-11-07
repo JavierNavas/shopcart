@@ -217,7 +217,7 @@ test.describe("usuarios", etiqueta, () => {
     const correo = correoNuevo()
 
     await page.getByRole("button", { name: "Nuevo usuario" }).click()
-    const dialogo = page.getByRole("dialog")
+    const dialogo = page.getByRole("dialog", { name: "Nuevo usuario" })
     await dialogo.getByLabel("Nombres").fill("Luis")
     await dialogo.getByLabel("Apellidos").fill("Pérez")
     await dialogo.getByLabel("Correo").fill(correo)
@@ -240,7 +240,7 @@ test.describe("usuarios", etiqueta, () => {
     await abrir(page, ruta, "Usuarios")
 
     await page.getByRole("button", { name: "Nuevo usuario" }).click()
-    const dialogo = page.getByRole("dialog")
+    const dialogo = page.getByRole("dialog", { name: "Nuevo usuario" })
     await dialogo.getByRole("button", { name: "Crear usuario" }).click()
     await expect(dialogo.getByText("Escribe los nombres")).toBeVisible()
     await expect(dialogo.getByText("Escribe un correo válido")).toBeVisible()
