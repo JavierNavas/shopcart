@@ -6,12 +6,14 @@ import { Button } from "@/components/ui/button"
 
 import type { FormularioProductoNuevo } from "./esquemasProducto"
 
+type FormularioConVariantes = Pick<FormularioProductoNuevo, "variantes">
+
 function CamposAtributos({ variante }: { variante: number }) {
   const {
     control,
     register,
     formState: { errors },
-  } = useFormContext<FormularioProductoNuevo>()
+  } = useFormContext<FormularioConVariantes>()
   const { fields, append, remove } = useFieldArray({
     control,
     name: `variantes.${variante}.atributos`,
@@ -61,19 +63,49 @@ function CamposAtributos({ variante }: { variante: number }) {
   )
 }
 
-const VARIANTE_VACIA = {
+export const VARIANTE_VACIA = {
   sku: "",
   precio: "",
   existenciaInicial: "",
   atributos: [],
 }
 
-export function CamposVariantes() {
+export function CamposDeVariante({ indice }: { indice: number }) {
   const {
-    control,
     register,
     formState: { errors },
-  } = useFormContext<FormularioProductoNuevo>()
+  } = useFormContext<FormularioConVariantes>()
+  const error = errors.variantes?.[indice]
+
+  return (
+    <>
+      <Campo
+        etiqueta="SKU"
+        autoComplete="off"
+        error={error?.sku}
+        {...register(`variantes.${indice}.sku`)}
+      />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Campo
+          etiqueta="Precio"
+          inputMode="decimal"
+          error={error?.precio}
+          {...register(`variantes.${indice}.precio`)}
+        />
+        <Campo
+          etiqueta="Existencia inicial (opcional)"
+          inputMode="numeric"
+          error={error?.existenciaInicial}
+          {...register(`variantes.${indice}.existenciaInicial`)}
+        />
+      </div>
+      <CamposAtributos variante={indice} />
+    </>
+  )
+}
+
+export function CamposVariantes() {
+  const { control } = useFormContext<FormularioConVariantes>()
   const { fields, append, remove } = useFieldArray({
     control,
     name: "variantes",
@@ -82,52 +114,29 @@ export function CamposVariantes() {
   return (
     <div className="flex flex-col items-start gap-3">
       <h2 className="font-heading text-xl font-bold">Variantes</h2>
-      {fields.map((campo, indice) => {
-        const error = errors.variantes?.[indice]
-        return (
-          <fieldset
-            key={campo.id}
-            aria-label={`Variante ${indice + 1}`}
-            className="flex w-full flex-col gap-3 rounded-lg border p-4"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-medium">Variante {indice + 1}</span>
-              {fields.length > 1 && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => remove(indice)}
-                  aria-label={`Quitar variante ${indice + 1}`}
-                >
-                  Quitar
-                </Button>
-              )}
-            </div>
-            <Campo
-              etiqueta="SKU"
-              autoComplete="off"
-              error={error?.sku}
-              {...register(`variantes.${indice}.sku`)}
-            />
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Campo
-                etiqueta="Precio"
-                inputMode="decimal"
-                error={error?.precio}
-                {...register(`variantes.${indice}.precio`)}
-              />
-              <Campo
-                etiqueta="Existencia inicial (opcional)"
-                inputMode="numeric"
-                error={error?.existenciaInicial}
-                {...register(`variantes.${indice}.existenciaInicial`)}
-              />
-            </div>
-            <CamposAtributos variante={indice} />
-          </fieldset>
-        )
-      })}
+      {fields.map((campo, indice) => (
+        <fieldset
+          key={campo.id}
+          aria-label={`Variante ${indice + 1}`}
+          className="flex w-full flex-col gap-3 rounded-lg border p-4"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-medium">Variante {indice + 1}</span>
+            {fields.length > 1 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => remove(indice)}
+                aria-label={`Quitar variante ${indice + 1}`}
+              >
+                Quitar
+              </Button>
+            )}
+          </div>
+          <CamposDeVariante indice={indice} />
+        </fieldset>
+      ))}
       <Button
         type="button"
         variant="outline"

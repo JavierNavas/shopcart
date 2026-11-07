@@ -8,11 +8,16 @@ import { useSearchParams } from "react-router"
 
 import {
   actualizarProducto,
+  actualizarVariante,
+  agregarVariante,
   crearProducto,
   eliminarProducto,
   listarProductosAdmin,
   obtenerProductoAdmin,
+  type CambiosVariante,
   type DatosProductoAdmin,
+  type DatosVariante,
+  type VarianteAdmin,
 } from "@/api/adminCatalogo"
 import { useMutacionUnica } from "@/lib/useMutacionUnica"
 
@@ -83,6 +88,30 @@ export function useActualizarProducto(idProducto: number) {
   return useMutacionUnica({
     mutationFn: (datos: DatosProductoAdmin) =>
       actualizarProducto(idProducto, datos),
+    onSuccess: refrescar,
+  })
+}
+
+export function useAgregarVariante(idProducto: number) {
+  const refrescar = useRefrescar()
+
+  return useMutacionUnica({
+    mutationFn: (datos: DatosVariante) => agregarVariante(idProducto, datos),
+    onSuccess: refrescar,
+  })
+}
+
+interface CambioVariante {
+  variante: VarianteAdmin
+  cambios: CambiosVariante
+}
+
+export function useActualizarVariante(idProducto: number) {
+  const refrescar = useRefrescar()
+
+  return useMutacionUnica({
+    mutationFn: ({ variante, cambios }: CambioVariante) =>
+      actualizarVariante(idProducto, variante, cambios),
     onSuccess: refrescar,
   })
 }

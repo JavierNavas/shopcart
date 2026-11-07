@@ -104,6 +104,34 @@ function marcarRepetidos(
   })
 }
 
+function marcarAtributosRepetidos(
+  variantes: { atributos: { nombre: string }[] }[],
+  contexto: z.RefinementCtx
+) {
+  variantes.forEach((v, i) =>
+    marcarRepetidos(
+      v.atributos.map((a) => a.nombre),
+      "Este atributo está repetido",
+      (j) => ["variantes", i, "atributos", j, "nombre"],
+      contexto
+    )
+  )
+}
+
+const aCuerpoVariante = ({
+  atributos,
+  existenciaInicial,
+  ...resto
+}: z.output<typeof variante>) => ({
+  ...resto,
+  ...(existenciaInicial !== undefined && { existenciaInicial }),
+  ...(atributos.length > 0 && {
+    atributos: Object.fromEntries(
+      atributos.map(({ nombre, valor }) => [nombre, valor])
+    ),
+  }),
+})
+
 export const esquemaProductoNuevo = z
   .object({
     ...datosBase,
@@ -116,27 +144,22 @@ export const esquemaProductoNuevo = z
       (i) => ["variantes", i, "sku"],
       contexto
     )
-    variantes.forEach((v, i) =>
-      marcarRepetidos(
-        v.atributos.map((a) => a.nombre),
-        "Este atributo está repetido",
-        (j) => ["variantes", i, "atributos", j, "nombre"],
-        contexto
-      )
-    )
+    marcarAtributosRepetidos(variantes, contexto)
   })
   .transform(({ variantes, ...producto }) => ({
     ...producto,
-    variantes: variantes.map(({ atributos, existenciaInicial, ...resto }) => ({
-      ...resto,
-      ...(existenciaInicial !== undefined && { existenciaInicial }),
-      ...(atributos.length > 0 && {
-        atributos: Object.fromEntries(
-          atributos.map(({ nombre, valor }) => [nombre, valor])
-        ),
-      }),
-    })),
+    variantes: variantes.map(aCuerpoVariante),
   }))
+
+/** Misma forma que `variantes` del producto nuevo, para reutilizar sus campos. */
+export const esquemaVarianteNueva = z
+  .object({ variantes: z.tuple([variante]) })
+  .superRefine(({ variantes }, contexto) =>
+    marcarAtributosRepetidos(variantes, contexto)
+  )
+  .transform(({ variantes: [nueva] }) => aCuerpoVariante(nueva))
+
+export const esquemaPrecioVariante = z.object({ precio })
 
 export const esquemaProductoEdicion = z.object({
   ...datosBase,
@@ -147,3 +170,5 @@ export type FormularioProductoNuevo = z.input<typeof esquemaProductoNuevo>
 export type FormularioProductoEdicion = z.input<typeof esquemaProductoEdicion>
 export type DatosProductoNuevo = z.output<typeof esquemaProductoNuevo>
 export type DatosProductoEdicion = z.output<typeof esquemaProductoEdicion>
+export type FormularioVarianteNueva = z.input<typeof esquemaVarianteNueva>
+export type FormularioPrecioVariante = z.input<typeof esquemaPrecioVariante>

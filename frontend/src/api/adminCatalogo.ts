@@ -142,3 +142,32 @@ export async function actualizarProducto(
   )
   return data.producto
 }
+
+export async function agregarVariante(
+  idProducto: number,
+  datos: DatosVariante
+) {
+  const { data } = await cliente.post<{ producto: ProductoAdmin }>(
+    `${BASE}/productos/${idProducto}/variantes`,
+    datos
+  )
+  return data.producto
+}
+
+export type CambiosVariante = Partial<Pick<VarianteAdmin, "precio" | "activa">>
+
+/** El API exige precio y estado juntos: se parte de lo vigente para no revertir lo que otra pestaña cambió. */
+export async function actualizarVariante(
+  idProducto: number,
+  variante: VarianteAdmin,
+  cambios: CambiosVariante
+) {
+  const { variantes } = await obtenerProductoAdmin(idProducto)
+  const vigente =
+    variantes.find((v) => v.idVariante === variante.idVariante) ?? variante
+  const { data } = await cliente.put<{ producto: ProductoAdmin }>(
+    `${BASE}/variantes/${variante.idVariante}`,
+    { precio: vigente.precio, activa: vigente.activa, ...cambios }
+  )
+  return data.producto
+}

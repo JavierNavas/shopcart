@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { FieldGroup } from "@/components/ui/field"
 
 import { CamposProducto } from "./CamposProducto"
-import { CamposVariantes } from "./CamposVariantes"
+import { CamposVariantes, VARIANTE_VACIA } from "./CamposVariantes"
 import {
   esquemaProductoNuevo,
   type DatosProductoNuevo,
@@ -33,9 +33,7 @@ export function ProductoNuevo() {
       nombre: "",
       descripcion: "",
       imagenes: [],
-      variantes: [
-        { sku: "", precio: "", existenciaInicial: "", atributos: [] },
-      ],
+      variantes: [VARIANTE_VACIA],
     },
   })
 

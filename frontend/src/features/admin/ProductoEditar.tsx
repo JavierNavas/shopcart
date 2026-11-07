@@ -21,6 +21,7 @@ import {
   type DatosProductoEdicion,
   type FormularioProductoEdicion,
 } from "./esquemasProducto"
+import { VariantesProducto } from "./VariantesProducto"
 import { VolverAProductos } from "./VolverAProductos"
 import { useActualizarProducto, useProductoAdmin } from "./useProductosAdmin"
 
@@ -122,7 +123,13 @@ export function ProductoEditar() {
       <VolverAProductos />
       <h1 className="font-heading text-3xl font-bold">Editar producto</h1>
       {producto.data ? (
-        <FormEdicion key={producto.data.idProducto} producto={producto.data} />
+        <>
+          <FormEdicion
+            key={producto.data.idProducto}
+            producto={producto.data}
+          />
+          <VariantesProducto producto={producto.data} />
+        </>
       ) : producto.isFetching ? (
         <Cargando />
       ) : (
