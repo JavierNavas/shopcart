@@ -77,8 +77,15 @@ function Acciones({ idProducto, variante, alCambiarPrecio }: AccionesProps) {
 
 export function VariantesProducto({ producto }: { producto: ProductoAdmin }) {
   const { idProducto, variantes } = producto
-  const [conPrecio, setConPrecio] = useState<VarianteAdmin | null>(null)
+  // Separados: al cerrar, el contenido debe seguir igual durante la animación de salida.
+  const [cambiandoPrecio, setCambiandoPrecio] = useState(false)
+  const [conPrecio, setConPrecio] = useState<VarianteAdmin>()
   const [agregando, setAgregando] = useState(false)
+
+  const abrirPrecio = (variante: VarianteAdmin) => {
+    setConPrecio(variante)
+    setCambiandoPrecio(true)
+  }
 
   const columnas: Columna<VarianteAdmin>[] = [
     {
@@ -119,7 +126,7 @@ export function VariantesProducto({ producto }: { producto: ProductoAdmin }) {
         <Acciones
           idProducto={idProducto}
           variante={v}
-          alCambiarPrecio={setConPrecio}
+          alCambiarPrecio={abrirPrecio}
         />
       ),
     },
@@ -146,10 +153,7 @@ export function VariantesProducto({ producto }: { producto: ProductoAdmin }) {
         tituloVacio="Este producto no tiene variantes"
       />
 
-      <Dialog
-        open={conPrecio !== null}
-        onOpenChange={(abierto) => !abierto && setConPrecio(null)}
-      >
+      <Dialog open={cambiandoPrecio} onOpenChange={setCambiandoPrecio}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Cambiar precio</DialogTitle>
@@ -161,9 +165,10 @@ export function VariantesProducto({ producto }: { producto: ProductoAdmin }) {
           {conPrecio && (
             <FormPrecioVariante
               idProducto={idProducto}
+              key={conPrecio.idVariante}
               variante={conPrecio}
-              alGuardar={() => setConPrecio(null)}
-              alCancelar={() => setConPrecio(null)}
+              alGuardar={() => setCambiandoPrecio(false)}
+              alCancelar={() => setCambiandoPrecio(false)}
             />
           )}
         </DialogContent>

@@ -126,13 +126,16 @@ const EstadoCategoria = ({ activa }: { activa: boolean }) => (
   </Badge>
 )
 
-type Edicion = CategoriaAdmin | "nueva" | null
-
 export function Categorias() {
   const categorias = useCategoriasAdmin()
-  const [edicion, setEdicion] = useState<Edicion>(null)
+  // Separados: al cerrar, el contenido debe seguir igual durante la animación de salida.
+  const [abierto, setAbierto] = useState(false)
+  const [editando, setEditando] = useState<CategoriaAdmin>()
   const filas = categorias.data ?? []
-  const editando = edicion === "nueva" ? undefined : (edicion ?? undefined)
+  const abrir = (categoria?: CategoriaAdmin) => {
+    setEditando(categoria)
+    setAbierto(true)
+  }
 
   const columnas: Columna<CategoriaAdmin>[] = [
     {
@@ -175,7 +178,7 @@ export function Categorias() {
       id: "acciones",
       titulo: "Acciones",
       derecha: true,
-      celda: (c) => <Acciones categoria={c} alEditar={setEdicion} />,
+      celda: (c) => <Acciones categoria={c} alEditar={abrir} />,
     },
   ]
 
@@ -183,7 +186,7 @@ export function Categorias() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-heading text-3xl font-bold">Categorías</h1>
-        <Button onClick={() => setEdicion("nueva")}>
+        <Button onClick={() => abrir()}>
           <Plus data-icon="inline-start" />
           Nueva categoría
         </Button>
@@ -203,12 +206,7 @@ export function Categorias() {
         tituloVacio="Aún no hay categorías"
       />
 
-      <Dialog
-        open={edicion !== null}
-        onOpenChange={(abierto) => {
-          if (!abierto) setEdicion(null)
-        }}
-      >
+      <Dialog open={abierto} onOpenChange={setAbierto}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
@@ -218,8 +216,8 @@ export function Categorias() {
           <FormCategoria
             key={editando?.idCategoria ?? "nueva"}
             categoria={editando}
-            alGuardar={() => setEdicion(null)}
-            alCancelar={() => setEdicion(null)}
+            alGuardar={() => setAbierto(false)}
+            alCancelar={() => setAbierto(false)}
           />
         </DialogContent>
       </Dialog>

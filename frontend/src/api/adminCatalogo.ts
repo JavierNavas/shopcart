@@ -44,6 +44,22 @@ export async function actualizarCategoria(
   return data.categoria
 }
 
+/** El API exige todos los datos juntos: se parte de lo vigente para no revertir lo que otra pestaña cambió. */
+export async function actualizarCategoriaVigente(
+  categoria: CategoriaAdmin,
+  cambios: Partial<DatosCategoria & { activa: boolean }>
+) {
+  const categorias = await listarCategoriasAdmin()
+  const { nombre, descripcion, activa } =
+    categorias.find((c) => c.idCategoria === categoria.idCategoria) ?? categoria
+  return actualizarCategoria(categoria.idCategoria, {
+    nombre,
+    descripcion,
+    activa,
+    ...cambios,
+  })
+}
+
 export async function eliminarCategoria(idCategoria: number) {
   await cliente.delete(`${BASE}/categorias/${idCategoria}`)
 }

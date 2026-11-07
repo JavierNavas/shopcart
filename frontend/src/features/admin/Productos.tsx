@@ -48,9 +48,9 @@ const COLUMNAS: Columna<ProductoAdminResumen>[] = [
     titulo: "Nombre",
     ordenable: true,
     celda: (p) => (
-      <div className="flex flex-col items-start gap-1 whitespace-normal">
+      <div className="flex flex-col items-start gap-1 [overflow-wrap:anywhere] whitespace-normal">
         {p.nombre}
-        <span className="flex items-center gap-2 text-xs text-muted-foreground sm:hidden">
+        <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground sm:hidden">
           <EstadoProducto activo={p.activo} />
           {p.categoria}
         </span>
@@ -61,7 +61,11 @@ const COLUMNAS: Columna<ProductoAdminResumen>[] = [
     id: "categoria",
     titulo: "Categoría",
     soloEscritorio: true,
-    celda: (p) => p.categoria,
+    celda: (p) => (
+      <span className="[overflow-wrap:anywhere] whitespace-normal">
+        {p.categoria}
+      </span>
+    ),
   },
   {
     id: "precio",

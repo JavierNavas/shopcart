@@ -12,6 +12,7 @@ import { CamposProducto } from "./CamposProducto"
 import { CamposVariantes, VARIANTE_VACIA } from "./CamposVariantes"
 import {
   esquemaProductoNuevo,
+  repartirErrores,
   type DatosProductoNuevo,
   type FormularioProductoNuevo,
 } from "./esquemasProducto"
@@ -43,7 +44,6 @@ export function ProductoNuevo() {
       onSuccess: ({ idProducto }) =>
         void navegar(`/panel/productos/${idProducto}`, { replace: true }),
       onError: (error) => {
-        const campos = Object.entries(erroresDeCampo(error))
         // El API no dice cuál SKU chocó: con una sola variante no hay duda.
         if (
           codigoDeError(error) === "SKU_DUPLICADO" &&
@@ -52,15 +52,15 @@ export function ProductoNuevo() {
           formulario.setError("variantes.0.sku", {
             message: mensajeDeError(error),
           })
-        } else if (campos.length > 0) {
-          for (const [campo, message] of campos) {
-            formulario.setError(campo as Path<FormularioProductoNuevo>, {
-              message,
-            })
-          }
-        } else {
-          setErrorGeneral(mensajeDeError(error))
+          return
         }
+        const { campos, completo } = repartirErrores(erroresDeCampo(error))
+        for (const [campo, message] of campos) {
+          formulario.setError(campo as Path<FormularioProductoNuevo>, {
+            message,
+          })
+        }
+        if (!completo) setErrorGeneral(mensajeDeError(error))
       },
     })
   })

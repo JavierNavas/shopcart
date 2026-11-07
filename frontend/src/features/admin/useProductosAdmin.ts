@@ -1,8 +1,4 @@
-import {
-  keepPreviousData,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
 import { useSearchParams } from "react-router"
 
@@ -27,12 +23,11 @@ import {
   leerFiltrosProductos,
   type FiltrosProductos,
 } from "./filtrosProductos"
-
-const CLAVE = ["admin", "productos"]
+import { CLAVE_PRODUCTOS, useRefrescarCatalogo } from "./useRefrescarCatalogo"
 
 export const useProductosAdmin = (filtros: FiltrosProductos) =>
   useQuery({
-    queryKey: [...CLAVE, "lista", filtros],
+    queryKey: [...CLAVE_PRODUCTOS, "lista", filtros],
     queryFn: () => listarProductosAdmin(aConsultaProductos(filtros)),
     placeholderData: keepPreviousData,
     networkMode: "always",
@@ -52,23 +47,16 @@ export function useFiltrosProductos() {
 
 export const useProductoAdmin = (idProducto: number | null) =>
   useQuery({
-    queryKey: [...CLAVE, "detalle", idProducto],
+    queryKey: [...CLAVE_PRODUCTOS, "detalle", idProducto],
     queryFn: () => obtenerProductoAdmin(idProducto!),
     enabled: idProducto !== null,
+    // El formulario toma sus valores al abrir: nunca debe abrir con una copia vieja.
+    gcTime: 0,
     networkMode: "always",
   })
 
-/** Lo que cambia aquí también lo muestra la tienda. */
-function useRefrescar() {
-  const consultas = useQueryClient()
-  return () => {
-    void consultas.invalidateQueries({ queryKey: ["catalogo"] })
-    return consultas.invalidateQueries({ queryKey: CLAVE })
-  }
-}
-
 export function useEliminarProducto() {
-  const refrescar = useRefrescar()
+  const refrescar = useRefrescarCatalogo()
 
   return useMutacionUnica({
     mutationFn: eliminarProducto,
@@ -77,13 +65,13 @@ export function useEliminarProducto() {
 }
 
 export function useCrearProducto() {
-  const refrescar = useRefrescar()
+  const refrescar = useRefrescarCatalogo()
 
   return useMutacionUnica({ mutationFn: crearProducto, onSuccess: refrescar })
 }
 
 export function useActualizarProducto(idProducto: number) {
-  const refrescar = useRefrescar()
+  const refrescar = useRefrescarCatalogo()
 
   return useMutacionUnica({
     mutationFn: (datos: DatosProductoAdmin) =>
@@ -93,7 +81,7 @@ export function useActualizarProducto(idProducto: number) {
 }
 
 export function useAgregarVariante(idProducto: number) {
-  const refrescar = useRefrescar()
+  const refrescar = useRefrescarCatalogo()
 
   return useMutacionUnica({
     mutationFn: (datos: DatosVariante) => agregarVariante(idProducto, datos),
@@ -107,7 +95,7 @@ interface CambioVariante {
 }
 
 export function useActualizarVariante(idProducto: number) {
-  const refrescar = useRefrescar()
+  const refrescar = useRefrescarCatalogo()
 
   return useMutacionUnica({
     mutationFn: ({ variante, cambios }: CambioVariante) =>

@@ -18,6 +18,7 @@ import { entero, MAX_ID } from "@/features/tienda/filtros"
 import { CamposProducto } from "./CamposProducto"
 import {
   esquemaProductoEdicion,
+  repartirErrores,
   type DatosProductoEdicion,
   type FormularioProductoEdicion,
 } from "./esquemasProducto"
@@ -49,8 +50,8 @@ function FormEdicion({ producto }: { producto: ProductoAdmin }) {
     actualizar.mutate(datos, {
       onSuccess: () => toast.add({ title: "Producto guardado" }),
       onError: (error) => {
-        const campos = Object.entries(erroresDeCampo(error))
-        if (campos.length === 0) setErrorGeneral(mensajeDeError(error))
+        const { campos, completo } = repartirErrores(erroresDeCampo(error))
+        if (!completo) setErrorGeneral(mensajeDeError(error))
         for (const [campo, message] of campos) {
           formulario.setError(campo as Path<FormularioProductoEdicion>, {
             message,

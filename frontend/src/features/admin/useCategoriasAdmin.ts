@@ -1,7 +1,7 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 
 import {
-  actualizarCategoria,
+  actualizarCategoriaVigente,
   crearCategoria,
   eliminarCategoria,
   listarCategoriasAdmin,
@@ -10,60 +10,39 @@ import {
 } from "@/api/adminCatalogo"
 import { useMutacionUnica } from "@/lib/useMutacionUnica"
 
-const CLAVE = ["admin", "categorias"]
+import { CLAVE_CATEGORIAS, useRefrescarCatalogo } from "./useRefrescarCatalogo"
 
 export const useCategoriasAdmin = () =>
   useQuery({
-    queryKey: CLAVE,
+    queryKey: CLAVE_CATEGORIAS,
     queryFn: listarCategoriasAdmin,
     networkMode: "always",
   })
 
-function useRefrescar() {
-  const consultas = useQueryClient()
-  return () => {
-    // La tienda muestra las mismas categorías.
-    void consultas.invalidateQueries({ queryKey: ["catalogo"] })
-    return consultas.invalidateQueries({ queryKey: CLAVE })
-  }
-}
-
 export function useGuardarCategoria(categoria?: CategoriaAdmin) {
-  const refrescar = useRefrescar()
+  const refrescar = useRefrescarCatalogo()
 
   return useMutacionUnica({
     mutationFn: (datos: DatosCategoria) =>
       categoria
-        ? actualizarCategoria(categoria.idCategoria, {
-            ...datos,
-            activa: categoria.activa,
-          })
+        ? actualizarCategoriaVigente(categoria, datos)
         : crearCategoria(datos),
     onSuccess: refrescar,
   })
 }
 
 export function useCambiarEstadoCategoria() {
-  const refrescar = useRefrescar()
+  const refrescar = useRefrescarCatalogo()
 
   return useMutacionUnica({
-    mutationFn: ({
-      idCategoria,
-      nombre,
-      descripcion,
-      activa,
-    }: CategoriaAdmin) =>
-      actualizarCategoria(idCategoria, {
-        nombre,
-        descripcion,
-        activa: !activa,
-      }),
+    mutationFn: (categoria: CategoriaAdmin) =>
+      actualizarCategoriaVigente(categoria, { activa: !categoria.activa }),
     onSuccess: refrescar,
   })
 }
 
 export function useEliminarCategoria() {
-  const refrescar = useRefrescar()
+  const refrescar = useRefrescarCatalogo()
 
   return useMutacionUnica({
     mutationFn: eliminarCategoria,

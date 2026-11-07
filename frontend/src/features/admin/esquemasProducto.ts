@@ -6,6 +6,9 @@ const MENSAJE_IMAGEN = "Debe ser una URL http(s) o una ruta bajo /catalogo/"
 const MENSAJE_PRECIO = "Escribe un monto con máximo 2 decimales"
 const PRECIO_MAXIMO = 1_000_000_000
 const EXISTENCIA_MAXIMA = 1_000_000
+export const MAX_VARIANTES = 100
+/** Tope de la pantalla: el API no fija uno. */
+export const MAX_ATRIBUTOS = 20
 
 const esRutaLocal = (url: string) =>
   /^\/catalogo\/[a-z0-9-]+\.(svg|png|jpe?g|webp)$/.test(url)
@@ -68,7 +71,7 @@ const variante = z.object({
     ),
   precio,
   existenciaInicial: existencia,
-  atributos: z.array(atributo).max(20),
+  atributos: z.array(atributo).max(MAX_ATRIBUTOS),
 })
 
 const datosBase = {
@@ -135,7 +138,7 @@ const aCuerpoVariante = ({
 export const esquemaProductoNuevo = z
   .object({
     ...datosBase,
-    variantes: z.array(variante).min(1).max(100),
+    variantes: z.array(variante).min(1).max(MAX_VARIANTES),
   })
   .superRefine(({ variantes }, contexto) => {
     marcarRepetidos(
@@ -165,6 +168,28 @@ export const esquemaProductoEdicion = z.object({
   ...datosBase,
   activo: z.boolean(),
 })
+
+const CAMPOS_SIMPLES =
+  /^(idCategoria|nombre|descripcion|variantes\.\d+\.(sku|precio|existenciaInicial))$/
+
+function aCampoVisible(ruta: string) {
+  const imagen = /^imagenes\.(\d+)$/.exec(ruta)
+  if (imagen) return `imagenes.${imagen[1]}.url`
+  return CAMPOS_SIMPLES.test(ruta) ? ruta : undefined
+}
+
+/** `completo` en falso pide el aviso general: un detalle sin campo en pantalla se perdería. */
+export function repartirErrores(detalles: Record<string, string>) {
+  const lista = Object.entries(detalles)
+  const campos = lista.flatMap(([ruta, mensaje]) => {
+    const campo = aCampoVisible(ruta)
+    return campo ? [[campo, mensaje] as const] : []
+  })
+  return {
+    campos,
+    completo: lista.length > 0 && campos.length === lista.length,
+  }
+}
 
 export type FormularioProductoNuevo = z.input<typeof esquemaProductoNuevo>
 export type FormularioProductoEdicion = z.input<typeof esquemaProductoEdicion>

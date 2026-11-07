@@ -4,7 +4,11 @@ import { useFieldArray, useFormContext } from "react-hook-form"
 import { Campo } from "@/components/comunes/Campo"
 import { Button } from "@/components/ui/button"
 
-import type { FormularioProductoNuevo } from "./esquemasProducto"
+import {
+  MAX_ATRIBUTOS,
+  MAX_VARIANTES,
+  type FormularioProductoNuevo,
+} from "./esquemasProducto"
 
 type FormularioConVariantes = Pick<FormularioProductoNuevo, "variantes">
 
@@ -50,15 +54,17 @@ function CamposAtributos({ variante }: { variante: number }) {
           </Button>
         </div>
       ))}
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        onClick={() => append({ nombre: "", valor: "" })}
-      >
-        <Plus data-icon="inline-start" />
-        Agregar atributo
-      </Button>
+      {fields.length < MAX_ATRIBUTOS && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => append({ nombre: "", valor: "" })}
+        >
+          <Plus data-icon="inline-start" />
+          Agregar atributo
+        </Button>
+      )}
     </div>
   )
 }
@@ -137,14 +143,16 @@ export function CamposVariantes() {
           <CamposDeVariante indice={indice} />
         </fieldset>
       ))}
-      <Button
-        type="button"
-        variant="outline"
-        onClick={() => append(VARIANTE_VACIA)}
-      >
-        <Plus data-icon="inline-start" />
-        Agregar variante
-      </Button>
+      {fields.length < MAX_VARIANTES && (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => append(VARIANTE_VACIA)}
+        >
+          <Plus data-icon="inline-start" />
+          Agregar variante
+        </Button>
+      )}
     </div>
   )
 }

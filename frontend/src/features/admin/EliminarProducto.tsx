@@ -41,8 +41,9 @@ export function EliminarProducto({
         <AlertDialogHeader>
           <AlertDialogTitle>¿Eliminar {producto.nombre}?</AlertDialogTitle>
           <AlertDialogDescription>
-            Si tiene ventas, se desactivará en lugar de borrarse: dejará de
-            verse en la tienda y sus pedidos no cambian.
+            Si tiene historial de inventario, carritos o ventas, se desactivará
+            en lugar de borrarse: dejará de verse en la tienda y sus pedidos no
+            cambian.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -60,7 +61,7 @@ export function EliminarProducto({
                     description:
                       accion === "ELIMINADO"
                         ? undefined
-                        : "Tiene ventas: dejó de verse en la tienda y sus pedidos no cambian.",
+                        : "Tiene historial: dejó de verse en la tienda y sus pedidos no cambian.",
                   }),
                 onError: (error) =>
                   toast.add({
