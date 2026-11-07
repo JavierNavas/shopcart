@@ -1,5 +1,10 @@
 import { useId } from "react"
-import { Controller, useFormContext, type FieldErrors } from "react-hook-form"
+import {
+  Controller,
+  useFormContext,
+  useWatch,
+  type FieldErrors,
+} from "react-hook-form"
 
 import { TIPOS_CUPON, type Cupon, type TipoCupon } from "@/api/cupones"
 import { Campo } from "@/components/comunes/Campo"
@@ -96,6 +101,7 @@ interface Props {
 export function CamposCupon({ cupon, errors }: Props) {
   const { control, register } = useFormContext<FormularioCupon>()
   const idActivo = useId()
+  const tipo = useWatch({ control, name: "tipo" })
 
   return (
     <FieldGroup>
@@ -132,7 +138,7 @@ export function CamposCupon({ cupon, errors }: Props) {
         )}
       />
       <Campo
-        etiqueta="Valor"
+        etiqueta={tipo === "PORCENTAJE" ? "Valor (%)" : "Valor (Q)"}
         inputMode="decimal"
         autoComplete="off"
         error={errors.valor}

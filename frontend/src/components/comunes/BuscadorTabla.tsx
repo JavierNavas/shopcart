@@ -23,7 +23,11 @@ export function BuscadorTabla({
   }
 
   return (
-    <form role="search" onSubmit={buscar} className="relative sm:flex-1">
+    <form
+      role="search"
+      onSubmit={buscar}
+      className="relative sm:min-w-64 sm:flex-1"
+    >
       <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input
         key={valor ?? ""}

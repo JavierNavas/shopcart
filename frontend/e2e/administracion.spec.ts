@@ -774,7 +774,7 @@ test.describe("cupones", etiqueta, () => {
 
     const renglon = fila(page, codigo)
     await expect(renglon.getByText("Hasta 31 dic 2099")).toBeVisible()
-    await expect(renglon.getByText("0 / 7")).toBeVisible()
+    await expect(renglon.getByText("Usos: 0 / 7")).toBeVisible()
   })
 
   test("el formulario dice en qué unidad va el valor", async ({ page }) => {

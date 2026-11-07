@@ -95,6 +95,10 @@ export function Cupones() {
               {c.descripcion}
             </span>
           )}
+          <span className="flex flex-wrap gap-x-3 text-xs text-muted-foreground xl:hidden">
+            <span>Hasta {formatearFecha(c.vigenteHasta).split(",")[0]}</span>
+            <span>Usos: {usos(c)}</span>
+          </span>
           <span className="flex flex-wrap gap-1 sm:hidden">
             <Badge variant="outline">{descuento(c)}</Badge>
             <EstadoDeCupon estado={c.estado} />
