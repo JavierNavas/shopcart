@@ -680,22 +680,25 @@ test.describe("mis pedidos", etiqueta, () => {
     await page.getByRole("option", { name: estado, exact: true }).click()
   }
 
-  test("RF-07: el detalle muestra líneas, dirección, IVA e historial", async ({
-    page,
-  }) => {
-    const { producto, variante } = await comprar(page)
+  test(
+    "RF-07: el detalle muestra líneas, dirección, IVA e historial",
+    { tag: "@sesion" },
+    async ({ page }) => {
+      const { producto, variante } = await comprar(page)
 
-    await expect(page.getByText(producto.nombre)).toBeVisible()
-    await expect(page.getByText("Ana Pérez")).toBeVisible()
-    await expect(page.getByTestId("subtotal")).toHaveText(
-      quetzales(variante.precio)
-    )
-    await expect(page.getByTestId("iva")).toHaveText(/^Q\d/)
-    await expect(page.getByTestId("estado-pedido")).toHaveText("Pagado")
-    await expect(historial(page).getByRole("listitem")).toHaveCount(2)
-    await expect(historial(page)).toContainText("Pago aprobado")
-    await expect(historial(page)).toContainText("Sistema")
-  })
+      await expect(page.getByText(producto.nombre)).toBeVisible()
+      await expect(page.getByText("Ana Pérez")).toBeVisible()
+      await expect(page.getByTestId("subtotal")).toHaveText(
+        quetzales(variante.precio)
+      )
+      await expect(page.getByTestId("iva")).toHaveText(/^Q\d/)
+      await expect(page.getByTestId("estado-pedido")).toHaveText("Pagado")
+      await expect(historial(page).getByRole("listitem")).toHaveCount(2)
+      await expect(historial(page)).toContainText("Pago aprobado")
+      await expect(historial(page)).toContainText("Sistema")
+      await expect(historial(page)).toContainText(/\d{4}, \d{2}:\d{2}/)
+    }
+  )
 
   test("RF-07: la lista lleva al detalle del pedido", async ({ page }) => {
     await comprar(page)
@@ -840,6 +843,29 @@ test.describe("mis pedidos", etiqueta, () => {
       await page.goto(ruta)
       await expect(page.getByText("Este pedido no existe")).toBeVisible()
     }
+  })
+
+  test("RF-07: en un teléfono la tabla se lee completa, sin desplazarla", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await entrar(page, {
+      correo: "cliente20@shopcart.gt",
+      contrasena: "Cliente1234",
+    })
+    await expect(miCuenta(page)).toBeVisible()
+    await page.goto("/mis-pedidos")
+    await expect(page.getByRole("row").nth(5)).toBeVisible()
+
+    const recortada = await page.getByRole("table").evaluate((tabla) => {
+      const marco = tabla.parentElement!
+      return marco.scrollWidth - marco.clientWidth
+    })
+
+    expect(recortada).toBeLessThanOrEqual(0)
+    await expect(
+      page.getByText("Devuelto parcialmente").first()
+    ).toBeInViewport({ ratio: 1 })
   })
 
   test("RF-07: lista y detalle caben en un teléfono", async ({ page }) => {

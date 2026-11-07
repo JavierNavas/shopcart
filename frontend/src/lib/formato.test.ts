@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
 import {
   contarArticulos,
@@ -52,9 +52,12 @@ describe("formatearFecha", () => {
   })
 
   it("una fecha sin zona viene en UTC: la vista del historial no la trae", () => {
-    expect(formatearFecha("2026-10-29T18:27:00")).toBe(
-      formatearFecha("2026-10-29T18:27:00.000Z")
+    // Con el equipo en UTC, leerla como hora local daría lo mismo y la prueba no detectaría nada.
+    vi.stubEnv("TZ", "America/Guatemala")
+    expect(formatearFecha("2026-10-29T18:27:00")).toMatch(
+      /^29 oct\.? 2026, 12:27$/
     )
+    vi.unstubAllEnvs()
   })
 
   it("el cambio de día también se calcula en Guatemala", () => {
