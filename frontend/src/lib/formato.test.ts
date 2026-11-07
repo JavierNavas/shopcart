@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   contarArticulos,
   contarProductos,
+  formatearFecha,
   formatearPrecio,
   formatearTiempo,
 } from "./formato"
@@ -40,5 +41,25 @@ describe("formatearPrecio", () => {
     [1000000, "Q1,000,000.00"],
   ])("%d se muestra como %s", (monto, texto) => {
     expect(formatearPrecio(monto)).toBe(texto)
+  })
+})
+
+describe("formatearFecha", () => {
+  it("muestra la hora de Guatemala, sea cual sea la del equipo", () => {
+    expect(formatearFecha("2026-10-29T18:27:00.000Z")).toMatch(
+      /^29 oct\.? 2026, 12:27$/
+    )
+  })
+
+  it("una fecha sin zona viene en UTC: la vista del historial no la trae", () => {
+    expect(formatearFecha("2026-10-29T18:27:00")).toBe(
+      formatearFecha("2026-10-29T18:27:00.000Z")
+    )
+  })
+
+  it("el cambio de día también se calcula en Guatemala", () => {
+    expect(formatearFecha("2026-11-01T02:05:00Z")).toMatch(
+      /^31 oct\.? 2026, 20:05$/
+    )
   })
 })

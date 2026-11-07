@@ -1,4 +1,9 @@
-import { expect, test, type Page } from "@playwright/test"
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Page,
+} from "@playwright/test"
 
 import {
   agregarDesdeDetalle,
@@ -631,5 +636,226 @@ test.describe("pago", etiqueta, () => {
         document.documentElement.clientWidth
     )
     expect(desborde).toBeLessThanOrEqual(0)
+  })
+})
+
+test.describe("mis pedidos", etiqueta, () => {
+  const encabezadoPedido = (page: Page) =>
+    page.getByRole("heading", { name: /^Pedido SC-\d+$/ })
+  const filtroEstado = (page: Page) =>
+    page.getByRole("combobox", { name: "Filtrar por estado" })
+  const botonCancelar = (page: Page) =>
+    page.getByRole("button", { name: "Cancelar pedido" })
+  const historial = (page: Page) =>
+    page.getByRole("list", { name: "Historial" })
+
+  async function comprar(page: Page) {
+    const { producto, variante } = await productoConExistencia(page)
+    await hastaElPago(page, producto)
+    await pagar(page)
+    await expect(encabezadoPedido(page)).toBeVisible()
+    const idPedido = Number(new URL(page.url()).pathname.split("/").pop())
+    return { idPedido, producto, variante }
+  }
+
+  /** El operador mueve el pedido por el API, en otra sesión, como pasaría en la tienda. */
+  async function avanzar(
+    request: APIRequestContext,
+    idPedido: number,
+    ...estados: string[]
+  ) {
+    const sesion = await request.post("/api/auth/login", { data: OPERADOR })
+    const { accessToken } = (await sesion.json()) as { accessToken: string }
+    for (const estado of estados) {
+      const respuesta = await request.post(`/api/pedidos/${idPedido}/estado`, {
+        data: { estado },
+        headers: { Authorization: `Bearer ${accessToken}` },
+      })
+      expect(respuesta.ok()).toBe(true)
+    }
+  }
+
+  async function elegirEstado(page: Page, estado: string) {
+    await filtroEstado(page).click()
+    await page.getByRole("option", { name: estado, exact: true }).click()
+  }
+
+  test("RF-07: el detalle muestra líneas, dirección, IVA e historial", async ({
+    page,
+  }) => {
+    const { producto, variante } = await comprar(page)
+
+    await expect(page.getByText(producto.nombre)).toBeVisible()
+    await expect(page.getByText("Ana Pérez")).toBeVisible()
+    await expect(page.getByTestId("subtotal")).toHaveText(
+      quetzales(variante.precio)
+    )
+    await expect(page.getByTestId("iva")).toHaveText(/^Q\d/)
+    await expect(page.getByTestId("estado-pedido")).toHaveText("Pagado")
+    await expect(historial(page).getByRole("listitem")).toHaveCount(2)
+    await expect(historial(page)).toContainText("Pago aprobado")
+    await expect(historial(page)).toContainText("Sistema")
+  })
+
+  test("RF-07: la lista lleva al detalle del pedido", async ({ page }) => {
+    await comprar(page)
+    const numero = await encabezadoPedido(page).textContent()
+
+    await page.goto("/mis-pedidos")
+    await page
+      .getByRole("link", { name: numero!.replace("Pedido ", "") })
+      .click()
+
+    await expect(encabezadoPedido(page)).toHaveText(numero!)
+  })
+
+  test("RF-07: sin pedidos invita a comprar", async ({ page }) => {
+    await nuevoCliente(page)
+    await page.goto("/mis-pedidos")
+
+    await expect(page.getByText("Aún no tienes pedidos")).toBeVisible()
+    await expect(
+      page.getByRole("link", { name: "Ver productos" })
+    ).toBeVisible()
+  })
+
+  test("RF-07: el filtro vive en la URL y sobrevive a recargar", async ({
+    page,
+  }) => {
+    await comprar(page)
+    await page.goto("/mis-pedidos")
+    await expect(page.getByRole("row")).toHaveCount(2)
+
+    await elegirEstado(page, "Entregado")
+
+    await expect(page).toHaveURL(/estado=Entregado/)
+    await expect(
+      page.getByText("No tienes pedidos en este estado")
+    ).toBeVisible()
+
+    await page.reload()
+    await expect(
+      page.getByText("No tienes pedidos en este estado")
+    ).toBeVisible()
+    await expect(filtroEstado(page)).toHaveText(/Entregado/)
+
+    await elegirEstado(page, "Todos los estados")
+    await expect(page.getByRole("row")).toHaveCount(2)
+    await expect(page).not.toHaveURL(/estado=/)
+  })
+
+  test("RF-07: la página vive en la URL", async ({ page }) => {
+    await entrar(page, {
+      correo: "cliente20@shopcart.gt",
+      contrasena: "Cliente1234",
+    })
+    await expect(miCuenta(page)).toBeVisible()
+    await page.goto("/mis-pedidos")
+    await expect(page.getByText(/^1 a 10 de \d+$/)).toBeVisible()
+
+    await page.getByRole("button", { name: "Página siguiente" }).click()
+
+    await expect(page).toHaveURL(/page=2/)
+    await expect(page.getByText(/^11 a \d+ de \d+$/)).toBeVisible()
+
+    await page.reload()
+    await expect(page.getByText(/^11 a \d+ de \d+$/)).toBeVisible()
+  })
+
+  test("RF-07: filtros inválidos en la URL se ignoran", async ({ page }) => {
+    await comprar(page)
+
+    await page.goto("/mis-pedidos?estado=Inventado&page=abc")
+
+    await expect(page.getByRole("row")).toHaveCount(2)
+    await expect(page.getByText("No se pudo cargar")).toBeHidden()
+  })
+
+  test("RF-07: una falla al cargar deja reintentar", async ({ page }) => {
+    await nuevoCliente(page)
+    await page.route("**/api/pedidos?*", (ruta) => ruta.abort())
+    await page.goto("/mis-pedidos")
+    await expect(page.getByText("No se pudo cargar")).toBeVisible()
+
+    await page.unroute("**/api/pedidos?*")
+    await page.getByRole("button", { name: "Reintentar" }).click()
+
+    await expect(page.getByText("Aún no tienes pedidos")).toBeVisible()
+  })
+
+  test("RF-07: cancelar pide confirmación y deja constancia", async ({
+    page,
+  }) => {
+    await comprar(page)
+
+    await botonCancelar(page).click()
+    await page.getByRole("button", { name: "Volver" }).click()
+    await expect(page.getByTestId("estado-pedido")).toHaveText("Pagado")
+
+    await botonCancelar(page).click()
+    await page.getByRole("button", { name: "Sí, cancelar" }).click()
+
+    await expect(page.getByTestId("estado-pedido")).toHaveText("Cancelado")
+    await expect(botonCancelar(page)).toBeHidden()
+    await expect(historial(page).getByRole("listitem")).toHaveCount(3)
+  })
+
+  test("RF-07: en preparación el cliente ya no puede cancelar", async ({
+    page,
+    request,
+  }) => {
+    const { idPedido } = await comprar(page)
+
+    await avanzar(request, idPedido, "EnPreparacion")
+    await page.reload()
+
+    await expect(page.getByTestId("estado-pedido")).toHaveText("En preparación")
+    await expect(botonCancelar(page)).toBeHidden()
+  })
+
+  test("RF-07: si lo despachan antes de cancelar, avisa y muestra el estado real", async ({
+    page,
+    request,
+  }) => {
+    const { idPedido } = await comprar(page)
+    await expect(botonCancelar(page)).toBeVisible()
+
+    await avanzar(request, idPedido, "EnPreparacion", "Despachado")
+    await botonCancelar(page).click()
+    await page.getByRole("button", { name: "Sí, cancelar" }).click()
+
+    await expect(page.getByRole("alert")).toContainText(
+      "ya no se puede cancelar"
+    )
+    await expect(page.getByTestId("estado-pedido")).toHaveText("Despachado")
+    await expect(botonCancelar(page)).toBeHidden()
+  })
+
+  test("RF-02: un pedido ajeno o un id inválido no muestran nada", async ({
+    page,
+  }) => {
+    await nuevoCliente(page)
+
+    for (const ruta of ["/mis-pedidos/1", "/mis-pedidos/abc"]) {
+      await page.goto(ruta)
+      await expect(page.getByText("Este pedido no existe")).toBeVisible()
+    }
+  })
+
+  test("RF-07: lista y detalle caben en un teléfono", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await comprar(page)
+    const desborde = () =>
+      page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth
+      )
+
+    expect(await desborde()).toBeLessThanOrEqual(0)
+
+    await page.goto("/mis-pedidos")
+    await expect(page.getByRole("row")).toHaveCount(2)
+    expect(await desborde()).toBeLessThanOrEqual(0)
   })
 })
