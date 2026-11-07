@@ -58,10 +58,14 @@ describe("destino dentro de una pantalla del panel", () => {
     )
   })
 
-  it("una subruta que no existe vuelve al inicio del rol", () => {
+  it("regresa al detalle de un pedido", () => {
     expect(destinoTrasEntrar("OPERADOR", "/panel/pedidos/5")).toBe(
-      "/panel/pedidos"
+      "/panel/pedidos/5"
     )
+  })
+
+  it("una subruta que no existe vuelve al inicio del rol", () => {
+    expect(destinoTrasEntrar("ADMIN", "/panel/categorias/5")).toBe("/panel")
     expect(destinoTrasEntrar("ADMIN", "/panel/categorias/1")).toBe("/panel")
   })
 })

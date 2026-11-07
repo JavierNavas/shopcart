@@ -31,6 +31,12 @@ export function estadoDeError(error: unknown): number | undefined {
   return isAxiosError(error) ? error.response?.status : undefined
 }
 
+/** Sin respuesta o con un 5xx no se sabe si el servidor alcanzó a guardar. */
+export function pudoAplicarse(error: unknown) {
+  const estado = estadoDeError(error)
+  return estado === undefined || estado >= 500
+}
+
 /** Convierte `body.correo` en `correo` para colocar cada mensaje en su campo. */
 export function erroresDeCampo(error: unknown): Record<string, string> {
   if (!isAxiosError<CuerpoError>(error)) return {}

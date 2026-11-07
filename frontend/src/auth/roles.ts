@@ -26,6 +26,7 @@ export const OPCIONES_PANEL: OpcionPanel[] = [
   { ruta: "/panel", titulo: "Panel", icono: LayoutDashboard, roles: ["ADMIN"] },
   {
     ruta: "/panel/pedidos",
+    conSubrutas: true,
     titulo: "Pedidos",
     icono: ClipboardList,
     roles: ["ADMIN", "OPERADOR"],

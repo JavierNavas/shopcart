@@ -1,39 +1,17 @@
 import { Link } from "react-router"
 
-import {
-  ESTADOS_PEDIDO,
-  type EstadoPedido,
-  type PedidoEnLista,
-} from "@/api/pedidos"
+import type { PedidoEnLista } from "@/api/pedidos"
 import { Cargando } from "@/components/comunes/Cargando"
 import { DataTable, type Columna } from "@/components/comunes/DataTable"
 import { EstadoVacio } from "@/components/comunes/EstadoVacio"
+import { FiltroEstadoPedido } from "@/components/comunes/FiltroEstadoPedido"
 import { InsigniaEstado } from "@/components/comunes/InsigniaEstado"
 import { buttonVariants } from "@/components/ui/button"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { datosVigentes } from "@/lib/datosVigentes"
-import { ETIQUETAS_ESTADO } from "@/lib/estadosPedido"
 import { formatearFecha, formatearPrecio } from "@/lib/formato"
 
 import { PEDIDOS_POR_PAGINA } from "./filtrosPedidos"
 import { useFiltrosPedidos, usePedidos } from "./usePedidos"
-
-const TODOS = "todos"
-
-const OPCIONES = [
-  { value: TODOS, label: "Todos los estados" },
-  ...ESTADOS_PEDIDO.map((estado) => ({
-    value: estado,
-    label: ETIQUETAS_ESTADO[estado],
-  })),
-]
 
 const COLUMNAS: Columna<PedidoEnLista>[] = [
   {
@@ -82,30 +60,12 @@ export function MisPedidos() {
     <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-heading text-3xl font-bold">Mis pedidos</h1>
-        <Select
-          items={OPCIONES}
-          value={filtros.estado ?? TODOS}
-          onValueChange={(valor: string | null) => {
-            if (!valor) return
-            cambiar({
-              page: 1,
-              ...(valor === TODOS ? {} : { estado: valor as EstadoPedido }),
-            })
-          }}
-        >
-          <SelectTrigger aria-label="Filtrar por estado" className="w-52">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent alignItemWithTrigger={false}>
-            <SelectGroup>
-              {OPCIONES.map(({ value, label }) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
+        <FiltroEstadoPedido
+          estado={filtros.estado}
+          alCambiar={(estado) =>
+            cambiar({ page: 1, ...(estado ? { estado } : {}) })
+          }
+        />
       </div>
 
       {sinPedidos ? (

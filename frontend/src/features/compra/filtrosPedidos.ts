@@ -8,7 +8,7 @@ export interface FiltrosPedidos {
   page: number
 }
 
-const esEstado = (valor: string | null): valor is EstadoPedido =>
+export const esEstado = (valor: string | null): valor is EstadoPedido =>
   ESTADOS_PEDIDO.includes(valor as EstadoPedido)
 
 /** Lo que llega en la URL no es confiable: un valor inválido se ignora. */

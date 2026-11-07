@@ -14,6 +14,12 @@ export const ESTADOS_PEDIDO = [
 
 export type EstadoPedido = (typeof ESTADOS_PEDIDO)[number]
 
+export interface ClienteDePedido {
+  idUsuario: number
+  nombre: string
+  correo: string
+}
+
 export interface PedidoEnLista {
   idPedido: number
   numeroPedido: string
@@ -21,6 +27,7 @@ export interface PedidoEnLista {
   total: number
   cantidadArticulos: number
   creadoEn: string
+  cliente: ClienteDePedido
 }
 
 export interface LineaPedido {
@@ -61,14 +68,37 @@ export interface CambioDeEstado {
   fecha: string
 }
 
+export interface Devolucion {
+  idDevolucion: number
+  motivo: string
+  montoReintegro: number
+  creadoEn: string
+  lineas: {
+    idPedidoDetalle: number
+    cantidad: number
+    montoReintegro: number
+  }[]
+}
+
 export interface PedidoDetalle extends Pedido {
+  cliente: ClienteDePedido
   historial: CambioDeEstado[]
+  devoluciones: Devolucion[]
+}
+
+export interface DatosDevolucion {
+  motivo: string
+  lineas: { idPedidoDetalle: number; cantidad: number }[]
 }
 
 export interface ConsultaPedidos {
   page: number
   pageSize: number
   estado?: EstadoPedido
+  idCliente?: number
+  /** ISO 8601 con zona. `desde` se incluye y `hasta` se excluye. */
+  desde?: string
+  hasta?: string
 }
 
 export interface PaginaPedidos {
@@ -92,10 +122,28 @@ export async function obtenerPedido(idPedido: number) {
   return data.pedido
 }
 
-export async function cancelarPedido(idPedido: number) {
+export async function cambiarEstadoPedido(
+  idPedido: number,
+  estado: EstadoPedido,
+  comentario?: string
+) {
   const { data } = await cliente.post<{ pedido: PedidoDetalle }>(
     `/pedidos/${idPedido}/estado`,
-    { estado: "Cancelado" }
+    { estado, comentario }
   )
   return data.pedido
 }
+
+export async function registrarDevolucion(
+  idPedido: number,
+  datos: DatosDevolucion
+) {
+  const { data } = await cliente.post<{ pedido: PedidoDetalle }>(
+    `/pedidos/${idPedido}/devoluciones`,
+    datos
+  )
+  return data.pedido
+}
+
+export const cancelarPedido = (idPedido: number) =>
+  cambiarEstadoPedido(idPedido, "Cancelado")
