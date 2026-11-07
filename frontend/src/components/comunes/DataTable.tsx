@@ -37,7 +37,8 @@ interface Props<T> {
   pageSize: number
   total: number
   orden?: { columna: string; direccion: Direccion }
-  alCambiarPagina: (pagina: number) => void
+  /** Sin él no hay paginación: la lista ya viene completa. */
+  alCambiarPagina?: (pagina: number) => void
   alOrdenar?: (columna: string, direccion: Direccion) => void
   cargando?: boolean
   error?: unknown
@@ -70,7 +71,7 @@ export function DataTable<T>({
       <EstadoVacio
         titulo="Esta página ya no tiene resultados"
         accion={
-          <Button variant="outline" onClick={() => alCambiarPagina(1)}>
+          <Button variant="outline" onClick={() => alCambiarPagina?.(1)}>
             Ir a la primera página
           </Button>
         }
@@ -153,29 +154,31 @@ export function DataTable<T>({
           ))}
         </TableBody>
       </Table>
-      <div className="flex items-center justify-between gap-3 pt-3 text-sm text-muted-foreground">
-        <span>{`${desde} a ${hasta} de ${total}`}</span>
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            aria-label="Página anterior"
-            onClick={() => alCambiarPagina(page - 1)}
-          >
-            Anterior
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={hasta >= total}
-            aria-label="Página siguiente"
-            onClick={() => alCambiarPagina(page + 1)}
-          >
-            Siguiente
-          </Button>
+      {alCambiarPagina && (
+        <div className="flex items-center justify-between gap-3 pt-3 text-sm text-muted-foreground">
+          <span>{`${desde} a ${hasta} de ${total}`}</span>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page <= 1}
+              aria-label="Página anterior"
+              onClick={() => alCambiarPagina(page - 1)}
+            >
+              Anterior
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={hasta >= total}
+              aria-label="Página siguiente"
+              onClick={() => alCambiarPagina(page + 1)}
+            >
+              Siguiente
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }

@@ -33,6 +33,7 @@ export function CampoFecha({
         value={texto}
         min={minimo}
         max={maximo}
+        onBlur={() => setTexto(valor ?? "")}
         onChange={(evento) => {
           const nuevo = evento.target.value
           setTexto(nuevo)
