@@ -20,6 +20,7 @@ export const kardexQuery = z.object({ ...paginacion });
 export const existenciasQuery = z.object({
   busqueda: z.string().trim().max(100).optional(),
   soloAgotados: z.stringbool().default(false),
+  idVariante: z.coerce.number().int().positive().max(2147483647).optional(),
   ...paginacion,
   ...ordenQuery(
     { sku: 'SKU', producto: 'NombreProducto', existenciaDisponible: 'ExistenciaDisponible' },

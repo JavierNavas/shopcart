@@ -14,7 +14,8 @@ SELECT
     v.ExistenciaFisica,
     v.ExistenciaReservada,
     v.ExistenciaFisica - v.ExistenciaReservada AS ExistenciaDisponible,
-    v.Activa
+    v.Activa,
+    p.Activo AS ProductoActivo
 FROM dbo.Variantes AS v
 JOIN dbo.Productos AS p ON p.IDProducto = v.IDProducto;
 GO
@@ -216,7 +217,8 @@ CREATE OR ALTER PROCEDURE dbo.SP_Inventario_ListarExistencias
     @Pagina          INT = 1,
     @TamanoPagina    INT = 20,
     @OrdenarPor      VARCHAR(20) = 'ExistenciaDisponible',
-    @Direccion       VARCHAR(4)  = 'ASC'
+    @Direccion       VARCHAR(4)  = 'ASC',
+    @IDVariante      INT = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -233,11 +235,12 @@ BEGIN
 
     SELECT
         e.IDVariante, e.IDProducto, e.SKU, e.NombreProducto,
-        e.ExistenciaFisica, e.ExistenciaReservada, e.ExistenciaDisponible, e.Activa,
+        e.ExistenciaFisica, e.ExistenciaReservada, e.ExistenciaDisponible, e.Activa, e.ProductoActivo,
         COUNT(*) OVER () AS TotalFilas
     FROM dbo.VW_Inventario_Existencias AS e
     WHERE (@Patron IS NULL OR e.SKU LIKE @Patron OR e.NombreProducto LIKE @Patron)
       AND (@SoloAgotados = 0 OR e.ExistenciaDisponible = 0)
+      AND (@IDVariante IS NULL OR e.IDVariante = @IDVariante)
     ORDER BY
         CASE WHEN @OrdenarPor = 'SKU'                  AND @Direccion = 'ASC'  THEN e.SKU END ASC,
         CASE WHEN @OrdenarPor = 'SKU'                  AND @Direccion = 'DESC' THEN e.SKU END DESC,

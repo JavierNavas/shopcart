@@ -12,6 +12,7 @@ export interface ExistenciaFila {
   ExistenciaReservada: number;
   ExistenciaDisponible: number;
   Activa?: boolean;
+  ProductoActivo?: boolean;
 }
 
 export interface KardexFila {
@@ -56,6 +57,7 @@ export const listarExistencias = (
   filtros: {
     busqueda?: string;
     soloAgotados: boolean;
+    idVariante?: number;
     pagina: number;
     tamanoPagina: number;
     ordenarPor: string;
@@ -66,6 +68,7 @@ export const listarExistencias = (
     IDUsuarioAccion: { type: sql.Int, value: idAccion },
     Busqueda: { type: sql.NVarChar(100), value: filtros.busqueda ?? null },
     SoloAgotados: { type: sql.Bit, value: filtros.soloAgotados },
+    IDVariante: { type: sql.Int, value: filtros.idVariante ?? null },
     Pagina: { type: sql.Int, value: filtros.pagina },
     TamanoPagina: { type: sql.Int, value: filtros.tamanoPagina },
     OrdenarPor: { type: sql.VarChar(20), value: filtros.ordenarPor },
