@@ -16,12 +16,13 @@ const VALIDO = {
   vigenteHasta: "2026-02-01T08:30:15",
 }
 
+/** Por campo, el primer mensaje: es el que muestra el formulario. */
 const errores = (datos: object) => {
   const resultado = esquemaCupon.safeParse({ ...VALIDO, ...datos })
   return resultado.success
     ? {}
     : Object.fromEntries(
-        resultado.error.issues.map((i) => [i.path[0], i.message])
+        resultado.error.issues.toReversed().map((i) => [i.path[0], i.message])
       )
 }
 
