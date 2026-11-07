@@ -186,3 +186,23 @@ test.describe("carga del panel por partes", etiqueta, () => {
     await expect(page.getByRole("heading", { name: "Cupones" })).toBeVisible()
   })
 })
+
+test.describe("datos de columnas ocultas", etiqueta, () => {
+  test.use({ viewport: { width: 1024, height: 800 } })
+
+  test("los carritos muestran lo que su tabla oculta", async ({ page }) => {
+    await entrar(page, ADMIN)
+    await expect(page).toHaveURL(/\/panel/)
+
+    await expect(page.getByText(/\d+ h sin actividad/).first()).toBeVisible()
+    await expect(page.getByText(/\d+ artículos?\b/).first()).toBeVisible()
+  })
+
+  test("las categorías muestran su descripción", async ({ page }) => {
+    await entrar(page, ADMIN)
+    await expect(page).toHaveURL(/\/panel/)
+    await page.goto("/panel/categorias")
+
+    await expect(page.getByText("Tenis, zapatos y sandalias")).toBeVisible()
+  })
+})

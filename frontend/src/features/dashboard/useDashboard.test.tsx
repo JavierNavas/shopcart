@@ -1,4 +1,4 @@
-import { renderHook } from "@testing-library/react"
+import { act, renderHook } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { MemoryRouter } from "react-router"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -17,13 +17,13 @@ describe("periodo del dashboard", () => {
   it("una pestaña abierta pasa al día nuevo sin recargar", () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date("2026-11-07T18:00:00Z"))
-    const { result, rerender } = renderHook(useFiltrosDashboard, {
-      wrapper: conRuta,
-    })
+    const { result } = renderHook(useFiltrosDashboard, { wrapper: conRuta })
     expect(result.current.periodo.hasta).toBe("2026-11-07")
 
-    vi.setSystemTime(new Date("2026-11-08T18:00:00Z"))
-    rerender()
+    act(() => {
+      vi.setSystemTime(new Date("2026-11-08T18:00:00Z"))
+      vi.advanceTimersByTime(60_000)
+    })
 
     expect(result.current.periodo.hasta).toBe("2026-11-08")
   })

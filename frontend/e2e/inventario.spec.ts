@@ -462,6 +462,9 @@ test(
     await abrir(page, `?q=${skus[0]}`)
 
     await expect(fila(page, skus[0])).toContainText("Inactiva")
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(fila(page, skus[0]).getByText("Inactiva")).toBeVisible()
   }
 )
 
@@ -623,6 +626,25 @@ test.describe("kardex", etiqueta, () => {
       .click()
 
     await expect(page).toHaveURL(new RegExp(`/panel/inventario\\?q=${skus[0]}`))
+  })
+
+  test("si la variante ya no existe, volver conserva los filtros", async ({
+    page,
+    request,
+  }) => {
+    const { skus, ids } = await crearVariantes(request, [5])
+    await page.route(`**/api/inventario/variantes/${ids[0]}/kardex*`, (ruta) =>
+      ruta.fulfill({
+        status: 404,
+        json: { error: { code: "NO_ENCONTRADO", message: "No existe" } },
+      })
+    )
+    await abrir(page, `?q=${skus[0]}`)
+
+    await page.getByRole("link", { name: `Ver kardex de ${skus[0]}` }).click()
+    await page.getByRole("link", { name: "Volver a inventario" }).click()
+
+    await expect(page).toHaveURL(new RegExp(`\\?q=${skus[0]}`))
   })
 
   test("RF-01: un cliente no entra por la URL", async ({ page, request }) => {
