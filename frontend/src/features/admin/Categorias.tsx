@@ -144,6 +144,11 @@ export function Categorias() {
       celda: (c) => (
         <div className="flex flex-col items-start gap-1 whitespace-normal">
           {c.nombre}
+          {c.descripcion && (
+            <span className="text-xs text-muted-foreground xl:hidden">
+              {c.descripcion}
+            </span>
+          )}
           <span className="sm:hidden">
             <EstadoCategoria activa={c.activa} />
           </span>

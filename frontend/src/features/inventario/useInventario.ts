@@ -61,7 +61,7 @@ export const useVerificacionKardex = () =>
     networkMode: "always",
   })
 
-/** El API de kardex no trae la variante: se busca por SKU y se confirma con el id de la ruta. */
+/** El API de kardex no trae la variante: el encabezado la pide a existencias por su id. */
 export function useVarianteDeKardex(idVariante: number) {
   const { data } = useQuery({
     queryKey: [...CLAVE, "variante", idVariante],

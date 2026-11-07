@@ -1,5 +1,5 @@
 import { hashKey, useQuery } from "@tanstack/react-query"
-import { useMemo } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useSearchParams } from "react-router"
 
 import {
@@ -77,11 +77,23 @@ export const useCarritosAbandonados = (
   })
 }
 
+/** Una pestaña abierta pasada la medianoche debe seguir mostrando los últimos días. */
+function useDiaActual() {
+  const [hoy, setHoy] = useState(fechaDeHoy)
+
+  useEffect(() => {
+    const revision = setInterval(() => setHoy(fechaDeHoy()), 60_000)
+    return () => clearInterval(revision)
+  }, [])
+
+  return hoy
+}
+
 /** Los filtros viven en la URL. Cambiar uno cambia los resultados, por eso vuelve a la primera página. */
 export function useFiltrosDashboard() {
   const [params, setParams] = useSearchParams()
   const filtros = useMemo(() => leerFiltrosDashboard(params), [params])
-  const hoy = fechaDeHoy()
+  const hoy = useDiaActual()
   const periodo = useMemo(() => periodoDe(filtros, hoy), [filtros, hoy])
 
   return {

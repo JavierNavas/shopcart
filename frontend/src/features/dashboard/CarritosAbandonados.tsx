@@ -13,7 +13,12 @@ const COLUMNAS: Columna<CarritoAbandonado>[] = [
   {
     id: "cliente",
     titulo: "Cliente",
-    celda: ({ cliente }) => (
+    celda: ({
+      cliente,
+      ultimaActividadEn,
+      cantidadArticulos,
+      horasSinActividad,
+    }) => (
       <div className="flex flex-col [overflow-wrap:anywhere] whitespace-normal">
         {cliente?.nombre ?? "Invitado"}
         {cliente && (
@@ -21,6 +26,14 @@ const COLUMNAS: Columna<CarritoAbandonado>[] = [
             {cliente.correo}
           </span>
         )}
+        <span className="text-xs text-muted-foreground sm:hidden">
+          {formatearFecha(ultimaActividadEn)}
+        </span>
+        <span className="text-xs text-muted-foreground xl:hidden">
+          {cantidadArticulos}{" "}
+          {cantidadArticulos === 1 ? "artículo" : "artículos"} ·{" "}
+          {horasSinActividad} h sin actividad
+        </span>
       </div>
     ),
   },

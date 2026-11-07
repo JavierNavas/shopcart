@@ -9,6 +9,7 @@ import { EstadoVacio } from "@/components/comunes/EstadoVacio"
 import { buttonVariants } from "@/components/ui/button"
 import { entero, MAX_ID } from "@/features/tienda/filtros"
 import { datosVigentes } from "@/lib/datosVigentes"
+import { filtrosDeRegreso } from "@/lib/filtrosRegreso"
 import { formatearFecha } from "@/lib/formato"
 
 import {
@@ -103,14 +104,9 @@ function Encabezado({ idVariante }: { idVariante: number }) {
   )
 }
 
-// Lo deja la lista al abrir el kardex; una recarga o un enlace directo no lo traen.
-const filtrosDeRegreso = (estado: unknown) => {
-  const filtros = (estado as { filtros?: unknown } | null)?.filtros
-  return typeof filtros === "string" ? filtros : ""
-}
-
 export function Kardex() {
   const location = useLocation()
+  const listaInventario = `/panel/inventario${filtrosDeRegreso(location.state)}`
   const { id } = useParams()
   const [params, setParams] = useSearchParams()
   const idVariante = entero(id, MAX_ID) ?? null
@@ -125,7 +121,7 @@ export function Kardex() {
         descripcion="Puede que el enlace esté incompleto."
         accion={
           <Link
-            to="/panel/inventario"
+            to={listaInventario}
             className={buttonVariants({ variant: "outline" })}
           >
             Volver a inventario
@@ -143,10 +139,7 @@ export function Kardex() {
 
   return (
     <div className="flex flex-col gap-4">
-      <EnlaceVolver
-        a={`/panel/inventario${filtrosDeRegreso(location.state)}`}
-        texto="Inventario"
-      />
+      <EnlaceVolver a={listaInventario} texto="Inventario" />
       <Encabezado idVariante={idVariante} />
 
       {kardex.isFetching && !datos ? (

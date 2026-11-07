@@ -50,6 +50,9 @@ interface Movimiento {
   variante: ExistenciaVariante
 }
 
+const vendible = ({ activa, productoActivo }: ExistenciaVariante) =>
+  activa && productoActivo
+
 export function Inventario() {
   const idAgotados = useId()
   const { search } = useLocation()
@@ -79,7 +82,7 @@ export function Inventario() {
           <span className="text-xs text-muted-foreground xl:hidden">
             Física {v.existenciaFisica} · Reservada {v.existenciaReservada}
           </span>
-          {!v.activa && (
+          {!vendible(v) && (
             <span className="sm:hidden">
               <Badge variant="outline">Inactiva</Badge>
             </span>
@@ -110,8 +113,8 @@ export function Inventario() {
       titulo: "Estado",
       soloEscritorio: true,
       celda: (v) => (
-        <Badge variant={v.activa && v.productoActivo ? "secondary" : "outline"}>
-          {v.activa && v.productoActivo ? "Activa" : "Inactiva"}
+        <Badge variant={vendible(v) ? "secondary" : "outline"}>
+          {vendible(v) ? "Activa" : "Inactiva"}
         </Badge>
       ),
     },

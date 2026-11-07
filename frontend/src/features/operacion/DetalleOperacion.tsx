@@ -29,6 +29,7 @@ import {
   operadorPuedeCancelar,
   siguienteEstado,
 } from "@/lib/estadosPedido"
+import { filtrosDeRegreso } from "@/lib/filtrosRegreso"
 import { formatearFecha, formatearPrecio } from "@/lib/formato"
 
 import { DialogoDevolucion } from "./DialogoDevolucion"
@@ -80,7 +81,7 @@ function Devoluciones({ pedido }: { pedido: PedidoDetalle }) {
 
 function VistaPedido({ pedido }: { pedido: PedidoDetalle }) {
   const { state } = useLocation()
-  const filtros = (state as { filtros?: string } | null)?.filtros ?? ""
+  const filtros = filtrosDeRegreso(state)
   // Separados: al cerrar, el contenido debe seguir igual durante la animación de salida.
   const [abierto, setAbierto] = useState(false)
   const [destino, setDestino] = useState<EstadoPedido>("Cancelado")

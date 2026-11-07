@@ -6,8 +6,8 @@ import { opcionesPara, type Rol } from "@/auth/roles"
 import { useSesion } from "@/auth/SesionProvider"
 import { useCerrarSesion } from "@/auth/useCerrarSesion"
 import { Cargando } from "@/components/comunes/Cargando"
-import { EstadoVacio } from "@/components/comunes/EstadoVacio"
 import { LimiteError } from "@/components/comunes/LimiteError"
+import { PantallaNoCargada } from "@/components/comunes/PantallaNoCargada"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
@@ -64,20 +64,6 @@ function ContenidoMenu({ rol, alElegir }: { rol: Rol; alElegir?: () => void }) {
   )
 }
 
-function PantallaNoCargada() {
-  return (
-    <EstadoVacio
-      titulo="No se pudo cargar esta pantalla"
-      descripcion="Revisa tu conexión y vuelve a intentarlo."
-      accion={
-        <Button variant="outline" onClick={() => window.location.reload()}>
-          Recargar
-        </Button>
-      }
-    />
-  )
-}
-
 export function LayoutPanel() {
   const { usuario } = useSesion()
   const { pathname } = useLocation()
@@ -107,7 +93,10 @@ export function LayoutPanel() {
         </SheetContent>
       </Sheet>
       <main className="min-w-0 p-4 md:p-6">
-        <LimiteError key={pathname} alternativa={<PantallaNoCargada />}>
+        <LimiteError
+          key={pathname}
+          alternativa={(error) => <PantallaNoCargada error={error} />}
+        >
           <Suspense fallback={<Cargando />}>
             <Outlet />
           </Suspense>
