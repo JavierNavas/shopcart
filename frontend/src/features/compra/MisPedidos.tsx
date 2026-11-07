@@ -74,7 +74,11 @@ const COLUMNAS: Columna<PedidoEnLista>[] = [
 export function MisPedidos() {
   const { filtros, cambiar } = useFiltrosPedidos()
   const pedidos = usePedidos(filtros)
-  const sinPedidos = pedidos.data?.total === 0 && !filtros.estado
+  // Lo anterior sirve de relleno mientras carga, salvo que esté vacío o que la consulta nueva haya fallado.
+  const rellenoInutil =
+    pedidos.isPlaceholderData && (pedidos.isError || pedidos.data?.total === 0)
+  const datos = rellenoInutil ? undefined : pedidos.data
+  const sinPedidos = datos?.total === 0 && !filtros.estado
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6">
@@ -116,18 +120,18 @@ export function MisPedidos() {
             </Link>
           }
         />
-      ) : pedidos.isFetching && !pedidos.data ? (
+      ) : pedidos.isFetching && !datos ? (
         <Cargando />
       ) : (
         <DataTable
           columnas={COLUMNAS}
-          filas={pedidos.data?.items ?? []}
+          filas={datos?.items ?? []}
           idFila={(pedido) => pedido.idPedido}
           page={filtros.page}
           pageSize={PEDIDOS_POR_PAGINA}
-          total={pedidos.data?.total ?? 0}
+          total={datos?.total ?? 0}
           alCambiarPagina={(page) => cambiar({ ...filtros, page })}
-          error={pedidos.data ? undefined : pedidos.error}
+          error={datos ? undefined : pedidos.error}
           reintentar={() => void pedidos.refetch()}
           tituloVacio="No tienes pedidos en este estado"
         />
