@@ -1,0 +1,69 @@
+import { Link } from "react-router"
+
+import type { Carrito as DatosCarrito } from "@/api/carrito"
+import { useSesion } from "@/auth/SesionProvider"
+import { Cargando } from "@/components/comunes/Cargando"
+import { EstadoError } from "@/components/comunes/EstadoError"
+import { EstadoVacio } from "@/components/comunes/EstadoVacio"
+import { SinPermiso } from "@/components/layout/SinPermiso"
+import { buttonVariants } from "@/components/ui/button"
+
+import { ConfirmarVaciar } from "./ConfirmarVaciar"
+import { FilaCarrito } from "./FilaCarrito"
+import { ResumenCarrito } from "./ResumenCarrito"
+import { useCarrito, useTieneCarrito } from "./useCarrito"
+
+function ContenidoCarrito({ carrito }: { carrito: DatosCarrito }) {
+  if (carrito.lineas.length === 0) {
+    return (
+      <EstadoVacio
+        titulo="Tu carrito está vacío"
+        descripcion="Agrega productos del catálogo para verlos aquí."
+        accion={
+          <Link to="/productos" className={buttonVariants()}>
+            Ver productos
+          </Link>
+        }
+      />
+    )
+  }
+
+  return (
+    <div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
+      <div className="flex flex-col gap-2">
+        <ul aria-label="Productos del carrito">
+          {carrito.lineas.map((linea) => (
+            <FilaCarrito key={linea.idVariante} linea={linea} />
+          ))}
+        </ul>
+        <div className="self-start">
+          <ConfirmarVaciar />
+        </div>
+      </div>
+      <ResumenCarrito resumen={carrito.resumen} />
+    </div>
+  )
+}
+
+export function Carrito() {
+  const { cargando } = useSesion()
+  const tieneCarrito = useTieneCarrito()
+  const carrito = useCarrito()
+
+  if (!cargando && !tieneCarrito) return <SinPermiso />
+
+  const sinDatos = !carrito.data
+  return (
+    <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6">
+      <h1 className="font-heading text-3xl font-bold">Tu carrito</h1>
+      {sinDatos && (carrito.isPending || carrito.isFetching) && <Cargando />}
+      {sinDatos && carrito.isError && !carrito.isFetching && (
+        <EstadoError
+          error={carrito.error}
+          reintentar={() => void carrito.refetch()}
+        />
+      )}
+      {carrito.data && <ContenidoCarrito carrito={carrito.data} />}
+    </div>
+  )
+}

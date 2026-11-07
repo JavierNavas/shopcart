@@ -7,6 +7,7 @@ import { EnConstruccion } from "@/components/layout/EnConstruccion"
 import { LayoutPanel } from "@/components/layout/LayoutPanel"
 import { LayoutTienda } from "@/components/layout/LayoutTienda"
 import { NoEncontrada } from "@/components/layout/NoEncontrada"
+import { Carrito } from "@/features/carrito/Carrito"
 import { Cuenta } from "@/features/cuenta/Cuenta"
 import { Entrar } from "@/features/sesion/Entrar"
 import { Registro } from "@/features/sesion/Registro"
@@ -32,6 +33,7 @@ export const rutas = createBrowserRouter([
       { index: true, element: <Portada /> },
       { path: "productos", element: <Catalogo /> },
       { path: "productos/:id", element: <Detalle /> },
+      { path: "carrito", element: <Carrito /> },
       { path: "entrar", element: <Entrar /> },
       { path: "registro", element: <Registro /> },
       {
