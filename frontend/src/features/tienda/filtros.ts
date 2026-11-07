@@ -33,7 +33,7 @@ export interface FiltrosCatalogo {
 
 const ORDEN_INICIAL: Orden = "nombre-asc"
 const MAX_TEXTO = 100
-const MAX_PAGINA = 1_000_000
+export const MAX_PAGINA = 1_000_000
 export const MAX_ID = 2_147_483_647
 export const MAX_PRECIO = 1_000_000_000
 

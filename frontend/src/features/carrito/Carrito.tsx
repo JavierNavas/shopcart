@@ -8,12 +8,32 @@ import { EstadoVacio } from "@/components/comunes/EstadoVacio"
 import { SinPermiso } from "@/components/layout/SinPermiso"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { useLiberarReserva } from "@/features/compra/useCheckout"
 
 import { ConfirmarVaciar } from "./ConfirmarVaciar"
 import { CuponCarrito } from "./CuponCarrito"
 import { FilaCarrito } from "./FilaCarrito"
 import { ResumenCarrito } from "./ResumenCarrito"
 import { useCarrito, useTieneCarrito } from "./useCarrito"
+
+function ContinuarAlPago({ carrito }: { carrito: DatosCarrito }) {
+  const sinVenta = carrito.lineas.some((l) => l.problema === "NO_DISPONIBLE")
+
+  // La existencia la decide el API al reservar: aquí podría contar la reserva propia.
+  if (sinVenta) {
+    return (
+      <p className="text-sm text-destructive">
+        Quita lo que ya no está a la venta para continuar.
+      </p>
+    )
+  }
+
+  return (
+    <Link to="/checkout" className={buttonVariants({ size: "lg" })}>
+      Continuar al pago
+    </Link>
+  )
+}
 
 function ContenidoCarrito({ carrito }: { carrito: DatosCarrito }) {
   if (carrito.lineas.length === 0) {
@@ -43,7 +63,10 @@ function ContenidoCarrito({ carrito }: { carrito: DatosCarrito }) {
         </div>
       </div>
       <div className="flex flex-col gap-4">
-        <ResumenCarrito resumen={carrito.resumen} />
+        <ResumenCarrito
+          resumen={carrito.resumen}
+          accion={<ContinuarAlPago carrito={carrito} />}
+        />
         <CuponCarrito cupon={carrito.cupon} />
       </div>
     </div>
@@ -54,6 +77,7 @@ export function Carrito() {
   const { cargando } = useSesion()
   const tieneCarrito = useTieneCarrito()
   const carrito = useCarrito()
+  const pagoEnDuda = useLiberarReserva()
 
   if (!cargando && !tieneCarrito) return <SinPermiso />
 
@@ -61,6 +85,19 @@ export function Carrito() {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6">
       <h1 className="font-heading text-3xl font-bold">Tu carrito</h1>
+      {pagoEnDuda !== null && (
+        <Alert>
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+            Tienes un pago sin confirmar. Revísalo antes de volver a pagar.
+            <Link
+              to={`/checkout/${pagoEnDuda}`}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              Revisar mi pago
+            </Link>
+          </AlertDescription>
+        </Alert>
+      )}
       {sinDatos && (carrito.isPending || carrito.isFetching) && <Cargando />}
       {sinDatos && carrito.isError && !carrito.isFetching && (
         <EstadoError

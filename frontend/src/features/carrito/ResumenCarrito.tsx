@@ -1,8 +1,14 @@
+import type { ReactNode } from "react"
+
 import type { Carrito } from "@/api/carrito"
 import { Separator } from "@/components/ui/separator"
 import { contarArticulos, formatearPrecio } from "@/lib/formato"
 
-export function ResumenCarrito({ resumen }: Pick<Carrito, "resumen">) {
+interface Props extends Pick<Carrito, "resumen"> {
+  accion?: ReactNode
+}
+
+export function ResumenCarrito({ resumen, accion }: Props) {
   return (
     <section
       aria-label="Resumen de la compra"
@@ -36,6 +42,7 @@ export function ResumenCarrito({ resumen }: Pick<Carrito, "resumen">) {
       <p className="text-sm text-muted-foreground">
         El envío se calcula al pagar.
       </p>
+      {accion}
     </section>
   )
 }

@@ -5,13 +5,13 @@ import { afterAll, expect } from 'vitest';
 // - admin (sa): solo para preparar datos y para comprobar que los constraints rechazan inserts directos.
 // - app (shopcart_app): la misma identidad que usa el API; solo puede ejecutar stored procedures.
 
-function requerida(nombre: string): string {
+export function requerida(nombre: string): string {
   const valor = process.env[nombre];
   if (!valor) throw new Error(`Falta la variable de entorno ${nombre}`);
   return valor;
 }
 
-function configuracion(user: string, password: string): sql.config {
+export function configuracion(user: string, password: string): sql.config {
   return {
     server: process.env.DB_HOST ?? 'db',
     port: Number(process.env.DB_PORT ?? 1433),

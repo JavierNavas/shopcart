@@ -26,6 +26,11 @@ export function codigoDeError(error: unknown): string | undefined {
   return error.response?.data?.error?.code
 }
 
+/** `undefined` si no hubo respuesta: la petición pudo llegar al servidor o no. */
+export function estadoDeError(error: unknown): number | undefined {
+  return isAxiosError(error) ? error.response?.status : undefined
+}
+
 /** Convierte `body.correo` en `correo` para colocar cada mensaje en su campo. */
 export function erroresDeCampo(error: unknown): Record<string, string> {
   if (!isAxiosError<CuerpoError>(error)) return {}

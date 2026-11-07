@@ -59,7 +59,7 @@ clasificar() {
     # Críticos: de ellos depende todo lo demás.
     database/scripts/*_Tablas_* | database/scripts/*_Ajuste_* | database/scripts/*_Catalogos_* | \
       database/scripts/*_Permisos_* | database/scripts/*_SP_Auth.sql | database/scripts/*_SP_Bitacora.sql | \
-      database/migrate.sh | docker-compose.yml | */package.json | */package-lock.json | \
+      database/migrate.sh | database/borrar_base.sql | docker-compose.yml | */package.json | */package-lock.json | \
       backend/src/db/* | backend/src/middlewares/* | backend/src/errors/* | backend/src/config/* | \
       backend/src/http/* | backend/src/modules/auth/*)
       todo

@@ -8,6 +8,11 @@ import { LayoutPanel } from "@/components/layout/LayoutPanel"
 import { LayoutTienda } from "@/components/layout/LayoutTienda"
 import { NoEncontrada } from "@/components/layout/NoEncontrada"
 import { Carrito } from "@/features/carrito/Carrito"
+import { DetallePedido } from "@/features/compra/DetallePedido"
+import { Direcciones } from "@/features/compra/Direcciones"
+import { Entrega } from "@/features/compra/Entrega"
+import { MisPedidos } from "@/features/compra/MisPedidos"
+import { Pago } from "@/features/compra/Pago"
 import { Cuenta } from "@/features/cuenta/Cuenta"
 import { Entrar } from "@/features/sesion/Entrar"
 import { Registro } from "@/features/sesion/Registro"
@@ -39,6 +44,16 @@ export const rutas = createBrowserRouter([
       {
         element: <RutaProtegida />,
         children: [{ path: "cuenta", element: <Cuenta /> }],
+      },
+      {
+        element: <RutaProtegida roles={["CLIENTE"]} />,
+        children: [
+          { path: "direcciones", element: <Direcciones /> },
+          { path: "checkout", element: <Entrega /> },
+          { path: "checkout/:id", element: <Pago /> },
+          { path: "mis-pedidos", element: <MisPedidos /> },
+          { path: "mis-pedidos/:id", element: <DetallePedido /> },
+        ],
       },
       { path: "*", element: <NoEncontrada /> },
     ],

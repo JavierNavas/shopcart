@@ -22,6 +22,13 @@ describe("destino al iniciar sesión", () => {
       rutaInicial("OPERADOR")
     )
     expect(destinoTrasEntrar("ADMIN", "/carrito")).toBe(rutaInicial("ADMIN"))
+    expect(destinoTrasEntrar("OPERADOR", "/checkout")).toBe(
+      rutaInicial("OPERADOR")
+    )
+    expect(destinoTrasEntrar("ADMIN", "/mis-pedidos/3")).toBe(
+      rutaInicial("ADMIN")
+    )
+    expect(destinoTrasEntrar("CLIENTE", "/checkout/3")).toBe("/checkout/3")
   })
 
   it("ignora un destino del panel que el rol no puede abrir", () => {

@@ -22,12 +22,7 @@ es_repetible() {
 borrar_base() {
   local db="$1"
   echo ">> RESET_DB: borrando ${db}"
-  "$SQLCMD" "${CONN[@]}" -v DbName="$db" -Q "
-  IF DB_ID(N'\$(DbName)') IS NOT NULL
-  BEGIN
-      ALTER DATABASE [\$(DbName)] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
-      DROP DATABASE [\$(DbName)];
-  END"
+  "$SQLCMD" "${CONN[@]}" -v DbName="$db" -i "$(dirname "$0")/borrar_base.sql"
 }
 
 migrar() {
