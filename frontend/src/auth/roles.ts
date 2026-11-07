@@ -57,6 +57,9 @@ export const OPCIONES_PANEL: OpcionPanel[] = [
 export const opcionesPara = (rol: Rol) =>
   OPCIONES_PANEL.filter((opcion) => opcion.roles.includes(rol))
 
+/** Comprar es de clientes e invitados: al personal interno el API le responde 403. */
+export const puedeComprar = (rol?: Rol) => !rol || rol === "CLIENTE"
+
 export const rutaInicial = (rol: Rol) =>
   rol === "CLIENTE" ? "/" : opcionesPara(rol)[0].ruta
 
