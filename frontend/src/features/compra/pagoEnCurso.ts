@@ -48,14 +48,29 @@ export function leerIntento(idCheckout: number): IntentoDePago | null {
   }
 }
 
-/** Una clave por intento: repetir el mismo pago la reutiliza y el API no cobra dos veces. */
-export function claveDePago(idCheckout: number, ultimosDigitos: string) {
-  const intento = leerIntento(idCheckout)
-  if (intento?.ultimosDigitos === ultimosDigitos) return intento.clave
+/** `crypto.randomUUID` solo existe con HTTPS o en localhost; `getRandomValues` funciona siempre. */
+function nuevaClave() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  bytes[6] = (bytes[6] & 0x0f) | 0x40
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
 
-  const clave = crypto.randomUUID()
-  escribir(claveIntento(idCheckout), JSON.stringify({ clave, ultimosDigitos }))
-  return clave
+/**
+ * Mientras un intento siga sin resolver no se reemplaza, aunque cambien los dígitos: pudo haberse
+ * cobrado, y solo su clave y sus datos recuperan ese pedido. Se resuelve con `olvidarIntento`.
+ */
+export function intentoDePago(
+  idCheckout: number,
+  ultimosDigitos: string
+): IntentoDePago {
+  const enCurso = leerIntento(idCheckout)
+  if (enCurso) return enCurso
+
+  const intento = { clave: nuevaClave(), ultimosDigitos }
+  escribir(claveIntento(idCheckout), JSON.stringify(intento))
+  return intento
 }
 
 export const olvidarIntento = (idCheckout: number) =>

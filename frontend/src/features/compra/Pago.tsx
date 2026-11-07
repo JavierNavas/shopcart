@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useEffect } from "react"
+import { useCallback, useEffect, useRef } from "react"
 import { useForm } from "react-hook-form"
-import { Link, useNavigate, useParams } from "react-router"
+import { Link, useParams } from "react-router"
 
 import type { Checkout } from "@/api/checkout"
 import { codigoDeError, mensajeDeError } from "@/api/errores"
@@ -86,10 +86,14 @@ function ResumenPago({ checkout }: { checkout: Checkout }) {
   )
 }
 
-function FormularioPago({ checkout }: { checkout: Checkout }) {
+function FormularioPago({
+  checkout,
+  pagar,
+}: {
+  checkout: Checkout
+  pagar: ReturnType<typeof usePagar>
+}) {
   const { idCheckout, resumen } = checkout
-  const navegar = useNavigate()
-  const pagar = usePagar()
   const {
     register,
     handleSubmit,
@@ -106,8 +110,6 @@ function FormularioPago({ checkout }: { checkout: Checkout }) {
     pagar.mutate(
       { idCheckout, totalEsperado: resumen.total, ultimosDigitos },
       {
-        onSuccess: ({ idPedido }) =>
-          void navegar(`/mis-pedidos/${idPedido}`, { replace: true }),
         onError: (error) => {
           if (codigoDeError(error) === "PAGO_RECHAZADO") {
             setError("ultimosDigitos", { message: mensajeDeError(error) })
@@ -148,6 +150,7 @@ function FormularioPago({ checkout }: { checkout: Checkout }) {
           inputMode="numeric"
           autoComplete="off"
           maxLength={4}
+          readOnly={leerIntento(idCheckout) !== null}
           error={errors.ultimosDigitos}
           {...register("ultimosDigitos")}
         />
@@ -159,7 +162,7 @@ function FormularioPago({ checkout }: { checkout: Checkout }) {
           <Button type="submit" size="lg" disabled={pagar.isPending}>
             Pagar {formatearPrecio(resumen.total)}
           </Button>
-          <VolverAlCarrito />
+          {!pagar.isPending && <VolverAlCarrito />}
         </div>
       </FieldGroup>
     </form>
@@ -179,12 +182,35 @@ function Aviso({ titulo, descripcion }: Record<string, string>) {
 interface VistaProps {
   checkout: Checkout
   recibidoEn: number
+  alVencer: () => void
 }
 
-function PagoActivo({ checkout, recibidoEn }: VistaProps) {
+function PagoActivo({ checkout, recibidoEn, alVencer }: VistaProps) {
   const restantes = useCuentaRegresiva(checkout.segundosRestantes, recibidoEn)
+  const pagar = usePagar()
+  // Un pago en curso conserva el formulario: su respuesta decide, no el contador.
+  const vencio = restantes === 0 && !pagar.isPending
 
-  if (restantes === 0) {
+  // Quien decide es el servidor: pudo cobrarse justo antes de que el contador llegara a cero.
+  useEffect(() => {
+    if (vencio) alVencer()
+  }, [vencio, alVencer])
+
+  if (vencio && leerIntento(checkout.idCheckout)) {
+    return (
+      <EstadoVacio
+        titulo="No pudimos confirmar tu pago"
+        descripcion="Revisa tus pedidos antes de volver a pagar"
+        accion={
+          <Link to="/mis-pedidos" className={buttonVariants()}>
+            Ver mis pedidos
+          </Link>
+        }
+      />
+    )
+  }
+
+  if (vencio) {
     return (
       <Aviso
         titulo="Tu reserva venció"
@@ -209,7 +235,7 @@ function PagoActivo({ checkout, recibidoEn }: VistaProps) {
           <h2 className="font-heading text-xl font-bold">Entrega</h2>
           <TextoDireccion direccion={checkout.direccion} />
         </section>
-        <FormularioPago checkout={checkout} />
+        <FormularioPago checkout={checkout} pagar={pagar} />
       </div>
       <ResumenPago checkout={checkout} />
     </div>
@@ -224,21 +250,15 @@ function RecuperarPedido({
   checkout: Checkout
   ultimosDigitos: string
 }) {
-  const navegar = useNavigate()
   const { mutate, isError, error } = usePagar()
   const { idCheckout, resumen } = checkout
+  const solicitado = useRef(false)
 
   useEffect(() => {
-    mutate(
-      { idCheckout, totalEsperado: resumen.total, ultimosDigitos },
-      {
-        onSuccess: ({ idPedido }) =>
-          void navegar(`/mis-pedidos/${idPedido}`, { replace: true }),
-      }
-    )
-    // Solo una vez, al detectar que ya estaba pagado.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+    if (solicitado.current) return
+    solicitado.current = true
+    mutate({ idCheckout, totalEsperado: resumen.total, ultimosDigitos })
+  }, [mutate, idCheckout, resumen.total, ultimosDigitos])
 
   if (isError) {
     return (
@@ -256,9 +276,15 @@ function RecuperarPedido({
   return <Cargando />
 }
 
-function VistaCheckout({ checkout, recibidoEn }: VistaProps) {
+function VistaCheckout({ checkout, recibidoEn, alVencer }: VistaProps) {
   if (checkout.estado === "Activo") {
-    return <PagoActivo checkout={checkout} recibidoEn={recibidoEn} />
+    return (
+      <PagoActivo
+        checkout={checkout}
+        recibidoEn={recibidoEn}
+        alVencer={alVencer}
+      />
+    )
   }
 
   if (checkout.estado === "Pagado") {
@@ -305,6 +331,8 @@ export function Pago() {
   const { id } = useParams()
   const idCheckout = entero(id, MAX_ID) ?? null
   const checkout = useCheckout(idCheckout)
+  const { refetch } = checkout
+  const recargar = useCallback(() => void refetch(), [refetch])
 
   if (
     idCheckout === null ||
@@ -324,6 +352,7 @@ export function Pago() {
       <VistaCheckout
         checkout={checkout.data}
         recibidoEn={checkout.dataUpdatedAt}
+        alVencer={recargar}
       />
     )
   }

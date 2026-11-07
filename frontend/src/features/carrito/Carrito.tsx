@@ -77,7 +77,7 @@ export function Carrito() {
   const { cargando } = useSesion()
   const tieneCarrito = useTieneCarrito()
   const carrito = useCarrito()
-  useLiberarReserva()
+  const pagoEnDuda = useLiberarReserva()
 
   if (!cargando && !tieneCarrito) return <SinPermiso />
 
@@ -85,6 +85,19 @@ export function Carrito() {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6">
       <h1 className="font-heading text-3xl font-bold">Tu carrito</h1>
+      {pagoEnDuda !== null && (
+        <Alert>
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+            Tienes un pago sin confirmar. Revísalo antes de volver a pagar.
+            <Link
+              to={`/checkout/${pagoEnDuda}`}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              Revisar mi pago
+            </Link>
+          </AlertDescription>
+        </Alert>
+      )}
       {sinDatos && (carrito.isPending || carrito.isFetching) && <Cargando />}
       {sinDatos && carrito.isError && !carrito.isFetching && (
         <EstadoError
