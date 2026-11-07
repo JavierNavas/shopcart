@@ -1,14 +1,15 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useState } from "react"
-import { FormProvider, useForm } from "react-hook-form"
+import { FormProvider, useForm, type Path } from "react-hook-form"
 
-import { codigoDeError, mensajeDeError } from "@/api/errores"
+import { codigoDeError, erroresDeCampo, mensajeDeError } from "@/api/errores"
 import type { Cupon, DatosCupon } from "@/api/cupones"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 
 import { CamposCupon } from "./CamposCupon"
 import {
+  conservarVigencia,
   cuponAFormulario,
   esquemaCupon,
   FORMULARIO_CUPON_VACIO,
@@ -38,14 +39,21 @@ export function FormCupon({ cupon, guardar, alGuardar, alCancelar }: Props) {
   const enviar = handleSubmit((datos) => {
     setErrorGeneral(undefined)
     guardar.mutate(
-      { idCupon: cupon?.idCupon, datos },
+      {
+        idCupon: cupon?.idCupon,
+        datos: cupon ? conservarVigencia(datos, cupon) : datos,
+      },
       {
         onSuccess: alGuardar,
         onError: (error) => {
           if (codigoDeError(error) === "CUPON_DUPLICADO") {
             setError("codigo", { message: mensajeDeError(error) })
-          } else {
-            setErrorGeneral(mensajeDeError(error))
+            return
+          }
+          const campos = Object.entries(erroresDeCampo(error))
+          if (campos.length === 0) setErrorGeneral(mensajeDeError(error))
+          for (const [campo, message] of campos) {
+            setError(campo as Path<FormularioCupon>, { message })
           }
         },
       }

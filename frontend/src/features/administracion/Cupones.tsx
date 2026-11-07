@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dialog"
 import { toast } from "@/components/ui/toast"
 import { datosVigentes } from "@/lib/datosVigentes"
-import { formatearFecha, formatearPrecio } from "@/lib/formato"
+import { formatearDia, formatearFecha, formatearPrecio } from "@/lib/formato"
 
 import { avisarFallo } from "./avisos"
 import { CUPONES_POR_PAGINA } from "./filtrosCupones"
@@ -78,7 +78,7 @@ export function Cupones() {
               ? "Cupón eliminado"
               : "Ya se había usado: se desactivó y conserva su historial",
         }),
-      onError: avisarFallo,
+      onError: (error) => avisarFallo(error, "No se pudo eliminar"),
       onSettled: cerrar,
     })
   }
@@ -96,7 +96,7 @@ export function Cupones() {
             </span>
           )}
           <span className="flex flex-wrap gap-x-3 text-xs text-muted-foreground xl:hidden">
-            <span>Hasta {formatearFecha(c.vigenteHasta).split(",")[0]}</span>
+            <span>Hasta {formatearDia(c.vigenteHasta)}</span>
             <span>Usos: {usos(c)}</span>
           </span>
           <span className="flex flex-wrap gap-1 sm:hidden">
@@ -215,6 +215,7 @@ export function Cupones() {
             </DialogTitle>
           </DialogHeader>
           <FormCupon
+            key={elegido?.idCupon ?? "nuevo"}
             cupon={elegido}
             guardar={guardar}
             alGuardar={() => {

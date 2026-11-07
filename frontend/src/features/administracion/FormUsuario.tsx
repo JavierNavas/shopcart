@@ -1,8 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useState } from "react"
-import { Controller, useForm } from "react-hook-form"
+import { Controller, useForm, type Path } from "react-hook-form"
 
-import { codigoDeError, mensajeDeError } from "@/api/errores"
+import { codigoDeError, erroresDeCampo, mensajeDeError } from "@/api/errores"
 import { Campo } from "@/components/comunes/Campo"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -44,8 +44,12 @@ export function FormUsuario({ crear, alGuardar, alCancelar }: Props) {
       onError: (error) => {
         if (codigoDeError(error) === "CORREO_EN_USO") {
           setError("correo", { message: mensajeDeError(error) })
-        } else {
-          setErrorGeneral(mensajeDeError(error))
+          return
+        }
+        const campos = Object.entries(erroresDeCampo(error))
+        if (campos.length === 0) setErrorGeneral(mensajeDeError(error))
+        for (const [campo, message] of campos) {
+          setError(campo as Path<FormularioUsuario>, { message })
         }
       },
     })

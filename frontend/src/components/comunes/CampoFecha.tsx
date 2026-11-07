@@ -1,9 +1,7 @@
 import { useState } from "react"
 
 import { Campo } from "@/components/comunes/Campo"
-
-/** Al teclear, el navegador entrega años parciales (`0002-11-07`): no son la fecha que se quiere. */
-const ANIO_MINIMO = "2000"
+import { ANIO_MINIMO } from "@/lib/fechasFiltro"
 
 interface Props {
   etiqueta: string

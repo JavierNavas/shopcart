@@ -1,13 +1,14 @@
 import { z } from "zod"
 
-import { TIPOS_CUPON, type Cupon } from "@/api/cupones"
-import { aHoraTienda, ZONA_TIENDA } from "@/lib/fechasFiltro"
+import { TIPOS_CUPON, type Cupon, type DatosCupon } from "@/api/cupones"
+import { ANIO_MINIMO, aHoraTienda, ZONA_TIENDA } from "@/lib/fechasFiltro"
 
 const MENSAJE_MONTO = "Escribe un monto"
 const MENSAJE_FECHA = "Escribe una fecha válida"
 const MONTO = /^\d+(\.\d{1,2})?$/
 const FECHA = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/
-const ANIO_MINIMO = "2000"
+/** Con la zona horaria, el último día de 9999 cae en el año 10000 y la base lo rechaza. */
+const ANIO_TOPE = "9999"
 const MONTO_MAXIMO = 1_000_000_000
 const LIMITE_MAXIMO = 1_000_000
 
@@ -34,7 +35,10 @@ const limite = z
 // `datetime-local` entrega años a medio escribir, como 0002, que el API aceptaría.
 const fecha = z
   .string()
-  .refine((v) => FECHA.test(v) && v >= ANIO_MINIMO, MENSAJE_FECHA)
+  .refine(
+    (v) => FECHA.test(v) && v >= ANIO_MINIMO && v < ANIO_TOPE,
+    MENSAJE_FECHA
+  )
   .transform((v) =>
     v.length === 16 ? `${v}:00${ZONA_TIENDA}` : v + ZONA_TIENDA
   )
@@ -105,4 +109,24 @@ export const cuponAFormulario = (cupon: Cupon): FormularioCupon => ({
   limitePorCliente: cupon.limitePorCliente?.toString() ?? "",
   idCategoria: cupon.idCategoria?.toString() ?? "",
   activo: cupon.activo,
+})
+
+const mismaFecha = (formulario: string, original: string) =>
+  formulario === aHoraTienda(original) + ZONA_TIENDA
+
+/**
+ * El campo llega hasta segundos. Sin esto, guardar recorta los milisegundos de una fecha que nadie
+ * tocó y la bitácora registra una modificación que no ocurrió.
+ */
+export const conservarVigencia = (
+  datos: DatosCupon,
+  cupon: Cupon
+): DatosCupon => ({
+  ...datos,
+  vigenteDesde: mismaFecha(datos.vigenteDesde, cupon.vigenteDesde)
+    ? cupon.vigenteDesde
+    : datos.vigenteDesde,
+  vigenteHasta: mismaFecha(datos.vigenteHasta, cupon.vigenteHasta)
+    ? cupon.vigenteHasta
+    : datos.vigenteHasta,
 })

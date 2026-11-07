@@ -75,7 +75,14 @@ export function Usuarios() {
     if (!elegido) return
     cambiarEstado.mutate(
       { idUsuario: elegido.idUsuario, activo: !elegido.activo },
-      { onError: avisarFallo, onSettled: cerrar }
+      {
+        onSuccess: ({ activo }) =>
+          toast.add({
+            title: activo ? "Cuenta activada" : "Cuenta desactivada",
+          }),
+        onError: (error) => avisarFallo(error),
+        onSettled: cerrar,
+      }
     )
   }
 
@@ -83,7 +90,11 @@ export function Usuarios() {
     if (!elegido) return
     cambiarRol.mutate(
       { idUsuario: elegido.idUsuario, rol: rolNuevo },
-      { onError: avisarFallo, onSettled: cerrar }
+      {
+        onSuccess: () => toast.add({ title: "Rol actualizado" }),
+        onError: (error) => avisarFallo(error),
+        onSettled: cerrar,
+      }
     )
   }
 

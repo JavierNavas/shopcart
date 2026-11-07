@@ -50,16 +50,16 @@ function useRefrescarUsuarios() {
   return () => consultas.invalidateQueries({ queryKey: CLAVE })
 }
 
+// También al fallar: si otra persona lo cambió, o se perdió la respuesta, hay que mostrar lo vigente.
 export function useCrearUsuario() {
   const refrescar = useRefrescarUsuarios()
 
   return useMutacionUnica({
     mutationFn: (datos: DatosUsuario) => crearUsuario(datos),
-    onSuccess: () => refrescar(),
+    onSettled: () => refrescar(),
   })
 }
 
-// También al fallar: si otra persona cambió a este usuario, hay que mostrar lo vigente.
 export function useCambiarEstadoUsuario() {
   const refrescar = useRefrescarUsuarios()
 

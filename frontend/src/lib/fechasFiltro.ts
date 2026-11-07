@@ -3,6 +3,9 @@ export const ZONA_TIENDA = "-06:00"
 const DESFASE_TIENDA_MS = 6 * 60 * 60 * 1000
 const INICIO_DEL_DIA = `T00:00:00${ZONA_TIENDA}`
 
+/** Un año menor es uno a medio escribir: el campo emite 0002 mientras se teclea 2026. */
+export const ANIO_MINIMO = "2000"
+
 /** Su día siguiente tiene año de cinco cifras, y el API no lo acepta. */
 const ULTIMO_DIA = "9999-12-31"
 

@@ -29,14 +29,23 @@ const fecha = new Intl.DateTimeFormat("es-GT", {
  * Hora de la tienda, no la del equipo. Las fechas que salen de un JSON de la base vienen sin zona
  * y son UTC: sin marcarlas, el navegador las leería como hora local.
  */
-export function formatearFecha(valor: string) {
+function partesDeFecha(valor: string) {
   const conZona = /(?:Z|[+-]\d{2}:\d{2})$/.test(valor) ? valor : `${valor}Z`
-  const partes = Object.fromEntries(
+  return Object.fromEntries(
     fecha
       .formatToParts(new Date(conZona))
       .map(({ type, value }) => [type, value])
   )
-  return `${partes.day} ${partes.month} ${partes.year}, ${partes.hour}:${partes.minute}`
+}
+
+export function formatearDia(valor: string) {
+  const { day, month, year } = partesDeFecha(valor)
+  return `${day} ${month} ${year}`
+}
+
+export function formatearFecha(valor: string) {
+  const { hour, minute } = partesDeFecha(valor)
+  return `${formatearDia(valor)}, ${hour}:${minute}`
 }
 
 /** Formato fijo: el de `Intl` con moneda varía según el navegador. */
