@@ -177,3 +177,29 @@ describe('cambiar el carrito libera la reserva', () => {
     expect(await reservada(idVariante)).toBe(2);
   });
 });
+
+describe('límite de reservas sin pagar', () => {
+  const LIMITE = 10;
+
+  it('renovar sin pagar tiene un tope y no pierde la reserva vigente', async () => {
+    const { idVariante, idUsuario, idDireccion } = await clienteConReserva();
+    let ultima = 0;
+    for (let i = 1; i < LIMITE; i += 1) ultima = await reservar(idUsuario, idDireccion);
+
+    await esperarErrorSql(reservar(idUsuario, idDireccion), 50809, 'DEMASIADAS_RESERVAS');
+
+    expect(await estadoDe(ultima)).toBe('Activo');
+    expect(await reservada(idVariante)).toBe(2);
+  });
+
+  it('las reservas de hace más de una hora ya no cuentan', async () => {
+    const { idUsuario, idDireccion } = await clienteConReserva();
+    for (let i = 1; i < LIMITE; i += 1) await reservar(idUsuario, idDireccion);
+    await admin
+      .request()
+      .input('id', sql.Int, idUsuario)
+      .query('UPDATE dbo.Checkouts SET CreadoEn = DATEADD(MINUTE, -61, CreadoEn) WHERE IDUsuario = @id');
+
+    await expect(reservar(idUsuario, idDireccion)).resolves.toBeGreaterThan(0);
+  });
+});

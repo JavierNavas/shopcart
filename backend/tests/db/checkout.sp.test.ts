@@ -367,7 +367,8 @@ describe('FR-506..507: pagar crea el pedido en una sola transacción', () => {
     await esperarErrorSql(pagar(otro, IDCheckout, 135), 50004, 'NO_ENCONTRADO');
 
     await agregar(c.idUsuario, c.idVariante, 1);
-    await esperarErrorSql(pagar(c.idUsuario, IDCheckout, 135), 50804, 'CHECKOUT_DESACTUALIZADO');
+    // Cambiar el carrito libera la reserva: lo congelado ya no se puede pagar.
+    await esperarErrorSql(pagar(c.idUsuario, IDCheckout, 135), 50806, 'CHECKOUT_NO_ACTIVO');
 
     const v = await clienteConCarrito();
     const vencido = await iniciar(v.idUsuario, v.idDireccion);
