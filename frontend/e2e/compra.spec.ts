@@ -480,6 +480,92 @@ test.describe("pago", etiqueta, () => {
     }
   )
 
+  test(
+    "RF-06-AC2: con un cobro en duda no se puede cambiar la tarjeta",
+    { tag: "@sesion" },
+    async ({ page }) => {
+      const { producto } = await productoConExistencia(page)
+      await hastaElPago(page, producto)
+      const { claves, estados } = await vigilarPagos(page, {
+        perderLaPrimera: true,
+      })
+
+      await pagar(page)
+      await expect(page.getByText("No pudimos confirmar el pago")).toBeVisible()
+
+      await expect(campoTarjeta(page)).not.toBeEditable()
+      await expect(campoTarjeta(page)).toHaveValue("4242")
+
+      await botonPagar(page).click()
+      await expect(page).toHaveURL(/\/mis-pedidos\/\d+$/)
+      expect(estados).toEqual([201, 200])
+      expect(claves[0]).toBe(claves[1])
+    }
+  )
+
+  test(
+    "RF-06-AC2: abrir el carrito con un cobro en duda no cancela y lleva a revisarlo",
+    { tag: "@sesion" },
+    async ({ page }) => {
+      const { producto } = await productoConExistencia(page)
+      await hastaElPago(page, producto)
+      await vigilarPagos(page, { perderLaPrimera: true })
+      const cancelaciones: string[] = []
+      page.on("request", (peticion) => {
+        if (
+          peticion.method() === "DELETE" &&
+          peticion.url().includes("/checkout")
+        ) {
+          cancelaciones.push(peticion.url())
+        }
+      })
+
+      await pagar(page)
+      await expect(page.getByText("No pudimos confirmar el pago")).toBeVisible()
+      await page.getByRole("link", { name: /^Carrito/ }).click()
+
+      await page.getByRole("link", { name: "Revisar mi pago" }).click()
+
+      await expect(page).toHaveURL(/\/mis-pedidos\/\d+$/)
+      expect(cancelaciones).toEqual([])
+    }
+  )
+
+  test("RF-06: salir mientras se paga no cancela y al confirmar lleva al pedido", async ({
+    page,
+  }) => {
+    const { producto } = await productoConExistencia(page)
+    await hastaElPago(page, producto)
+    let soltar = () => {}
+    const barrera = new Promise<void>((resolver) => {
+      soltar = resolver
+    })
+    await page.route("**/api/checkout/*/pagar", async (ruta) => {
+      await barrera
+      await ruta.fallback()
+    })
+    const cancelaciones: string[] = []
+    page.on("request", (peticion) => {
+      if (
+        peticion.method() === "DELETE" &&
+        peticion.url().includes("/checkout")
+      ) {
+        cancelaciones.push(peticion.url())
+      }
+    })
+
+    await pagar(page)
+    await expect(
+      page.getByRole("main").getByRole("link", { name: "Volver al carrito" })
+    ).toBeHidden()
+    await page.getByRole("link", { name: /^Carrito/ }).click()
+    await expect(page).toHaveURL(/\/carrito$/)
+    soltar()
+
+    await expect(page).toHaveURL(/\/mis-pedidos\/\d+$/)
+    expect(cancelaciones).toEqual([])
+  })
+
   test("RF-06: una falla del servidor conserva la clave", async ({ page }) => {
     const { producto } = await productoConExistencia(page)
     await hastaElPago(page, producto)
@@ -550,12 +636,16 @@ test.describe("pago", etiqueta, () => {
   test("RF-06: al vencer la reserva ya no deja pagar", async ({ page }) => {
     const { producto } = await productoConExistencia(page)
     await hastaElPago(page, producto)
+    const vence = Date.now() + 2000
     await page.route("**/api/checkout/*", async (ruta) => {
       const original = await ruta.fetch()
       const cuerpo = (await original.json()) as {
         checkout: { segundosRestantes: number }
       }
-      cuerpo.checkout.segundosRestantes = 2
+      cuerpo.checkout.segundosRestantes = Math.max(
+        0,
+        Math.ceil((vence - Date.now()) / 1000)
+      )
       await ruta.fulfill({ response: original, json: cuerpo })
     })
 
