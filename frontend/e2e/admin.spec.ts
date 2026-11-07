@@ -411,3 +411,192 @@ test.describe("productos", etiqueta, () => {
     })
   }
 })
+
+test.describe("formulario de producto", etiqueta, () => {
+  async function abrirNuevo(page: Page) {
+    await entrar(page, ADMIN)
+    await expect(page).toHaveURL(/\/panel/)
+    await page.goto("/panel/productos")
+    await page.getByRole("link", { name: "Nuevo producto" }).click()
+    await expect(
+      page.getByRole("heading", { name: "Nuevo producto", level: 1 })
+    ).toBeVisible()
+  }
+
+  const elegirCategoria = async (page: Page) => {
+    await page.getByRole("combobox", { name: "Categoría" }).click()
+    await page.getByRole("option", { name: "Ropa", exact: true }).click()
+  }
+
+  const skuNuevo = () => `E2E-${Date.now()}-${Math.floor(Math.random() * 1e6)}`
+
+  async function llenarMinimo(page: Page, nombre: string, sku: string) {
+    await elegirCategoria(page)
+    await page.getByLabel("Nombre del producto").fill(nombre)
+    await page.getByLabel("SKU").fill(sku)
+    await page.getByLabel("Precio").fill("150.50")
+  }
+
+  const guardar = (page: Page) =>
+    page.getByRole("button", { name: "Guardar" }).click()
+
+  test("RF-02: crea un producto con dos variantes y atributos", async ({
+    page,
+  }) => {
+    await abrirNuevo(page)
+    const nombre = nombreNuevo("Nuevo")
+    await elegirCategoria(page)
+    await page.getByLabel("Nombre del producto").fill(nombre)
+    await page.getByLabel("Descripción").fill("Creado en la prueba")
+
+    const primera = page.getByRole("group", { name: "Variante 1" })
+    await primera.getByLabel("SKU").fill(skuNuevo())
+    await primera.getByLabel("Precio").fill("150.50")
+    await primera.getByLabel("Existencia inicial").fill("7")
+    await primera.getByRole("button", { name: "Agregar atributo" }).click()
+    await primera.getByLabel("Atributo").fill("Talla")
+    await primera.getByLabel("Valor").fill("M")
+
+    await page.getByRole("button", { name: "Agregar variante" }).click()
+    const segunda = page.getByRole("group", { name: "Variante 2" })
+    await segunda.getByLabel("SKU").fill(skuNuevo())
+    await segunda.getByLabel("Precio").fill("175")
+    await segunda.getByRole("button", { name: "Agregar atributo" }).click()
+    await segunda.getByLabel("Atributo").fill("Talla")
+    await segunda.getByLabel("Valor").fill("L")
+
+    await guardar(page)
+
+    await expect(page).toHaveURL(/\/panel\/productos\/\d+$/)
+    await expect(page.getByLabel("Nombre del producto")).toHaveValue(nombre)
+
+    await page.goto("/panel/productos")
+    await page.getByLabel("Buscar productos").fill(nombre)
+    await page.getByLabel("Buscar productos").press("Enter")
+    await expect(fila(page, nombre)).toContainText("Q150.50 a Q175.00")
+  })
+
+  test("RF-02: señala cada dato faltante en su campo", async ({ page }) => {
+    await abrirNuevo(page)
+
+    await guardar(page)
+
+    await expect(page.getByText("Elige una categoría")).toBeVisible()
+    await expect(page.getByText("Escribe el nombre")).toBeVisible()
+    await expect(page.getByText("Escribe el SKU")).toBeVisible()
+    await expect(page.getByText("Escribe el precio")).toBeVisible()
+    await expect(page).toHaveURL(/\/panel\/productos\/nuevo$/)
+  })
+
+  test("RF-02: un SKU que ya existe se marca en su campo", async ({ page }) => {
+    await abrirNuevo(page)
+    const sku = skuNuevo()
+    await llenarMinimo(page, nombreNuevo("Primero"), sku)
+    await guardar(page)
+    await expect(page).toHaveURL(/\/panel\/productos\/\d+$/)
+
+    await page.goto("/panel/productos/nuevo")
+    await llenarMinimo(page, nombreNuevo("Segundo"), sku)
+    await guardar(page)
+
+    await expect(
+      page.getByText("Ya existe una variante con ese SKU")
+    ).toBeVisible()
+    await expect(page.getByLabel("SKU")).toHaveAttribute("aria-invalid", "true")
+  })
+
+  test("RF-02: no deja quitar la única variante", async ({ page }) => {
+    await abrirNuevo(page)
+    await expect(
+      page.getByRole("button", { name: "Quitar variante 1" })
+    ).toHaveCount(0)
+
+    await page.getByRole("button", { name: "Agregar variante" }).click()
+    await page.getByRole("button", { name: "Quitar variante 2" }).click()
+
+    await expect(page.getByRole("group", { name: "Variante 2" })).toHaveCount(0)
+  })
+
+  test("RF-02: edita datos e imágenes, y desactivar lo saca de la tienda", async ({
+    page,
+  }) => {
+    await abrirNuevo(page)
+    const nombre = nombreNuevo("Editar")
+    const nuevo = nombreNuevo("Editado")
+    await llenarMinimo(page, nombre, skuNuevo())
+    await guardar(page)
+    await expect(page).toHaveURL(/\/panel\/productos\/\d+$/)
+    const id = new URL(page.url()).pathname.split("/").pop()
+
+    await page.getByLabel("Nombre del producto").fill(nuevo)
+    await page.getByRole("button", { name: "Agregar imagen" }).click()
+    await page.getByLabel("Imagen 1").fill("/catalogo/ropa.svg")
+    await page.getByRole("checkbox", { name: "Activo" }).click()
+    await guardar(page)
+    await expect(page.getByText("Producto guardado")).toBeVisible()
+
+    await page.reload()
+    await expect(page.getByLabel("Nombre del producto")).toHaveValue(nuevo)
+    await expect(page.getByLabel("Imagen 1")).toHaveValue("/catalogo/ropa.svg")
+    await expect(
+      page.getByRole("checkbox", { name: "Activo" })
+    ).not.toBeChecked()
+
+    const tienda = await page.request.get(`/api/catalogo/productos/${id}`)
+    expect(tienda.status()).toBe(404)
+  })
+
+  test("RF-02: la tabla lleva a editar", async ({ page }) => {
+    await abrirNuevo(page)
+    const nombre = nombreNuevo("Enlace")
+    await llenarMinimo(page, nombre, skuNuevo())
+    await guardar(page)
+    await expect(page).toHaveURL(/\/panel\/productos\/\d+$/)
+
+    await page.goto("/panel/productos")
+    await page.getByLabel("Buscar productos").fill(nombre)
+    await page.getByLabel("Buscar productos").press("Enter")
+    await page.getByRole("link", { name: `Editar ${nombre}` }).click()
+
+    await expect(page.getByLabel("Nombre del producto")).toHaveValue(nombre)
+  })
+
+  test("RF-02: un id inválido o inexistente no muestra nada", async ({
+    page,
+  }) => {
+    await entrar(page, ADMIN)
+    await expect(page).toHaveURL(/\/panel/)
+
+    for (const ruta of ["/panel/productos/999999", "/panel/productos/abc"]) {
+      await page.goto(ruta)
+      await expect(page.getByText("Este producto no existe")).toBeVisible()
+    }
+  })
+
+  test("RF-01: el operador no entra al formulario por la URL", async ({
+    page,
+  }) => {
+    await entrar(page, OPERADOR)
+    await expect(page).toHaveURL(/\/panel/)
+
+    await page.goto("/panel/productos/nuevo")
+
+    await expect(
+      page.getByRole("heading", { name: "No tienes permiso" })
+    ).toBeVisible()
+  })
+
+  test("el formulario cabe en un teléfono", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await abrirNuevo(page)
+    await page.getByRole("button", { name: "Agregar atributo" }).click()
+
+    const desborde = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth
+    )
+
+    expect(desborde).toBeLessThanOrEqual(0)
+  })
+})

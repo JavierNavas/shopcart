@@ -39,6 +39,20 @@ describe("destino al iniciar sesión", () => {
   })
 })
 
+describe("destino dentro de una pantalla del panel", () => {
+  it("respeta la subruta si el rol puede abrir esa pantalla", () => {
+    expect(destinoTrasEntrar("ADMIN", "/panel/productos/5")).toBe(
+      "/panel/productos/5"
+    )
+  })
+
+  it("no la respeta si el rol no puede", () => {
+    expect(destinoTrasEntrar("OPERADOR", "/panel/productos/5")).toBe(
+      "/panel/pedidos"
+    )
+  })
+})
+
 describe("opciones del panel", () => {
   it("categorías es solo del administrador", () => {
     const rutas = (rol: "ADMIN" | "OPERADOR") =>
