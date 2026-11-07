@@ -1,8 +1,9 @@
-import { History, PackagePlus, Search, SlidersHorizontal } from "lucide-react"
-import { useId, useState, type FormEvent } from "react"
+import { History, PackagePlus, SlidersHorizontal } from "lucide-react"
+import { useId, useState } from "react"
 import { Link } from "react-router"
 
 import type { ExistenciaVariante, TipoMovimiento } from "@/api/inventario"
+import { BuscadorTabla } from "@/components/comunes/BuscadorTabla"
 import { Cargando } from "@/components/comunes/Cargando"
 import { DataTable, type Columna } from "@/components/comunes/DataTable"
 import { Badge } from "@/components/ui/badge"
@@ -16,7 +17,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Field, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
 import { datosVigentes } from "@/lib/datosVigentes"
 
@@ -64,12 +64,6 @@ export function Inventario() {
   const abrir = (tipo: TipoMovimiento, variante: ExistenciaVariante) => {
     setMovimiento({ tipo, variante })
     setAbierto(true)
-  }
-
-  const buscar = (evento: FormEvent<HTMLFormElement>) => {
-    evento.preventDefault()
-    const q = String(new FormData(evento.currentTarget).get("q") ?? "").trim()
-    cambiar({ q: q || undefined })
   }
 
   const columnas: Columna<ExistenciaVariante>[] = [
@@ -158,19 +152,12 @@ export function Inventario() {
       <VerificacionKardex />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <form role="search" onSubmit={buscar} className="relative sm:flex-1">
-          <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            key={filtros.q ?? ""}
-            type="search"
-            name="q"
-            maxLength={100}
-            defaultValue={filtros.q}
-            aria-label="Buscar en inventario"
-            placeholder="Buscar por producto o SKU"
-            className="pl-9"
-          />
-        </form>
+        <BuscadorTabla
+          etiqueta="Buscar en inventario"
+          placeholder="Buscar por producto o SKU"
+          valor={filtros.q}
+          alBuscar={(q) => cambiar({ q })}
+        />
         <Field orientation="horizontal" className="sm:w-auto">
           <Checkbox
             id={idAgotados}

@@ -2,6 +2,7 @@ import { X } from "lucide-react"
 import { Link, useLocation } from "react-router"
 
 import type { PedidoEnLista } from "@/api/pedidos"
+import { CampoFecha } from "@/components/comunes/CampoFecha"
 import { Cargando } from "@/components/comunes/Cargando"
 import { DataTable, type Columna } from "@/components/comunes/DataTable"
 import { FiltroEstadoPedido } from "@/components/comunes/FiltroEstadoPedido"
@@ -10,7 +11,6 @@ import { Button } from "@/components/ui/button"
 import { datosVigentes } from "@/lib/datosVigentes"
 import { formatearFecha, formatearPrecio } from "@/lib/formato"
 
-import { CampoFecha } from "./CampoFecha"
 import {
   escribirFiltrosOperacion,
   hayFiltros,
