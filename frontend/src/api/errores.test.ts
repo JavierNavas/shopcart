@@ -36,6 +36,14 @@ describe("mensajes de error del API", () => {
     )
   })
 
+  it("en un 429 con motivo propio deja el mensaje del API", () => {
+    const error = errorApi(429, {
+      error: { code: "DEMASIADAS_RESERVAS", message: "Espera unas horas" },
+    })
+
+    expect(mensajeDeError(error)).toBe("Espera unas horas")
+  })
+
   it("reparte los detalles de validación por campo", () => {
     const error = errorApi(400, {
       error: {

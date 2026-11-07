@@ -619,6 +619,26 @@ test.describe("pago", etiqueta, () => {
     expect(intentos).toBe(2)
   })
 
+  test("RF-06: pagar desde otra pestaña también avisa si la respuesta se pierde", async ({
+    page,
+    context,
+  }) => {
+    const { producto } = await productoConExistencia(page)
+    await hastaElPago(page, producto)
+
+    const otra = await context.newPage()
+    await otra.goto("/carrito")
+    await otra.getByRole("link", { name: "Continuar con mi reserva" }).click()
+    await expect(botonPagar(otra)).toBeVisible()
+    await otra.route("**/api/checkout/*/pagar", (ruta) => ruta.abort())
+
+    await pagar(otra)
+    await expect(otra.getByText("No pudimos confirmar el pago")).toBeVisible()
+
+    await otra.goto("/carrito")
+    await expect(otra.getByText("Tienes un pago sin confirmar")).toBeVisible()
+  })
+
   test("RF-06: si el carrito cambió no cobra y lleva de vuelta", async ({
     page,
     context,

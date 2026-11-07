@@ -142,7 +142,13 @@ describe("checkout de esta pestaña", () => {
     sessionStorage.clear()
   })
 
-  it("recuerda cuál liberar al volver al carrito", () => {
+  it("un intento de pago recuerda su checkout, venga de donde venga", () => {
+    intentoDePago(9, "4242")
+
+    expect(checkoutDeEstaPestana()).toBe(9)
+  })
+
+  it("recuerda cuál revisar al volver al carrito", () => {
     expect(checkoutDeEstaPestana()).toBeNull()
 
     recordarCheckout(5)
