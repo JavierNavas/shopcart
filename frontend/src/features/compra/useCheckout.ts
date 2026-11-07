@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { useNavigate } from "react-router"
 
 import {
@@ -9,8 +9,9 @@ import {
   pagarCheckout,
   type DatosPago,
 } from "@/api/checkout"
-import { codigoDeError, estadoDeError } from "@/api/errores"
+import { codigoDeError, estadoDeError, mensajeDeError } from "@/api/errores"
 import { useSesion } from "@/auth/SesionProvider"
+import { toast } from "@/components/ui/toast"
 import { useMutacionUnica } from "@/lib/useMutacionUnica"
 
 import {
@@ -80,41 +81,36 @@ export const useIniciarCheckout = () =>
     onSuccess: ({ idCheckout }) => recordarCheckout(idCheckout),
   })
 
-/**
- * La reserva propia cuenta contra la existencia: quien vuelve al carrito sin cancelar vería
- * "Se agotó" por sus propias unidades hasta que venza. Por eso se libera al abrir el carrito.
- * Con un pago sin resolver no se toca, porque pudo cobrarse: devuelve su id para ofrecer revisarlo.
- */
-export function useLiberarReserva() {
-  const consultas = useQueryClient()
+/** Un pago sin resolver pudo cobrarse: devuelve su id para ofrecer revisarlo antes de pagar otra vez. */
+export function usePagoEnDuda() {
   const { usuario } = useSesion()
-  const esCliente = usuario?.rol === "CLIENTE"
   const [pagoEnDuda] = useState(() => {
     const idCheckout = checkoutDeEstaPestana()
     return idCheckout !== null && leerIntento(idCheckout) ? idCheckout : null
   })
 
-  useEffect(() => {
-    const idCheckout = checkoutDeEstaPestana()
-    if (!esCliente || idCheckout === null || pagoEnDuda !== null) return
+  return usuario?.rol === "CLIENTE" ? pagoEnDuda : null
+}
 
-    const olvidar = () => {
-      olvidarCheckout()
-      olvidarIntento(idCheckout)
-    }
-    cancelarCheckout(idCheckout).then(
-      () => {
-        olvidar()
-        void consultas.invalidateQueries({ queryKey: ["carrito"] })
-        void consultas.invalidateQueries({ queryKey: ["catalogo"] })
-      },
-      (error: unknown) => {
-        // Ya no está activo o no existe: no queda nada que liberar. Lo demás se reintenta luego.
-        const estado = estadoDeError(error)
-        if (estado === 404 || estado === 409) olvidar()
+export function useLiberarReserva() {
+  const consultas = useQueryClient()
+
+  return useMutacionUnica({
+    mutationFn: cancelarCheckout,
+    onError: (error) =>
+      toast.add({
+        title: "No se pudo liberar la reserva",
+        description: mensajeDeError(error),
+        type: "error",
+      }),
+    // También si falla: quien recibe un 404 o 409 ya no tiene esa reserva y debe verlo.
+    onSettled: (_datos, error, idCheckout) => {
+      if (!error || [404, 409].includes(estadoDeError(error) ?? 0)) {
+        olvidarIntento(idCheckout)
+        if (checkoutDeEstaPestana() === idCheckout) olvidarCheckout()
       }
-    )
-  }, [esCliente, consultas, pagoEnDuda])
-
-  return esCliente ? pagoEnDuda : null
+      void consultas.invalidateQueries({ queryKey: ["carrito"] })
+      void consultas.invalidateQueries({ queryKey: ["catalogo"] })
+    },
+  })
 }

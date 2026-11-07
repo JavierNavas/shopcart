@@ -8,7 +8,7 @@ import { EstadoVacio } from "@/components/comunes/EstadoVacio"
 import { SinPermiso } from "@/components/layout/SinPermiso"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { useLiberarReserva } from "@/features/compra/useCheckout"
+import { useLiberarReserva, usePagoEnDuda } from "@/features/compra/useCheckout"
 
 import { ConfirmarVaciar } from "./ConfirmarVaciar"
 import { CuponCarrito } from "./CuponCarrito"
@@ -19,7 +19,7 @@ import { useCarrito, useTieneCarrito } from "./useCarrito"
 function ContinuarAlPago({ carrito }: { carrito: DatosCarrito }) {
   const sinVenta = carrito.lineas.some((l) => l.problema === "NO_DISPONIBLE")
 
-  // La existencia la decide el API al reservar: aquí podría contar la reserva propia.
+  // La existencia la decide el API al reservar.
   if (sinVenta) {
     return (
       <p className="text-sm text-destructive">
@@ -73,11 +73,40 @@ function ContenidoCarrito({ carrito }: { carrito: DatosCarrito }) {
   )
 }
 
+function ReservaActiva({ idCheckout }: { idCheckout: number }) {
+  const liberar = useLiberarReserva()
+
+  return (
+    <Alert>
+      <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+        Tienes estos productos reservados. Si cambias el carrito, la reserva se
+        libera.
+        <span className="flex flex-wrap gap-2">
+          <Link
+            to={`/checkout/${idCheckout}`}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            Continuar con mi reserva
+          </Link>
+          <Button
+            variant="ghost"
+            disabled={liberar.isPending}
+            onClick={() => liberar.mutate(idCheckout)}
+          >
+            Liberar reserva
+          </Button>
+        </span>
+      </AlertDescription>
+    </Alert>
+  )
+}
+
 export function Carrito() {
   const { cargando } = useSesion()
   const tieneCarrito = useTieneCarrito()
   const carrito = useCarrito()
-  const pagoEnDuda = useLiberarReserva()
+  const pagoEnDuda = usePagoEnDuda()
+  const idReserva = carrito.data?.idCheckoutActivo ?? null
 
   if (!cargando && !tieneCarrito) return <SinPermiso />
 
@@ -97,6 +126,9 @@ export function Carrito() {
             </Link>
           </AlertDescription>
         </Alert>
+      )}
+      {pagoEnDuda === null && idReserva !== null && (
+        <ReservaActiva idCheckout={idReserva} />
       )}
       {sinDatos && (carrito.isPending || carrito.isFetching) && <Cargando />}
       {sinDatos && carrito.isError && !carrito.isFetching && (

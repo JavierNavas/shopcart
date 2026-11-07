@@ -19,6 +19,8 @@ export interface LineaCarrito {
 
 export interface Carrito {
   tokenInvitado: string | null
+  /** Reserva vigente de este carrito: mientras no cambie, se puede retomar el pago. */
+  idCheckoutActivo: number | null
   lineas: LineaCarrito[]
   cupon: { codigo: string; problema: string | null } | null
   resumen: {
