@@ -32,6 +32,8 @@ export function listar(idAccion: number, q: BitacoraQuery) {
       hasta: q.hasta,
       pagina,
       tamanoPagina,
+      ordenarPor: q.sort,
+      direccion: q.order,
     });
   return consultarPagina(consulta, q.page, q.pageSize, registro);
 }

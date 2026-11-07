@@ -48,6 +48,8 @@ export async function existencias(idAccion: number, q: ExistenciasQuery) {
       soloAgotados: q.soloAgotados,
       pagina,
       tamanoPagina,
+      ordenarPor: q.sort,
+      direccion: q.order,
     });
   return consultarPagina(consulta, q.page, q.pageSize, existencia);
 }

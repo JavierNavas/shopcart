@@ -214,7 +214,9 @@ CREATE OR ALTER PROCEDURE dbo.SP_Inventario_ListarExistencias
     @Busqueda        NVARCHAR(100) = NULL,
     @SoloAgotados    BIT = 0,
     @Pagina          INT = 1,
-    @TamanoPagina    INT = 20
+    @TamanoPagina    INT = 20,
+    @OrdenarPor      VARCHAR(20) = 'ExistenciaDisponible',
+    @Direccion       VARCHAR(4)  = 'ASC'
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -223,6 +225,8 @@ BEGIN
         THROW 50003, 'PERMISO_DENEGADO|Solo operadores y administradores consultan existencias', 1;
     IF @Pagina < 1 OR @TamanoPagina NOT BETWEEN 1 AND 100
         THROW 50001, 'VALIDACION|Página o tamaño de página fuera de rango', 1;
+    IF @OrdenarPor NOT IN ('SKU', 'NombreProducto', 'ExistenciaDisponible') OR @Direccion NOT IN ('ASC', 'DESC')
+        THROW 50001, 'VALIDACION|Orden no permitido', 1;
 
     DECLARE @Patron NVARCHAR(310) = CASE WHEN NULLIF(TRIM(@Busqueda), N'') IS NULL THEN NULL ELSE
         N'%' + REPLACE(REPLACE(REPLACE(TRIM(@Busqueda), N'[', N'[[]'), N'%', N'[%]'), N'_', N'[_]') + N'%' END;
@@ -234,7 +238,14 @@ BEGIN
     FROM dbo.VW_Inventario_Existencias AS e
     WHERE (@Patron IS NULL OR e.SKU LIKE @Patron OR e.NombreProducto LIKE @Patron)
       AND (@SoloAgotados = 0 OR e.ExistenciaDisponible = 0)
-    ORDER BY e.ExistenciaDisponible, e.SKU
+    ORDER BY
+        CASE WHEN @OrdenarPor = 'SKU'                  AND @Direccion = 'ASC'  THEN e.SKU END ASC,
+        CASE WHEN @OrdenarPor = 'SKU'                  AND @Direccion = 'DESC' THEN e.SKU END DESC,
+        CASE WHEN @OrdenarPor = 'NombreProducto'       AND @Direccion = 'ASC'  THEN e.NombreProducto END ASC,
+        CASE WHEN @OrdenarPor = 'NombreProducto'       AND @Direccion = 'DESC' THEN e.NombreProducto END DESC,
+        CASE WHEN @OrdenarPor = 'ExistenciaDisponible' AND @Direccion = 'ASC'  THEN e.ExistenciaDisponible END ASC,
+        CASE WHEN @OrdenarPor = 'ExistenciaDisponible' AND @Direccion = 'DESC' THEN e.ExistenciaDisponible END DESC,
+        e.SKU
     OFFSET (@Pagina - 1) * @TamanoPagina ROWS
     FETCH NEXT @TamanoPagina ROWS ONLY
     OPTION (RECOMPILE);

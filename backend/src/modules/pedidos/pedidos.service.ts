@@ -107,6 +107,8 @@ export function listar(idAccion: number, q: PedidosQuery) {
       hasta: q.hasta,
       pagina,
       tamanoPagina,
+      ordenarPor: q.sort,
+      direccion: q.order,
     });
   return consultarPagina(consulta, q.page, q.pageSize, itemLista);
 }

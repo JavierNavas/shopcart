@@ -247,7 +247,9 @@ CREATE OR ALTER PROCEDURE dbo.SP_Cupones_Listar
     @Texto           NVARCHAR(100) = NULL,
     @Activo          BIT = NULL,
     @Pagina          INT = 1,
-    @TamanoPagina    INT = 20
+    @TamanoPagina    INT = 20,
+    @OrdenarPor      VARCHAR(20) = 'CreadoEn',
+    @Direccion       VARCHAR(4)  = 'DESC'
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -256,6 +258,8 @@ BEGIN
         THROW 50003, 'PERMISO_DENEGADO|Solo un administrador gestiona cupones', 1;
     IF @Pagina < 1 OR @TamanoPagina NOT BETWEEN 1 AND 100
         THROW 50001, 'VALIDACION|Paginación no válida', 1;
+    IF @OrdenarPor NOT IN ('Codigo', 'VigenteHasta', 'UsosActuales', 'CreadoEn') OR @Direccion NOT IN ('ASC', 'DESC')
+        THROW 50001, 'VALIDACION|Orden no permitido', 1;
 
     DECLARE @Patron NVARCHAR(310) = CASE WHEN NULLIF(TRIM(@Texto), N'') IS NULL THEN NULL ELSE
         N'%' + REPLACE(REPLACE(REPLACE(TRIM(@Texto), N'[', N'[[]'), N'%', N'[%]'), N'_', N'[_]') + N'%' END;
@@ -264,8 +268,18 @@ BEGIN
     FROM dbo.VW_Cupones_Detalle AS d
     WHERE (@Patron IS NULL OR d.Codigo LIKE @Patron OR d.Descripcion LIKE @Patron)
       AND (@Activo IS NULL OR d.Activo = @Activo)
-    ORDER BY d.CreadoEn DESC, d.IDCupon DESC
-    OFFSET (@Pagina - 1) * @TamanoPagina ROWS FETCH NEXT @TamanoPagina ROWS ONLY;
+    ORDER BY
+        CASE WHEN @OrdenarPor = 'Codigo'       AND @Direccion = 'ASC'  THEN d.Codigo END ASC,
+        CASE WHEN @OrdenarPor = 'Codigo'       AND @Direccion = 'DESC' THEN d.Codigo END DESC,
+        CASE WHEN @OrdenarPor = 'VigenteHasta' AND @Direccion = 'ASC'  THEN d.VigenteHasta END ASC,
+        CASE WHEN @OrdenarPor = 'VigenteHasta' AND @Direccion = 'DESC' THEN d.VigenteHasta END DESC,
+        CASE WHEN @OrdenarPor = 'UsosActuales' AND @Direccion = 'ASC'  THEN d.UsosActuales END ASC,
+        CASE WHEN @OrdenarPor = 'UsosActuales' AND @Direccion = 'DESC' THEN d.UsosActuales END DESC,
+        CASE WHEN @OrdenarPor = 'CreadoEn'     AND @Direccion = 'ASC'  THEN d.CreadoEn END ASC,
+        CASE WHEN @OrdenarPor = 'CreadoEn'     AND @Direccion = 'DESC' THEN d.CreadoEn END DESC,
+        d.IDCupon DESC
+    OFFSET (@Pagina - 1) * @TamanoPagina ROWS FETCH NEXT @TamanoPagina ROWS ONLY
+    OPTION (RECOMPILE);
 END
 GO
 

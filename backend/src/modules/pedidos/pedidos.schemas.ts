@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { fechaConZona, id, idOpcional, paginacion } from '../../http/esquemas.js';
+import { fechaConZona, id, idOpcional, ordenQuery, paginacion } from '../../http/esquemas.js';
 
 export const ESTADOS_PEDIDO = [
   'PendientePago',
@@ -20,6 +20,7 @@ export const pedidosQuery = z.object({
   desde: fechaConZona.optional(),
   hasta: fechaConZona.optional(),
   ...paginacion,
+  ...ordenQuery({ numeroPedido: 'NumeroPedido', total: 'Total', creadoEn: 'CreadoEn' }, 'creadoEn', 'desc'),
 });
 
 export const cambiarEstadoBody = z.object({

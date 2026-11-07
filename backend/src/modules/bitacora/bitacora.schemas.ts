@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { fechaConZona, idOpcional, numeroOpcional, paginacion } from '../../http/esquemas.js';
+import { fechaConZona, idOpcional, numeroOpcional, ordenQuery, paginacion } from '../../http/esquemas.js';
 
 export const MODULOS = ['Usuarios', 'Catalogo', 'Inventario', 'Cupones', 'Pedidos'] as const;
 export const ACCIONES = ['CREAR', 'MODIFICAR', 'DESACTIVAR', 'REACTIVAR', 'CAMBIAR_ESTADO', 'ELIMINAR'] as const;
@@ -16,6 +16,7 @@ export const bitacoraQuery = z.object({
   desde: fechaConZona.optional(),
   hasta: fechaConZona.optional(),
   ...paginacion,
+  ...ordenQuery({ fecha: 'Fecha', modulo: 'Modulo', accion: 'Accion' }, 'fecha', 'desc'),
 });
 
 export type BitacoraQuery = z.infer<typeof bitacoraQuery>;

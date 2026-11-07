@@ -64,7 +64,14 @@ export const obtener = (idAccion: number, idCupon: number) =>
 
 export const listar = (
   idAccion: number,
-  f: { texto?: string; activo?: boolean; pagina: number; tamanoPagina: number },
+  f: {
+    texto?: string;
+    activo?: boolean;
+    pagina: number;
+    tamanoPagina: number;
+    ordenarPor: string;
+    direccion: string;
+  },
 ) =>
   execSp<CuponFila & { TotalFilas: number }>('dbo.SP_Cupones_Listar', {
     ...accion(idAccion),
@@ -72,4 +79,6 @@ export const listar = (
     Activo: { type: sql.Bit, value: f.activo ?? null },
     Pagina: { type: sql.Int, value: f.pagina },
     TamanoPagina: { type: sql.Int, value: f.tamanoPagina },
+    OrdenarPor: { type: sql.VarChar(20), value: f.ordenarPor },
+    Direccion: { type: sql.VarChar(4), value: f.direccion },
   });

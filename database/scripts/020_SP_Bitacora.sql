@@ -42,7 +42,9 @@ CREATE OR ALTER PROCEDURE dbo.SP_Bitacora_Listar
     @Desde           DATETIME2(3) = NULL,
     @Hasta           DATETIME2(3) = NULL,
     @Pagina          INT = 1,
-    @TamanoPagina    INT = 20
+    @TamanoPagina    INT = 20,
+    @OrdenarPor      VARCHAR(20) = 'Fecha',
+    @Direccion       VARCHAR(4)  = 'DESC'
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -57,6 +59,8 @@ BEGIN
         THROW 50001, 'VALIDACION|La fecha inicial no puede ser posterior a la final', 1;
     IF ISNULL(@Pagina, 0) < 1 OR ISNULL(@TamanoPagina, 0) NOT BETWEEN 1 AND 100
         THROW 50001, 'VALIDACION|Paginación no válida', 1;
+    IF @OrdenarPor NOT IN ('Fecha', 'Modulo', 'Accion') OR @Direccion NOT IN ('ASC', 'DESC')
+        THROW 50001, 'VALIDACION|Orden no permitido', 1;
 
     -- Filtros opcionales: RECOMPILE deja usar IX_Bitacora_Modulo_Fecha o IX_Bitacora_Entidad_IDEntidad según lo que llegue.
     SELECT d.*, COUNT(*) OVER () AS TotalFilas
@@ -68,7 +72,14 @@ BEGIN
       AND (@Accion IS NULL OR d.Accion = @Accion)
       AND (@Desde IS NULL OR d.Fecha >= @Desde)
       AND (@Hasta IS NULL OR d.Fecha < @Hasta)
-    ORDER BY d.Fecha DESC, d.IDBitacora DESC
+    ORDER BY
+        CASE WHEN @OrdenarPor = 'Fecha'  AND @Direccion = 'ASC'  THEN d.Fecha END ASC,
+        CASE WHEN @OrdenarPor = 'Fecha'  AND @Direccion = 'DESC' THEN d.Fecha END DESC,
+        CASE WHEN @OrdenarPor = 'Modulo' AND @Direccion = 'ASC'  THEN d.Modulo END ASC,
+        CASE WHEN @OrdenarPor = 'Modulo' AND @Direccion = 'DESC' THEN d.Modulo END DESC,
+        CASE WHEN @OrdenarPor = 'Accion' AND @Direccion = 'ASC'  THEN d.Accion END ASC,
+        CASE WHEN @OrdenarPor = 'Accion' AND @Direccion = 'DESC' THEN d.Accion END DESC,
+        d.IDBitacora DESC
     OFFSET (@Pagina - 1) * @TamanoPagina ROWS FETCH NEXT @TamanoPagina ROWS ONLY
     OPTION (RECOMPILE);
 END

@@ -70,7 +70,12 @@ async function pedir(ruta: string, query: Record<string, unknown>) {
   return res.body.items as Fila[];
 }
 
-async function dejarCarrito(idVariante: number, cantidad: number, horasAtras: number, admin: Awaited<ReturnType<typeof conexionAdmin>>) {
+async function dejarCarrito(
+  idVariante: number,
+  cantidad: number,
+  horasAtras: number,
+  admin: Awaited<ReturnType<typeof conexionAdmin>>,
+) {
   const { idUsuario } = await crearUsuarioDirecto(admin, { rol: 'CLIENTE' });
   const cliente = { Authorization: `Bearer ${firmarAccessToken(idUsuario, 'CLIENTE').accessToken}` };
   await request(app).post('/api/carrito/items').set(cliente).send({ idVariante, cantidad });
@@ -78,7 +83,9 @@ async function dejarCarrito(idVariante: number, cantidad: number, horasAtras: nu
     .request()
     .input('IDUsuario', idUsuario)
     .input('Horas', horasAtras)
-    .query('UPDATE dbo.Carritos SET UltimaActividadEn = DATEADD(HOUR, -@Horas, SYSUTCDATETIME()) WHERE IDUsuario = @IDUsuario');
+    .query(
+      'UPDATE dbo.Carritos SET UltimaActividadEn = DATEADD(HOUR, -@Horas, SYSUTCDATETIME()) WHERE IDUsuario = @IDUsuario',
+    );
 }
 
 beforeAll(async () => {
@@ -112,16 +119,31 @@ describe.each(LISTADOS)('orden de $ruta', ({ ruta, campos, inicial, extra }) => 
 
     expect(asc.length).toBeGreaterThanOrEqual(2);
     if (CAMPOS_DE_TEXTO.has(campo)) {
-      expect(asc[0]![campo]).not.toEqual(desc[0]![campo]);
+      expect(asc[0]?.[campo]).not.toEqual(desc[0]?.[campo]);
     } else {
-      expect(ordenado(asc.map((f) => f[campo]), 'asc')).toBe(true);
-      expect(ordenado(desc.map((f) => f[campo]), 'desc')).toBe(true);
+      expect(
+        ordenado(
+          asc.map((f) => f[campo]),
+          'asc',
+        ),
+      ).toBe(true);
+      expect(
+        ordenado(
+          desc.map((f) => f[campo]),
+          'desc',
+        ),
+      ).toBe(true);
     }
   });
 
   it('sin parámetros conserva su orden de siempre', async () => {
     const filas = await pedir(ruta, { ...extra });
-    expect(ordenado(filas.map((f) => f[inicial.campo]), inicial.order)).toBe(true);
+    expect(
+      ordenado(
+        filas.map((f) => f[inicial.campo]),
+        inicial.order,
+      ),
+    ).toBe(true);
   });
 
   it('rechaza un campo fuera de la lista blanca y una dirección inválida', async () => {

@@ -309,7 +309,9 @@ CREATE OR ALTER PROCEDURE dbo.SP_Pedidos_Listar
     @Desde           DATETIME2(3) = NULL,
     @Hasta           DATETIME2(3) = NULL,
     @Pagina          INT = 1,
-    @TamanoPagina    INT = 20
+    @TamanoPagina    INT = 20,
+    @OrdenarPor      VARCHAR(20) = 'CreadoEn',
+    @Direccion       VARCHAR(4)  = 'DESC'
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -319,6 +321,8 @@ BEGIN
         THROW 50003, 'PERMISO_DENEGADO|Usuario inactivo', 1;
     IF @Pagina < 1 OR @TamanoPagina NOT BETWEEN 1 AND 100
         THROW 50001, 'VALIDACION|Paginación no válida', 1;
+    IF @OrdenarPor NOT IN ('NumeroPedido', 'Total', 'CreadoEn') OR @Direccion NOT IN ('ASC', 'DESC')
+        THROW 50001, 'VALIDACION|Orden no permitido', 1;
     IF @Rol = 'CLIENTE'
         SET @IDCliente = @IDUsuarioAccion;
 
@@ -340,7 +344,14 @@ BEGIN
       AND (@Estado IS NULL OR e.Codigo = @Estado)
       AND (@Desde IS NULL OR pe.CreadoEn >= @Desde)
       AND (@Hasta IS NULL OR pe.CreadoEn < @Hasta)
-    ORDER BY pe.CreadoEn DESC, pe.IDPedido DESC
+    ORDER BY
+        CASE WHEN @OrdenarPor = 'NumeroPedido' AND @Direccion = 'ASC'  THEN pe.NumeroPedido END ASC,
+        CASE WHEN @OrdenarPor = 'NumeroPedido' AND @Direccion = 'DESC' THEN pe.NumeroPedido END DESC,
+        CASE WHEN @OrdenarPor = 'Total'        AND @Direccion = 'ASC'  THEN pe.Total END ASC,
+        CASE WHEN @OrdenarPor = 'Total'        AND @Direccion = 'DESC' THEN pe.Total END DESC,
+        CASE WHEN @OrdenarPor = 'CreadoEn'     AND @Direccion = 'ASC'  THEN pe.CreadoEn END ASC,
+        CASE WHEN @OrdenarPor = 'CreadoEn'     AND @Direccion = 'DESC' THEN pe.CreadoEn END DESC,
+        pe.IDPedido DESC
     OFFSET (@Pagina - 1) * @TamanoPagina ROWS FETCH NEXT @TamanoPagina ROWS ONLY
     OPTION (RECOMPILE);
 END
