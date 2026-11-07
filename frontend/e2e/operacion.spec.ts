@@ -32,7 +32,7 @@ const conToken = (token: string, extra = {}) => ({
 
 /** Compra completa por el API: cada prueba trabaja con un cliente y un pedido propios. */
 async function crearPedido(page: Page, request: APIRequestContext) {
-  const { variante } = await productoConExistencia(page)
+  const { producto, variante } = await productoConExistencia(page)
   const cuenta = { correo: correoNuevo(), contrasena: "Segura1234" }
   const apellidos = `Operación ${Math.floor(Math.random() * 1e8)}`
   await request.post("/api/auth/registro", {
@@ -84,12 +84,13 @@ async function crearPedido(page: Page, request: APIRequestContext) {
     headers: conToken(await tokenDe(request, OPERADOR)),
   })
   const { pedido: completo } = (await detalle.json()) as {
-    pedido: { cliente: { idUsuario: number; nombre: string } }
+    pedido: { cliente: { idUsuario: number; nombre: string; correo: string } }
   }
   return {
     ...pedido,
     cliente: completo.cliente,
     total: checkout.resumen.total,
+    idProducto: producto.idProducto,
     idVariante: variante.idVariante,
   }
 }
@@ -305,4 +306,256 @@ test.describe("lista de pedidos", etiqueta, () => {
       expect(sobra).toBeLessThanOrEqual(0)
     })
   }
+})
+
+async function abrirDetalle(page: Page, idPedido: number, cuenta = OPERADOR) {
+  await entrar(page, cuenta)
+  await expect(page).toHaveURL(/\/panel/)
+  await page.goto(`/panel/pedidos/${idPedido}`)
+}
+
+const estadoActual = (page: Page) => page.getByTestId("estado-pedido")
+
+const historial = (page: Page) =>
+  page.getByRole("list", { name: "Historial" }).getByRole("listitem")
+
+async function pasarA(page: Page, estado: string, comentario?: string) {
+  await page.getByRole("button", { name: `Pasar a ${estado}` }).click()
+  if (comentario) await page.getByLabel("Comentario").fill(comentario)
+  await page.getByRole("button", { name: "Confirmar" }).click()
+  await expect(estadoActual(page)).toHaveText(estado)
+}
+
+test.describe("detalle y estados", etiqueta, () => {
+  test("RF-07: muestra cliente, líneas, entrega, total e historial", async ({
+    page,
+    request,
+  }) => {
+    const pedido = await crearPedido(page, request)
+    await abrirDetalle(page, pedido.idPedido)
+
+    await expect(
+      page.getByRole("heading", { name: `Pedido ${pedido.numeroPedido}` })
+    ).toBeVisible()
+    await expect(page.getByText(pedido.cliente.nombre)).toBeVisible()
+    await expect(page.getByText(pedido.cliente.correo)).toBeVisible()
+    await expect(page.getByText("Ana Pérez")).toBeVisible()
+    await expect(page.getByTestId("total")).toHaveText(quetzales(pedido.total))
+    await expect(estadoActual(page)).toHaveText("Pagado")
+    await expect(historial(page).last()).toContainText("Sistema")
+  })
+
+  test("RF-07-AC: avanza hasta entregado y el historial dice quién y desde dónde", async ({
+    page,
+    request,
+  }) => {
+    const pedido = await crearPedido(page, request)
+    await abrirDetalle(page, pedido.idPedido)
+
+    await pasarA(page, "En preparación", "Armando el paquete")
+    await expect(historial(page).last()).toContainText(
+      "Pagado → En preparación"
+    )
+    await expect(historial(page).last()).toContainText("Armando el paquete")
+    await expect(historial(page).last()).toContainText("Operador")
+
+    await pasarA(page, "Despachado")
+    await pasarA(page, "Entregado")
+    await expect(page.getByRole("button", { name: /Pasar a/ })).toBeHidden()
+  })
+
+  test("RF-07: desde Despachado ya no se puede cancelar", async ({
+    page,
+    request,
+  }) => {
+    const pedido = await crearPedido(page, request)
+    await avanzar(request, pedido.idPedido, "EnPreparacion")
+    await abrirDetalle(page, pedido.idPedido)
+    await expect(
+      page.getByRole("button", { name: "Cancelar pedido" })
+    ).toBeVisible()
+
+    await pasarA(page, "Despachado")
+
+    await expect(
+      page.getByRole("button", { name: "Cancelar pedido" })
+    ).toBeHidden()
+  })
+
+  test("RF-07-AC: cancelar pide confirmar y devuelve las unidades", async ({
+    page,
+    request,
+  }) => {
+    const pedido = await crearPedido(page, request)
+    const disponible = async () => {
+      const respuesta = await page.request.get(
+        `/api/catalogo/productos/${pedido.idProducto}`
+      )
+      const { producto } = (await respuesta.json()) as {
+        producto: {
+          variantes: { idVariante: number; existenciaDisponible: number }[]
+        }
+      }
+      return producto.variantes.find((v) => v.idVariante === pedido.idVariante)!
+        .existenciaDisponible
+    }
+    const antes = await disponible()
+    await abrirDetalle(page, pedido.idPedido)
+
+    await page.getByRole("button", { name: "Cancelar pedido" }).click()
+    await page.getByRole("button", { name: "Volver" }).click()
+    await expect(estadoActual(page)).toHaveText("Pagado")
+
+    await page.getByRole("button", { name: "Cancelar pedido" }).click()
+    await page.getByLabel("Comentario").fill("Sin existencia real")
+    await page.getByRole("button", { name: "Sí, cancelar" }).click()
+
+    await expect(estadoActual(page)).toHaveText("Cancelado")
+    await expect(historial(page).last()).toContainText("Sin existencia real")
+    await expect(page.getByRole("button", { name: /Pasar a/ })).toBeHidden()
+    await expect.poll(disponible).toBe(antes + 2)
+  })
+
+  test("si otra persona ya lo movió, avisa y muestra el estado real", async ({
+    page,
+    request,
+  }) => {
+    const pedido = await crearPedido(page, request)
+    await abrirDetalle(page, pedido.idPedido)
+    await expect(estadoActual(page)).toHaveText("Pagado")
+
+    await avanzar(request, pedido.idPedido, "EnPreparacion", "Despachado")
+    await page.getByRole("button", { name: "Pasar a En preparación" }).click()
+    await page.getByRole("button", { name: "Confirmar" }).click()
+
+    await expect(page.getByRole("alert")).toBeVisible()
+    await expect(estadoActual(page)).toHaveText("Despachado")
+    await expect(
+      page.getByRole("button", { name: "Pasar a Entregado" })
+    ).toBeVisible()
+  })
+
+  test("el doble clic registra un solo cambio", async ({ page, request }) => {
+    const pedido = await crearPedido(page, request)
+    await abrirDetalle(page, pedido.idPedido)
+    await expect(historial(page)).toHaveCount(2)
+
+    await page.getByRole("button", { name: "Pasar a En preparación" }).click()
+    await page.getByRole("button", { name: "Confirmar" }).dblclick()
+
+    await expect(estadoActual(page)).toHaveText("En preparación")
+    await expect(historial(page)).toHaveCount(3)
+    await expect(page.getByRole("alert")).toBeHidden()
+  })
+
+  test("mientras se guarda el diálogo no se cierra", async ({
+    page,
+    request,
+  }) => {
+    const pedido = await crearPedido(page, request)
+    await abrirDetalle(page, pedido.idPedido)
+    let soltar = () => {}
+    const espera = new Promise<void>((resolver) => {
+      soltar = resolver
+    })
+    await page.route("**/api/pedidos/*/estado", async (ruta) => {
+      await espera
+      await ruta.continue()
+    })
+
+    await page.getByRole("button", { name: "Pasar a En preparación" }).click()
+    await page.getByRole("button", { name: "Confirmar" }).click()
+    await expect(page.getByRole("button", { name: "Volver" })).toBeDisabled()
+    await page.keyboard.press("Escape")
+    // Más que la animación de salida: si se cerrara, el botón ya no estaría.
+    await page.waitForTimeout(500)
+    await expect(page.getByRole("button", { name: "Volver" })).toBeVisible()
+    soltar()
+
+    await expect(estadoActual(page)).toHaveText("En preparación")
+    await expect(page.getByRole("button", { name: "Volver" })).toBeHidden()
+  })
+
+  test("volver a la lista conserva los filtros y muestra el estado nuevo", async ({
+    page,
+    request,
+  }) => {
+    const pedido = await crearPedido(page, request)
+    await abrir(page, `?idCliente=${pedido.cliente.idUsuario}&estado=Pagado`)
+
+    await page.getByRole("link", { name: pedido.numeroPedido }).click()
+    await pasarA(page, "En preparación")
+    await page
+      .getByRole("link", { name: "Pedidos", exact: true })
+      .last()
+      .click()
+
+    await expect(page).toHaveURL(/estado=Pagado/)
+    await expect(page).toHaveURL(/idCliente=/)
+    await expect(
+      page.getByText("No hay pedidos con esos filtros")
+    ).toBeVisible()
+  })
+
+  test("el menú marca Pedidos en el detalle", async ({ page, request }) => {
+    const pedido = await crearPedido(page, request)
+    await abrirDetalle(page, pedido.idPedido)
+    await expect(
+      page
+        .getByRole("navigation", { name: "Menú del panel" })
+        .getByRole("link", { name: "Pedidos" })
+    ).toHaveAttribute("aria-current", "page")
+  })
+
+  test("un pedido que no existe y un id inválido lo dicen", async ({
+    page,
+  }) => {
+    await abrirDetalle(page, 2147483647)
+    await expect(page.getByText("Este pedido no existe")).toBeVisible()
+
+    await page.goto("/panel/pedidos/abc")
+    await expect(page.getByText("Este pedido no existe")).toBeVisible()
+  })
+
+  test("un cliente no entra al detalle del panel", async ({
+    page,
+    request,
+  }) => {
+    const pedido = await crearPedido(page, request)
+    await entrar(page, CLIENTE)
+    await expect(page).not.toHaveURL(/\/entrar/)
+    await page.goto(`/panel/pedidos/${pedido.idPedido}`)
+    await expect(
+      page.getByRole("heading", { name: `Pedido ${pedido.numeroPedido}` })
+    ).toBeHidden()
+  })
+
+  test("si falla la carga ofrece reintentar", async ({ page, request }) => {
+    const pedido = await crearPedido(page, request)
+    let fallar = true
+    await page.route(`**/api/pedidos/${pedido.idPedido}`, (ruta) =>
+      fallar
+        ? ruta.fulfill({ status: 503, json: { error: { message: "Caído" } } })
+        : ruta.fallback()
+    )
+    await abrirDetalle(page, pedido.idPedido)
+    const reintentar = page.getByRole("button", { name: "Reintentar" })
+    await expect(reintentar).toBeVisible({ timeout: 15_000 })
+
+    fallar = false
+    await reintentar.click()
+    await expect(estadoActual(page)).toHaveText("Pagado")
+  })
+
+  test("cabe sin desborde a 390 px", async ({ page, request }) => {
+    const pedido = await crearPedido(page, request)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await abrirDetalle(page, pedido.idPedido)
+    await expect(page.getByTestId("total")).toBeVisible()
+
+    const sobra = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth
+    )
+    expect(sobra).toBeLessThanOrEqual(0)
+  })
 })
