@@ -252,27 +252,34 @@ test.describe("lista de pedidos", etiqueta, () => {
     ).toBeVisible()
   })
 
-  test("RF-08: una fecha se puede escribir con el teclado", async ({
-    page,
-    request,
-  }) => {
-    const pedido = await crearPedido(page, request)
-    await abrir(page, `?idCliente=${pedido.cliente.idUsuario}&desde=2026-01-01`)
-    const consultas: string[] = []
-    page.on("request", (peticion) => {
-      if (/\/api\/pedidos\?/.test(peticion.url()))
-        consultas.push(peticion.url())
+  for (const [caso, otraFecha] of [
+    ["con Desde puesto", "&desde=2026-01-01"],
+    ["sin otra fecha", ""],
+  ]) {
+    test(`RF-08: una fecha se escribe con el teclado, ${caso}`, async ({
+      page,
+      request,
+    }) => {
+      const pedido = await crearPedido(page, request)
+      await abrir(page, `?idCliente=${pedido.cliente.idUsuario}${otraFecha}`)
+      await expect(fila(page, pedido.numeroPedido)).toBeVisible()
+      const consultas: string[] = []
+      page.on("request", (peticion) => {
+        if (/\/api\/pedidos\?/.test(peticion.url()))
+          consultas.push(peticion.url())
+      })
+
+      // `focus` y no `click`: un clic al centro cae en un segmento intermedio de la fecha.
+      await page.getByLabel("Hasta").focus()
+      await page.keyboard.type("12312099", { delay: 30 })
+
+      await expect(page).toHaveURL(/hasta=2099-12-31/)
+      await expect(page.getByLabel("Hasta")).toHaveValue("2099-12-31")
+      await expect(fila(page, pedido.numeroPedido)).toBeVisible()
+      await expect.poll(() => consultas.length).toBe(1)
+      expect(consultas[0]).toContain("hasta=2100-01-01")
     })
-
-    await page.getByLabel("Hasta").click()
-    await page.keyboard.type("12312099", { delay: 30 })
-
-    await expect(page).toHaveURL(/hasta=2099-12-31/)
-    await expect(page.getByLabel("Hasta")).toHaveValue("2099-12-31")
-    await expect(fila(page, pedido.numeroPedido)).toBeVisible()
-    await expect.poll(() => consultas.length).toBe(1)
-    expect(consultas[0]).toContain("hasta=2100-01-01")
-  })
+  }
 
   test("mientras cargan los pedidos de un cliente no muestra el nombre de otro", async ({
     page,
@@ -295,13 +302,12 @@ test.describe("lista de pedidos", etiqueta, () => {
       .first()
       .click()
 
-    await expect(
-      page.getByText(`Cliente: #${pedido.cliente.idUsuario}`)
-    ).toBeVisible()
-    soltar()
+    // La consulta sigue detenida: el nombre sale de la fila de ese cliente, no de la primera.
     await expect(
       page.getByText(`Cliente: ${pedido.cliente.nombre}`)
     ).toBeVisible()
+    soltar()
+    await expect(page).toHaveURL(/idCliente=/)
   })
 
   test("limpiar quita todos los filtros", async ({ page, request }) => {

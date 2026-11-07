@@ -61,7 +61,8 @@ export function DialogoEstado({
             <DialogDescription>
               {cancelando
                 ? "Las unidades vuelven al inventario y el cupón queda libre. No se puede deshacer."
-                : "Queda en el historial con tu nombre. No se puede deshacer."}
+                : "No se puede deshacer."}{" "}
+              El cliente verá este comentario y tu nombre en su pedido.
             </DialogDescription>
           </DialogHeader>
           <Campo

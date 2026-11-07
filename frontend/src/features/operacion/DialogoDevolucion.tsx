@@ -113,7 +113,7 @@ export function DialogoDevolucion({ numeroPedido, abierto, ...form }: Props) {
           <DialogTitle>Devolución de {numeroPedido}</DialogTitle>
           <DialogDescription>
             Las unidades vuelven al inventario. El sistema calcula el reintegro
-            de cada línea; el envío no se reintegra.
+            de cada línea; el envío no se reintegra. El cliente verá el motivo.
           </DialogDescription>
         </DialogHeader>
         <FormDevolucion {...form} />

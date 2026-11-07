@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 
-import { codigoDeError, estadoDeError, mensajeDeError } from "@/api/errores"
+import { codigoDeError, mensajeDeError, pudoAplicarse } from "@/api/errores"
 import type {
   DatosMovimiento,
   ExistenciaVariante,
@@ -20,9 +20,9 @@ import {
 } from "./esquemasInventario"
 import type { useRegistrarMovimiento } from "./useInventario"
 
-/** El movimiento no es idempotente: sin respuesta, repetirlo a ciegas podría duplicarlo. */
-const RESPUESTA_PERDIDA =
-  "No recibimos respuesta y el movimiento pudo haberse registrado. Revisa el kardex antes de repetirlo."
+/** El movimiento no es idempotente: repetirlo a ciegas podría duplicarlo. */
+const RESULTADO_INCIERTO =
+  "No pudimos confirmar el resultado y el movimiento pudo haberse registrado. Revisa el kardex antes de repetirlo."
 
 interface Props {
   tipo: TipoMovimiento
@@ -60,8 +60,8 @@ export function FormMovimiento({
         onError: (error) => {
           if (codigoDeError(error) === "EXISTENCIA_INSUFICIENTE") {
             setError("cantidad", { message: mensajeDeError(error) })
-          } else if (estadoDeError(error) === undefined) {
-            setErrorGeneral(RESPUESTA_PERDIDA)
+          } else if (pudoAplicarse(error)) {
+            setErrorGeneral(RESULTADO_INCIERTO)
           } else {
             setErrorGeneral(mensajeDeError(error))
           }

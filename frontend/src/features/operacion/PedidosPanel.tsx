@@ -2,7 +2,6 @@ import { X } from "lucide-react"
 import { Link, useLocation } from "react-router"
 
 import type { PedidoEnLista } from "@/api/pedidos"
-import { Campo } from "@/components/comunes/Campo"
 import { Cargando } from "@/components/comunes/Cargando"
 import { DataTable, type Columna } from "@/components/comunes/DataTable"
 import { FiltroEstadoPedido } from "@/components/comunes/FiltroEstadoPedido"
@@ -11,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { datosVigentes } from "@/lib/datosVigentes"
 import { formatearFecha, formatearPrecio } from "@/lib/formato"
 
+import { CampoFecha } from "./CampoFecha"
 import {
   escribirFiltrosOperacion,
   hayFiltros,
@@ -23,7 +23,10 @@ export function PedidosPanel() {
   const { filtros, cambiar, limpiar } = useFiltrosOperacion()
   const pedidos = usePedidosPanel(filtros)
   const datos = datosVigentes(pedidos)
-  const nombreCliente = datos?.items[0]?.cliente.nombre
+  // Se busca por id: con datos de relleno, la primera fila aún es de la consulta anterior.
+  const nombreCliente = datos?.items.find(
+    ({ cliente }) => cliente.idUsuario === filtros.idCliente
+  )?.cliente.nombre
 
   const enlaceCliente = ({ cliente }: PedidoEnLista) => (
     <Link
@@ -96,24 +99,18 @@ export function PedidosPanel() {
           alCambiar={(estado) => cambiar({ estado })}
         />
         <div className="flex gap-3">
-          <div className="w-40">
-            <Campo
-              etiqueta="Desde"
-              type="date"
-              value={filtros.desde ?? ""}
-              max={filtros.hasta}
-              onChange={(e) => cambiar({ desde: e.target.value || undefined })}
-            />
-          </div>
-          <div className="w-40">
-            <Campo
-              etiqueta="Hasta"
-              type="date"
-              value={filtros.hasta ?? ""}
-              min={filtros.desde}
-              onChange={(e) => cambiar({ hasta: e.target.value || undefined })}
-            />
-          </div>
+          <CampoFecha
+            etiqueta="Desde"
+            valor={filtros.desde}
+            maximo={filtros.hasta}
+            alCambiar={(desde) => cambiar({ desde })}
+          />
+          <CampoFecha
+            etiqueta="Hasta"
+            valor={filtros.hasta}
+            minimo={filtros.desde}
+            alCambiar={(hasta) => cambiar({ hasta })}
+          />
         </div>
         {hayFiltros(filtros) && (
           <Button variant="ghost" onClick={limpiar}>

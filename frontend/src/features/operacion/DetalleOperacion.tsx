@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { Link, useLocation, useParams } from "react-router"
 
-import { codigoDeError, estadoDeError, mensajeDeError } from "@/api/errores"
+import { codigoDeError, mensajeDeError, pudoAplicarse } from "@/api/errores"
 import type {
   DatosDevolucion,
   EstadoPedido,
@@ -35,15 +35,15 @@ import { DialogoDevolucion } from "./DialogoDevolucion"
 import { DialogoEstado } from "./DialogoEstado"
 import { useCambiarEstado, useRegistrarDevolucion } from "./useOperacion"
 
-/** Una devolución no es idempotente: sin respuesta, repetirla a ciegas podría duplicarla. */
-const RESPUESTA_PERDIDA =
-  "No recibimos respuesta y la devolución pudo haberse registrado. Revisa el pedido antes de repetirla."
+/** Una devolución no es idempotente: repetirla a ciegas podría duplicar el reintegro. */
+const RESULTADO_INCIERTO =
+  "No pudimos confirmar el resultado y la devolución pudo haberse registrado. Revisa el pedido antes de repetirla."
 
 function textoDeFallo(deEstado: Error | null, deDevolucion: Error | null) {
   if (deEstado) return mensajeDeError(deEstado)
   if (!deDevolucion) return undefined
-  return estadoDeError(deDevolucion) === undefined
-    ? RESPUESTA_PERDIDA
+  return pudoAplicarse(deDevolucion)
+    ? RESULTADO_INCIERTO
     : mensajeDeError(deDevolucion)
 }
 
