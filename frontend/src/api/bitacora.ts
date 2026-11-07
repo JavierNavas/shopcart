@@ -44,6 +44,8 @@ export interface ConsultaBitacora {
   /** ISO 8601 con zona. `desde` se incluye y `hasta` se excluye. */
   desde?: string
   hasta?: string
+  sort?: string
+  order?: string
   page: number
   pageSize: number
 }

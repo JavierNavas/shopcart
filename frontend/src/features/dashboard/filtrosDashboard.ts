@@ -1,6 +1,7 @@
 import { AGRUPACIONES, type Agrupacion, type Periodo } from "@/api/reportes"
 import { entero, MAX_PAGINA } from "@/features/tienda/filtros"
 import { ANIO_MINIMO, leerFecha, restarDias } from "@/lib/fechasFiltro"
+import { escribirOrden, leerOrden, type Orden } from "@/lib/ordenUrl"
 
 export const CARRITOS_POR_PAGINA = 10
 export const HORAS_DE_ABANDONO = [24, 48, 72, 168] as const
@@ -12,7 +13,14 @@ const DIAS_ANTERIORES = 29
 const MAX_DIAS = 3660
 const MS_POR_DIA = 24 * 60 * 60 * 1000
 
-export interface FiltrosDashboard {
+const CAMPOS_ORDEN = [
+  "ultimaActividadEn",
+  "subtotal",
+  "cantidadArticulos",
+] as const
+export type OrdenCarritos = (typeof CAMPOS_ORDEN)[number]
+
+export interface FiltrosDashboard extends Orden<OrdenCarritos> {
   desde?: string
   hasta?: string
   agrupacion: Agrupacion
@@ -42,6 +50,7 @@ export function leerFiltrosDashboard(
       ? agrupacion
       : AGRUPACION_INICIAL,
     ...(horas ? { horas } : {}),
+    ...leerOrden(params, CAMPOS_ORDEN),
     page: entero(params.get("page"), MAX_PAGINA) ?? 1,
   }
 }
@@ -52,12 +61,14 @@ export function escribirFiltrosDashboard({
   agrupacion,
   horas,
   page,
+  ...orden
 }: FiltrosDashboard) {
   const params = new URLSearchParams()
   if (desde) params.set("desde", desde)
   if (hasta) params.set("hasta", hasta)
   if (agrupacion !== AGRUPACION_INICIAL) params.set("agrupacion", agrupacion)
   if (horas) params.set("horas", String(horas))
+  escribirOrden(params, orden)
   if (page > 1) params.set("page", String(page))
   return params
 }

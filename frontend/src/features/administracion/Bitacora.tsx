@@ -23,7 +23,7 @@ import {
 import { datosVigentes } from "@/lib/datosVigentes"
 import { formatearFecha } from "@/lib/formato"
 
-import { REGISTROS_POR_PAGINA } from "./filtrosBitacora"
+import { type OrdenBitacora, REGISTROS_POR_PAGINA } from "./filtrosBitacora"
 import { useBitacora, useFiltrosBitacora } from "./useBitacora"
 
 const NOMBRE_MODULO: Record<ModuloBitacora, string> = {
@@ -77,8 +77,9 @@ export function Bitacora() {
 
   const columnas: Columna<RegistroBitacora>[] = [
     {
-      id: "cambio",
+      id: "modulo",
       titulo: "Cambio",
+      ordenable: true,
       celda: (r) => (
         <div className="flex flex-col gap-1 [overflow-wrap:anywhere] whitespace-normal">
           <span>
@@ -93,6 +94,7 @@ export function Bitacora() {
     {
       id: "accion",
       titulo: "Acción",
+      ordenable: true,
       celda: (r) => NOMBRE_ACCION[r.accion],
     },
     {
@@ -108,6 +110,7 @@ export function Bitacora() {
     {
       id: "fecha",
       titulo: "Fecha",
+      ordenable: true,
       soloPantallaAncha: true,
       celda: (r) => formatearFecha(r.fecha),
     },
@@ -181,6 +184,13 @@ export function Bitacora() {
           page={datos?.page ?? filtros.page}
           pageSize={datos?.pageSize ?? REGISTROS_POR_PAGINA}
           total={datos?.total ?? 0}
+          orden={{
+            columna: filtros.sort ?? "fecha",
+            direccion: filtros.order ?? "desc",
+          }}
+          alOrdenar={(columna, order) =>
+            cambiar({ sort: columna as OrdenBitacora, order })
+          }
           alCambiarPagina={(page) => cambiar({ page })}
           error={datos ? undefined : bitacora.error}
           reintentar={() => void bitacora.refetch()}

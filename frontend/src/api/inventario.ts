@@ -23,6 +23,8 @@ export interface PaginaExistencias {
 export interface ConsultaExistencias {
   busqueda?: string
   soloAgotados: boolean
+  sort?: string
+  order?: string
   page: number
   pageSize: number
 }

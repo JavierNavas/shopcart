@@ -1,11 +1,15 @@
 import type { ConsultaExistencias } from "@/api/inventario"
 import { entero, MAX_PAGINA } from "@/features/tienda/filtros"
+import { escribirOrden, leerOrden, type Orden } from "@/lib/ordenUrl"
 
 export const VARIANTES_POR_PAGINA = 20
 
 const MAX_TEXTO = 100
 
-export interface FiltrosInventario {
+const CAMPOS_ORDEN = ["sku", "producto", "existenciaDisponible"] as const
+export type OrdenInventario = (typeof CAMPOS_ORDEN)[number]
+
+export interface FiltrosInventario extends Orden<OrdenInventario> {
   q?: string
   soloAgotados: boolean
   page: number
@@ -20,6 +24,7 @@ export function leerFiltrosInventario(
   return {
     ...(q && { q }),
     soloAgotados: params.get("agotados") === "1",
+    ...leerOrden(params, CAMPOS_ORDEN),
     page: entero(params.get("page"), MAX_PAGINA) ?? 1,
   }
 }
@@ -28,10 +33,12 @@ export function escribirFiltrosInventario({
   q,
   soloAgotados,
   page,
+  ...orden
 }: FiltrosInventario) {
   const params = new URLSearchParams()
   if (q) params.set("q", q)
   if (soloAgotados) params.set("agotados", "1")
+  escribirOrden(params, orden)
   if (page > 1) params.set("page", String(page))
   return params
 }
@@ -40,9 +47,11 @@ export const aConsultaExistencias = ({
   q,
   soloAgotados,
   page,
+  ...orden
 }: FiltrosInventario): ConsultaExistencias => ({
   ...(q && { busqueda: q }),
   soloAgotados,
+  ...orden,
   page,
   pageSize: VARIANTES_POR_PAGINA,
 })

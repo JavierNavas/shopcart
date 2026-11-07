@@ -1,9 +1,13 @@
 import type { ConsultaCupones } from "@/api/cupones"
 import { entero, MAX_PAGINA } from "@/features/tienda/filtros"
+import { escribirOrden, leerOrden, type Orden } from "@/lib/ordenUrl"
 
 export const CUPONES_POR_PAGINA = 20
 
-export interface FiltrosCupones {
+const CAMPOS_ORDEN = ["codigo", "vigenteHasta", "usosActuales"] as const
+export type OrdenCupones = (typeof CAMPOS_ORDEN)[number]
+
+export interface FiltrosCupones extends Orden<OrdenCupones> {
   q?: string
   activo?: boolean
   page: number
@@ -19,14 +23,21 @@ export function leerFiltrosCupones(params: URLSearchParams): FiltrosCupones {
     ...(activo === "true" || activo === "false"
       ? { activo: activo === "true" }
       : {}),
+    ...leerOrden(params, CAMPOS_ORDEN),
     page: entero(params.get("page"), MAX_PAGINA) ?? 1,
   }
 }
 
-export function escribirFiltrosCupones({ q, activo, page }: FiltrosCupones) {
+export function escribirFiltrosCupones({
+  q,
+  activo,
+  page,
+  ...orden
+}: FiltrosCupones) {
   const params = new URLSearchParams()
   if (q) params.set("q", q)
   if (activo !== undefined) params.set("activo", String(activo))
+  escribirOrden(params, orden)
   if (page > 1) params.set("page", String(page))
   return params
 }

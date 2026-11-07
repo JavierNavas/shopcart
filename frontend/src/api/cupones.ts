@@ -28,6 +28,8 @@ export interface Cupon {
 export interface ConsultaCupones {
   q?: string
   activo?: boolean
+  sort?: string
+  order?: string
   page: number
   pageSize: number
 }

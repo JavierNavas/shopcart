@@ -57,13 +57,13 @@ export const useTopProductos = (periodo: Periodo) =>
 export const useCarritosAbandonados = (
   periodo: Periodo,
   page: number,
-  horas?: number
+  filtros: { horas?: number; sort?: string; order?: string }
 ) =>
   useQuery({
     ...opciones,
-    queryKey: [...CLAVE, "carritos", periodo, page, horas],
+    queryKey: [...CLAVE, "carritos", periodo, page, filtros],
     queryFn: () =>
-      listarCarritosAbandonados(periodo, page, CARRITOS_POR_PAGINA, horas),
+      listarCarritosAbandonados(periodo, page, CARRITOS_POR_PAGINA, filtros),
   })
 
 /** Los filtros viven en la URL. Cambiar uno cambia los resultados, por eso vuelve a la primera página. */

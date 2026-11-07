@@ -77,7 +77,10 @@ export function Dashboard() {
             periodo={periodo}
             page={filtros.page}
             horas={filtros.horas}
+            sort={filtros.sort}
+            order={filtros.order}
             alCambiarHoras={(horas) => cambiar({ horas })}
+            alOrdenar={(sort, order) => cambiar({ sort, order })}
             alCambiarPagina={(page) => cambiar({ page })}
           />
         </>

@@ -15,6 +15,7 @@ import {
   escribirFiltrosOperacion,
   hayFiltros,
   PEDIDOS_POR_PAGINA,
+  type OrdenPedidos,
 } from "./filtrosOperacion"
 import { useFiltrosOperacion, usePedidosPanel } from "./useOperacion"
 
@@ -46,8 +47,9 @@ export function PedidosPanel() {
 
   const columnas: Columna<PedidoEnLista>[] = [
     {
-      id: "numero",
+      id: "numeroPedido",
       titulo: "Pedido",
+      ordenable: true,
       celda: (pedido) => (
         <div className="flex flex-col items-start gap-1">
           <Link
@@ -71,8 +73,9 @@ export function PedidosPanel() {
       celda: enlaceCliente,
     },
     {
-      id: "fecha",
+      id: "creadoEn",
       titulo: "Fecha",
+      ordenable: true,
       soloPantallaAncha: true,
       celda: (pedido) => formatearFecha(pedido.creadoEn),
     },
@@ -84,6 +87,7 @@ export function PedidosPanel() {
     {
       id: "total",
       titulo: "Total",
+      ordenable: true,
       derecha: true,
       celda: (pedido) => formatearPrecio(pedido.total),
     },
@@ -145,6 +149,13 @@ export function PedidosPanel() {
           page={datos?.page ?? filtros.page}
           pageSize={datos?.pageSize ?? PEDIDOS_POR_PAGINA}
           total={datos?.total ?? 0}
+          orden={{
+            columna: filtros.sort ?? "creadoEn",
+            direccion: filtros.order ?? "desc",
+          }}
+          alOrdenar={(columna, order) =>
+            cambiar({ sort: columna as OrdenPedidos, order })
+          }
           alCambiarPagina={(page) => cambiar({ page })}
           error={datos ? undefined : pedidos.error}
           reintentar={() => void pedidos.refetch()}

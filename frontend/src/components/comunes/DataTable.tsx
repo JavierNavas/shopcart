@@ -13,9 +13,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import type { Direccion } from "@/lib/ordenUrl"
 import { cn } from "@/lib/utils"
-
-export type Direccion = "asc" | "desc"
 
 export interface Columna<T> {
   id: string

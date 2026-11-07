@@ -2,9 +2,10 @@ import type { CarritoAbandonado, Periodo } from "@/api/reportes"
 import { DataTable, type Columna } from "@/components/comunes/DataTable"
 import { FiltroOpciones } from "@/components/comunes/FiltroOpciones"
 import { formatearFecha, formatearPrecio } from "@/lib/formato"
+import type { Direccion } from "@/lib/ordenUrl"
 
 import { ContenidoReporte } from "./ContenidoReporte"
-import { HORAS_DE_ABANDONO } from "./filtrosDashboard"
+import { HORAS_DE_ABANDONO, type OrdenCarritos } from "./filtrosDashboard"
 import { Seccion } from "./Seccion"
 import { useCarritosAbandonados } from "./useDashboard"
 
@@ -24,8 +25,9 @@ const COLUMNAS: Columna<CarritoAbandonado>[] = [
     ),
   },
   {
-    id: "actividad",
+    id: "ultimaActividadEn",
     titulo: "Última actividad",
+    ordenable: true,
     soloEscritorio: true,
     celda: (c) => formatearFecha(c.ultimaActividadEn),
   },
@@ -37,8 +39,9 @@ const COLUMNAS: Columna<CarritoAbandonado>[] = [
     celda: (c) => `${c.horasSinActividad} h`,
   },
   {
-    id: "articulos",
+    id: "cantidadArticulos",
     titulo: "Artículos",
+    ordenable: true,
     derecha: true,
     soloEscritorio: true,
     celda: (c) => c.cantidadArticulos,
@@ -46,6 +49,7 @@ const COLUMNAS: Columna<CarritoAbandonado>[] = [
   {
     id: "subtotal",
     titulo: "Subtotal",
+    ordenable: true,
     derecha: true,
     celda: (c) => formatearPrecio(c.subtotal),
   },
@@ -60,7 +64,10 @@ interface Props {
   periodo: Periodo
   page: number
   horas?: number
+  sort?: OrdenCarritos
+  order?: Direccion
   alCambiarHoras: (horas: number | undefined) => void
+  alOrdenar: (sort: OrdenCarritos, order: Direccion) => void
   alCambiarPagina: (page: number) => void
 }
 
@@ -68,10 +75,17 @@ export function CarritosAbandonados({
   periodo,
   page,
   horas,
+  sort,
+  order,
   alCambiarHoras,
+  alOrdenar,
   alCambiarPagina,
 }: Props) {
-  const carritos = useCarritosAbandonados(periodo, page, horas)
+  const carritos = useCarritosAbandonados(periodo, page, {
+    horas,
+    sort,
+    order,
+  })
 
   return (
     <Seccion
@@ -97,6 +111,13 @@ export function CarritosAbandonados({
             page={datos.page}
             pageSize={datos.pageSize}
             total={datos.total}
+            orden={{
+              columna: sort ?? "ultimaActividadEn",
+              direccion: order ?? "desc",
+            }}
+            alOrdenar={(columna, direccion) =>
+              alOrdenar(columna as OrdenCarritos, direccion)
+            }
             alCambiarPagina={alCambiarPagina}
             tituloVacio="No hay carritos abandonados"
           />
