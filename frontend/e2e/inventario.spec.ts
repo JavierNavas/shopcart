@@ -464,7 +464,9 @@ test(
     await expect(fila(page, skus[0])).toContainText("Inactiva")
 
     await page.setViewportSize({ width: 390, height: 844 })
-    await expect(fila(page, skus[0]).getByText("Inactiva")).toBeVisible()
+    await expect(
+      fila(page, skus[0]).getByText("Inactiva").filter({ visible: true })
+    ).toBeVisible()
   }
 )
 

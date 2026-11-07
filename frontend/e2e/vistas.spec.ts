@@ -203,6 +203,8 @@ test.describe("datos de columnas ocultas", etiqueta, () => {
     await expect(page).toHaveURL(/\/panel/)
     await page.goto("/panel/categorias")
 
-    await expect(page.getByText("Tenis, zapatos y sandalias")).toBeVisible()
+    await expect(
+      page.getByText("Tenis, zapatos y sandalias").filter({ visible: true })
+    ).toBeVisible()
   })
 })
