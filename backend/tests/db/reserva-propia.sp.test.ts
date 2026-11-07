@@ -372,12 +372,16 @@ describe('tiempo retenido sin pagar', () => {
   });
 
   it('una reserva pagada no cuenta', async () => {
-    const { idUsuario, idDireccion, idCheckout } = await clienteConReserva();
+    const { idVariante, idUsuario, idDireccion, idCheckout } = await clienteConReserva();
     await envejecer(idCheckout, 61);
     await admin
       .request()
       .input('id', sql.Int, idCheckout)
       .query("UPDATE dbo.Checkouts SET Estado = 'Pagado' WHERE IDCheckout = @id");
+    await admin
+      .request()
+      .input('id', sql.Int, idVariante)
+      .query('UPDATE dbo.Variantes SET ExistenciaReservada = 0 WHERE IDVariante = @id');
 
     await expect(reservar(idUsuario, idDireccion)).resolves.toBeGreaterThan(0);
   });

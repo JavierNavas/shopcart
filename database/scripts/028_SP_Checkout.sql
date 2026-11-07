@@ -116,7 +116,7 @@ BEGIN
     DECLARE @Subtotal DECIMAL(18,2), @Descuento DECIMAL(18,2) = 0, @Base DECIMAL(18,2), @CostoEnvio DECIMAL(18,2);
     DECLARE @IDVariante INT, @Cantidad INT;
     DECLARE @Minutos INT = (SELECT CAST(Valor AS INT) FROM dbo.Parametros WHERE Clave = 'MinutosReserva');
-    DECLARE @MaxReservas INT = (SELECT CAST(Valor AS INT) FROM dbo.Parametros WHERE Clave = 'MaxReservasPorHora');
+    DECLARE @MaxMinutos INT = (SELECT CAST(Valor AS INT) FROM dbo.Parametros WHERE Clave = 'MaxMinutosReservaSinPagar');
     DECLARE @Envio DECIMAL(18,2) = (SELECT CAST(Valor AS DECIMAL(18,2)) FROM dbo.Parametros WHERE Clave = 'CostoEnvio');
     DECLARE @EnvioGratis DECIMAL(18,2) = (SELECT CAST(Valor AS DECIMAL(18,2)) FROM dbo.Parametros WHERE Clave = 'MontoEnvioGratis');
 
@@ -129,10 +129,12 @@ BEGIN
         IF NOT EXISTS (SELECT 1 FROM dbo.CarritoDetalle WHERE IDCarrito = @IDCarrito)
             THROW 50602, 'CARRITO_VACIO|Agregue productos antes de pagar', 1;
 
-        -- Antes de tocar nada: quien llega al tope conserva la reserva que ya tiene. Lo pagado no cuenta.
-        IF (SELECT COUNT(*) FROM dbo.Checkouts
-            WHERE IDUsuario = @IDUsuario AND Estado <> 'Pagado' AND CreadoEn > DATEADD(HOUR, -1, SYSUTCDATETIME())) >= @MaxReservas
-            THROW 50809, 'DEMASIADAS_RESERVAS|Iniciaste demasiados pagos sin completarlos; intenta de nuevo más tarde', 1;
+        -- Antes de tocar nada: quien llega al tope conserva la reserva que ya tiene. Cuenta el tiempo que cada
+        -- reserva retuvo existencia en las últimas 6 horas: al liberarla, ActualizadoEn marca su fin. Lo pagado no cuenta.
+        IF (SELECT ISNULL(SUM(DATEDIFF(SECOND, CreadoEn, LEAST(ExpiraEn, IIF(Estado = 'Activo', SYSUTCDATETIME(), ActualizadoEn)))), 0)
+            FROM dbo.Checkouts
+            WHERE IDUsuario = @IDUsuario AND Estado <> 'Pagado' AND CreadoEn > DATEADD(HOUR, -6, SYSUTCDATETIME())) >= @MaxMinutos * 60
+            THROW 50809, 'DEMASIADAS_RESERVAS|Llevas demasiado tiempo con productos reservados sin pagar; intenta de nuevo en unas horas', 1;
 
         -- Un solo checkout activo por cliente: el anterior se cancela y devuelve su reserva (antes de medir lo
         -- disponible, para que su propia reserva no cuente como agotada).
