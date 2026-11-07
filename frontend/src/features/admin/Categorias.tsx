@@ -153,7 +153,7 @@ export function Categorias() {
     {
       id: "descripcion",
       titulo: "Descripción",
-      soloEscritorio: true,
+      soloPantallaAncha: true,
       celda: (c) => c.descripcion,
     },
     {

@@ -35,7 +35,7 @@ const COLUMNAS: Columna<CarritoAbandonado>[] = [
     id: "horas",
     titulo: "Sin actividad",
     derecha: true,
-    soloEscritorio: true,
+    soloPantallaAncha: true,
     celda: (c) => `${c.horasSinActividad} h`,
   },
   {
@@ -43,7 +43,7 @@ const COLUMNAS: Columna<CarritoAbandonado>[] = [
     titulo: "Artículos",
     ordenable: true,
     derecha: true,
-    soloEscritorio: true,
+    soloPantallaAncha: true,
     celda: (c) => c.cantidadArticulos,
   },
   {

@@ -4,6 +4,7 @@ import type { ReactNode } from "react"
 import { Cargando } from "@/components/comunes/Cargando"
 import { EstadoError } from "@/components/comunes/EstadoError"
 import { EstadoVacio } from "@/components/comunes/EstadoVacio"
+import { SelectorOrden } from "@/components/comunes/SelectorOrden"
 import { Button } from "@/components/ui/button"
 import {
   Table,
@@ -94,8 +95,23 @@ export function DataTable<T>({
     return <ChevronsUpDown />
   }
 
+  const ordenables = columnas.filter((columna) => columna.ordenable)
+  const ocultaHasta = ordenables.some((c) => c.soloPantallaAncha)
+    ? "xl:hidden"
+    : ordenables.some((c) => c.soloEscritorio)
+      ? "sm:hidden"
+      : undefined
+
   return (
     <div>
+      {alOrdenar && ocultaHasta && (
+        <SelectorOrden
+          columnas={ordenables}
+          orden={orden}
+          alOrdenar={alOrdenar}
+          className={cn("pb-3", ocultaHasta)}
+        />
+      )}
       <Table>
         <TableHeader>
           <TableRow>
