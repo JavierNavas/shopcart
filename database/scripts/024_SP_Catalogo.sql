@@ -765,7 +765,7 @@ BEGIN
 
     IF @Pagina < 1 OR @TamanoPagina NOT BETWEEN 1 AND 100
         THROW 50001, 'VALIDACION|Página o tamaño de página fuera de rango', 1;
-    IF @OrdenarPor NOT IN ('Nombre', 'Precio', 'Recientes') OR @Direccion NOT IN ('ASC', 'DESC')
+    IF ISNULL(@OrdenarPor, '') NOT IN ('Nombre', 'Precio', 'Recientes') OR ISNULL(@Direccion, '') NOT IN ('ASC', 'DESC')
         THROW 50001, 'VALIDACION|Orden no permitido', 1;
     IF @PrecioMin < 0 OR @PrecioMax < 0 OR @PrecioMin > @PrecioMax
         THROW 50001, 'VALIDACION|Rango de precio inválido', 1;
