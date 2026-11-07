@@ -95,23 +95,25 @@ export function PedidosPanel() {
           estado={filtros.estado}
           alCambiar={(estado) => cambiar({ estado })}
         />
-        <div className="w-40">
-          <Campo
-            etiqueta="Desde"
-            type="date"
-            value={filtros.desde ?? ""}
-            max={filtros.hasta}
-            onChange={(e) => cambiar({ desde: e.target.value || undefined })}
-          />
-        </div>
-        <div className="w-40">
-          <Campo
-            etiqueta="Hasta"
-            type="date"
-            value={filtros.hasta ?? ""}
-            min={filtros.desde}
-            onChange={(e) => cambiar({ hasta: e.target.value || undefined })}
-          />
+        <div className="flex gap-3">
+          <div className="w-40">
+            <Campo
+              etiqueta="Desde"
+              type="date"
+              value={filtros.desde ?? ""}
+              max={filtros.hasta}
+              onChange={(e) => cambiar({ desde: e.target.value || undefined })}
+            />
+          </div>
+          <div className="w-40">
+            <Campo
+              etiqueta="Hasta"
+              type="date"
+              value={filtros.hasta ?? ""}
+              min={filtros.desde}
+              onChange={(e) => cambiar({ hasta: e.target.value || undefined })}
+            />
+          </div>
         </div>
         {hayFiltros(filtros) && (
           <Button variant="ghost" onClick={limpiar}>
