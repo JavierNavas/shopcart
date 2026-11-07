@@ -1,5 +1,13 @@
 import { z } from 'zod';
-import { dinero, fechaConZona, id, montoNoNegativo, ordenQuery, paginacion } from '../../http/esquemas.js';
+import {
+  dinero,
+  fechaConZona,
+  id,
+  montoNoNegativo,
+  ordenQuery,
+  paginacion,
+  versionEdicion,
+} from '../../http/esquemas.js';
 
 // Las fechas llevan zona horaria para que no haya dudas de cuándo empieza y termina el cupón.
 const fecha = fechaConZona;
@@ -40,7 +48,7 @@ export const cuponBody = reglas(
 );
 
 /** El código no se modifica: lo guardan los pedidos que lo usaron. */
-export const cuponActualizarBody = reglas(datos.extend({ activo: z.boolean('Debe ser true o false') }));
+export const cuponActualizarBody = reglas(datos.extend({ activo: z.boolean('Debe ser true o false'), versionEdicion }));
 
 export const cuponesQuery = z.object({
   q: z.string().trim().max(100).optional(),

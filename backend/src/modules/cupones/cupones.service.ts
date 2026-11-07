@@ -19,6 +19,7 @@ function cupon(f: repo.CuponFila) {
     nombreCategoria: f.NombreCategoria,
     activo: f.Activo,
     estado: f.Estado,
+    versionEdicion: f.VersionEdicion,
     creadoEn: f.CreadoEn,
   };
 }

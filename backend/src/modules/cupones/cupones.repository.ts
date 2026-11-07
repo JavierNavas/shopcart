@@ -6,6 +6,7 @@ import type { CuponActualizarBody, CuponBody } from './cupones.schemas.js';
 
 export interface CuponFila {
   IDCupon: number;
+  VersionEdicion: number;
   Codigo: string;
   Descripcion: string | null;
   Tipo: 'PORCENTAJE' | 'MONTO';
@@ -51,6 +52,7 @@ export const actualizar = (idAccion: number, idCupon: number, d: CuponActualizar
     ...cupon(idCupon),
     ...datos(d),
     Activo: { type: sql.Bit, value: d.activo },
+    VersionEdicion: { type: sql.Int, value: d.versionEdicion },
   });
 
 export const eliminar = (idAccion: number, idCupon: number) =>

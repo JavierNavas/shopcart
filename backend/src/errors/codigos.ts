@@ -37,6 +37,7 @@ export const ESTADO_POR_CODIGO = {
   DEVOLUCION_EXCEDIDA: 422,
   CUENTA_BLOQUEADA: 423,
   DEMASIADAS_RESERVAS: 429,
+  EDICION_DESACTUALIZADA: 409,
   // THROW 50000 de un SP: falla pasajera (por ejemplo, candado ocupado); el cliente puede reintentar.
   ERROR_INTERNO: 503,
 } as const satisfies Record<string, number>;

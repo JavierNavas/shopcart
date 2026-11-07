@@ -128,11 +128,7 @@ const fusionar = (idUsuario: number, token: string) =>
 
 /** Deja el checkout como si hubiera retenido las unidades `minutos` hasta este momento. */
 const envejecer = (idCheckout: number, minutos: number) =>
-  admin
-    .request()
-    .input('id', sql.Int, idCheckout)
-    .input('minutos', sql.Int, minutos)
-    .query(`UPDATE dbo.Checkouts
+  admin.request().input('id', sql.Int, idCheckout).input('minutos', sql.Int, minutos).query(`UPDATE dbo.Checkouts
             SET CreadoEn = DATEADD(MINUTE, -@minutos, SYSUTCDATETIME()), ExpiraEn = SYSUTCDATETIME()
             WHERE IDCheckout = @id`);
 
@@ -183,7 +179,10 @@ describe('cambiar el carrito libera la reserva', () => {
       (u, v) =>
         ejecutarSp(app, 'dbo.SP_Carrito_CambiarCantidad', { ...dueno(u), IDVariante: entero(v), Cantidad: entero(1) }),
     ],
-    ['quitar el producto', (u, v) => ejecutarSp(app, 'dbo.SP_Carrito_QuitarItem', { ...dueno(u), IDVariante: entero(v) })],
+    [
+      'quitar el producto',
+      (u, v) => ejecutarSp(app, 'dbo.SP_Carrito_QuitarItem', { ...dueno(u), IDVariante: entero(v) }),
+    ],
     ['vaciar el carrito', (u) => ejecutarSp(app, 'dbo.SP_Carrito_Vaciar', dueno(u))],
   ];
 
@@ -361,9 +360,7 @@ describe('tiempo retenido sin pagar', () => {
 
   it('lo retenido hace más de 6 horas ya no cuenta', async () => {
     const { idUsuario, idDireccion, idCheckout } = await clienteConReserva();
-    await admin
-      .request()
-      .input('id', sql.Int, idCheckout)
+    await admin.request().input('id', sql.Int, idCheckout)
       .query(`UPDATE dbo.Checkouts SET CreadoEn = DATEADD(HOUR, -7, SYSUTCDATETIME()),
                                        ExpiraEn = DATEADD(MINUTE, -359, SYSUTCDATETIME())
               WHERE IDCheckout = @id`);

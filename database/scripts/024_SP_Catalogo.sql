@@ -13,6 +13,7 @@ SELECT
     c.Descripcion,
     c.Activa,
     c.CreadoEn,
+    c.VersionEdicion,
     (SELECT COUNT(*) FROM dbo.Productos AS p WHERE p.IDCategoria = c.IDCategoria) AS CantidadProductos,
     -- Lo que ve la tienda: productos activos con al menos una variante activa.
     (SELECT COUNT(*) FROM dbo.Productos AS p
@@ -37,6 +38,7 @@ SELECT
     p.Activo,
     p.CreadoEn,
     p.ActualizadoEn,
+    p.VersionEdicion,
     (SELECT i.Url, i.Orden
      FROM dbo.ProductoImagenes AS i
      WHERE i.IDProducto = p.IDProducto
@@ -47,6 +49,7 @@ SELECT
          v.SKU,
          v.Precio,
          v.Activa,
+         v.VersionEdicion,
          v.ExistenciaFisica,
          v.ExistenciaReservada,
          v.ExistenciaFisica - v.ExistenciaReservada AS ExistenciaDisponible,
@@ -121,7 +124,8 @@ CREATE OR ALTER PROCEDURE dbo.SP_Catalogo_ActualizarCategoria
     @IDCategoria     INT,
     @Nombre          NVARCHAR(100),
     @Descripcion     NVARCHAR(500) = NULL,
-    @Activa          BIT
+    @Activa          BIT,
+    @VersionEdicion  INT
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -132,17 +136,19 @@ BEGIN
     DECLARE @Anterior NVARCHAR(MAX);
     DECLARE @Nuevo NVARCHAR(MAX);
     DECLARE @ActivaAnterior BIT;
+    DECLARE @VersionActual INT;
     DECLARE @Accion VARCHAR(20);
 
     IF ISNULL(dbo.FU_Usuarios_RolActivo(@IDUsuarioAccion), '') <> 'ADMIN'
         THROW 50003, 'PERMISO_DENEGADO|Solo un administrador gestiona el catálogo', 1;
-    IF LEN(ISNULL(@NombreLimpio, N'')) = 0 OR @Activa IS NULL
+    IF LEN(ISNULL(@NombreLimpio, N'')) = 0 OR @Activa IS NULL OR @VersionEdicion IS NULL
         THROW 50001, 'VALIDACION|Nombre y estado de la categoría son obligatorios', 1;
 
     BEGIN TRY
         BEGIN TRAN;
 
         SELECT @ActivaAnterior = Activa,
+               @VersionActual = VersionEdicion,
                @Anterior = (SELECT c2.Nombre, c2.Descripcion, c2.Activa FROM dbo.Categorias AS c2
                             WHERE c2.IDCategoria = @IDCategoria FOR JSON PATH, WITHOUT_ARRAY_WRAPPER)
         FROM dbo.Categorias WITH (UPDLOCK)
@@ -150,12 +156,15 @@ BEGIN
 
         IF @ActivaAnterior IS NULL
             THROW 50004, 'NO_ENCONTRADO|La categoría no existe', 1;
+        IF @VersionActual <> @VersionEdicion
+            THROW 50005, 'EDICION_DESACTUALIZADA|Otra persona cambió este dato mientras lo editabas; tus cambios no se guardaron', 1;
         IF EXISTS (SELECT 1 FROM dbo.Categorias WITH (UPDLOCK, HOLDLOCK)
                    WHERE Nombre = @NombreLimpio AND IDCategoria <> @IDCategoria)
             THROW 50501, 'CATEGORIA_DUPLICADA|Ya existe una categoría con ese nombre', 1;
 
         UPDATE dbo.Categorias
-        SET Nombre = @NombreLimpio, Descripcion = @DescripcionLimpia, Activa = @Activa, ActualizadoEn = SYSUTCDATETIME()
+        SET Nombre = @NombreLimpio, Descripcion = @DescripcionLimpia, Activa = @Activa,
+            VersionEdicion = VersionEdicion + 1, ActualizadoEn = SYSUTCDATETIME()
         WHERE IDCategoria = @IDCategoria;
 
         SET @Nuevo = (SELECT Nombre, Descripcion, Activa FROM dbo.Categorias WHERE IDCategoria = @IDCategoria
@@ -235,7 +244,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT IDCategoria, Nombre, Descripcion, Activa, CreadoEn, CantidadProductos, CantidadProductosActivos
+    SELECT IDCategoria, Nombre, Descripcion, Activa, CreadoEn, VersionEdicion, CantidadProductos, CantidadProductosActivos
     FROM dbo.VW_Catalogo_Categorias
     WHERE @IncluirInactivas = 1 OR Activa = 1
     ORDER BY Nombre;
@@ -465,20 +474,22 @@ CREATE OR ALTER PROCEDURE dbo.SP_Catalogo_ActualizarProducto
     @Nombre          NVARCHAR(150),
     @Descripcion     NVARCHAR(2000) = NULL,
     @Activo          BIT,
-    @Imagenes        NVARCHAR(MAX) = NULL
+    @Imagenes        NVARCHAR(MAX) = NULL,
+    @VersionEdicion  INT
 AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
     DECLARE @ActivoAnterior BIT;
+    DECLARE @VersionActual INT;
     DECLARE @Anterior NVARCHAR(MAX);
     DECLARE @Nuevo NVARCHAR(MAX);
     DECLARE @Accion VARCHAR(20);
 
     IF ISNULL(dbo.FU_Usuarios_RolActivo(@IDUsuarioAccion), '') <> 'ADMIN'
         THROW 50003, 'PERMISO_DENEGADO|Solo un administrador gestiona el catálogo', 1;
-    IF LEN(TRIM(ISNULL(@Nombre, N''))) = 0 OR @Activo IS NULL
+    IF LEN(TRIM(ISNULL(@Nombre, N''))) = 0 OR @Activo IS NULL OR @VersionEdicion IS NULL
         THROW 50001, 'VALIDACION|Nombre y estado del producto son obligatorios', 1;
     IF NOT EXISTS (SELECT 1 FROM dbo.Categorias WHERE IDCategoria = @IDCategoria)
         THROW 50001, 'VALIDACION|La categoría no existe', 1;
@@ -489,9 +500,12 @@ BEGIN
     BEGIN TRY
         BEGIN TRAN;
 
-        SELECT @ActivoAnterior = Activo FROM dbo.Productos WITH (UPDLOCK) WHERE IDProducto = @IDProducto;
+        SELECT @ActivoAnterior = Activo, @VersionActual = VersionEdicion
+        FROM dbo.Productos WITH (UPDLOCK) WHERE IDProducto = @IDProducto;
         IF @ActivoAnterior IS NULL
             THROW 50004, 'NO_ENCONTRADO|El producto no existe', 1;
+        IF @VersionActual <> @VersionEdicion
+            THROW 50005, 'EDICION_DESACTUALIZADA|Otra persona cambió este dato mientras lo editabas; tus cambios no se guardaron', 1;
 
         SET @Anterior = (
             SELECT p.IDCategoria, p.Nombre, p.Descripcion, p.Activo,
@@ -501,7 +515,7 @@ BEGIN
 
         UPDATE dbo.Productos
         SET IDCategoria = @IDCategoria, Nombre = TRIM(@Nombre), Descripcion = NULLIF(TRIM(@Descripcion), N''),
-            Activo = @Activo, ActualizadoEn = SYSUTCDATETIME()
+            Activo = @Activo, VersionEdicion = VersionEdicion + 1, ActualizadoEn = SYSUTCDATETIME()
         WHERE IDProducto = @IDProducto;
 
         IF @Imagenes IS NOT NULL
@@ -582,7 +596,7 @@ BEGIN
             SET @Resultado = 'DESACTIVADO';
             IF @ActivoAnterior = 1
             BEGIN
-                UPDATE dbo.Productos SET Activo = 0, ActualizadoEn = SYSUTCDATETIME() WHERE IDProducto = @IDProducto;
+                UPDATE dbo.Productos SET Activo = 0, VersionEdicion = VersionEdicion + 1, ActualizadoEn = SYSUTCDATETIME() WHERE IDProducto = @IDProducto;
                 EXEC dbo.SP_Bitacora_Registrar
                     @Modulo = 'Catalogo', @Entidad = 'Producto', @IDEntidad = @IDProducto, @Accion = 'DESACTIVAR',
                     @ValorAnterior = @Anterior, @ValorNuevo = N'{"Activo":false}', @IDUsuario = @IDUsuarioAccion;
@@ -662,7 +676,8 @@ CREATE OR ALTER PROCEDURE dbo.SP_Catalogo_ActualizarVariante
     @IDUsuarioAccion INT,
     @IDVariante      INT,
     @Precio          DECIMAL(18,2),
-    @Activa          BIT
+    @Activa          BIT,
+    @VersionEdicion  INT
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -671,27 +686,31 @@ BEGIN
     DECLARE @IDProducto INT;
     DECLARE @PrecioAnterior DECIMAL(18,2);
     DECLARE @ActivaAnterior BIT;
+    DECLARE @VersionActual INT;
     DECLARE @Anterior NVARCHAR(MAX);
     DECLARE @Nuevo NVARCHAR(MAX);
     DECLARE @Accion VARCHAR(20);
 
     IF ISNULL(dbo.FU_Usuarios_RolActivo(@IDUsuarioAccion), '') <> 'ADMIN'
         THROW 50003, 'PERMISO_DENEGADO|Solo un administrador gestiona el catálogo', 1;
-    IF @Precio IS NULL OR @Precio <= 0 OR @Activa IS NULL
+    IF @Precio IS NULL OR @Precio <= 0 OR @Activa IS NULL OR @VersionEdicion IS NULL
         THROW 50001, 'VALIDACION|El precio debe ser mayor que cero y el estado es obligatorio', 1;
 
     BEGIN TRY
         BEGIN TRAN;
 
-        SELECT @IDProducto = IDProducto, @PrecioAnterior = Precio, @ActivaAnterior = Activa
+        SELECT @IDProducto = IDProducto, @PrecioAnterior = Precio, @ActivaAnterior = Activa,
+               @VersionActual = VersionEdicion
         FROM dbo.Variantes WITH (UPDLOCK)
         WHERE IDVariante = @IDVariante;
 
         IF @IDProducto IS NULL
             THROW 50004, 'NO_ENCONTRADO|La variante no existe', 1;
+        IF @VersionActual <> @VersionEdicion
+            THROW 50005, 'EDICION_DESACTUALIZADA|Otra persona cambió este dato mientras lo editabas; tus cambios no se guardaron', 1;
 
         UPDATE dbo.Variantes
-        SET Precio = @Precio, Activa = @Activa, ActualizadoEn = SYSUTCDATETIME()
+        SET Precio = @Precio, Activa = @Activa, VersionEdicion = VersionEdicion + 1, ActualizadoEn = SYSUTCDATETIME()
         WHERE IDVariante = @IDVariante;
 
         -- RF-09: el cambio de precio se registra con su valor anterior y nuevo.

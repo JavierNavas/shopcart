@@ -41,7 +41,9 @@ describe('tope de tiempo retenido sin pagar', () => {
   it('responde 429 con su motivo y deja la reserva vigente', async () => {
     const { cliente, idDireccion } = await clienteListo();
     const { checkout } = (await request(app).post('/api/checkout').set(cliente).send({ idDireccion })).body;
-    await (await conexionAdmin())
+    await (
+      await conexionAdmin()
+    )
       .request()
       .input('id', sql.Int, checkout.idCheckout)
       .query(`UPDATE dbo.Checkouts SET CreadoEn = DATEADD(MINUTE, -61, SYSUTCDATETIME()) WHERE IDCheckout = @id`);

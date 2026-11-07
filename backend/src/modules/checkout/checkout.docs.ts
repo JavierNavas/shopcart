@@ -40,7 +40,8 @@ export const operaciones: Operacion[] = [
     ruta: '/checkout/:id',
     etiqueta,
     resumen: 'Cancelar el checkout',
-    descripcion: 'Libera la reserva de inmediato. Volver al carrito no la cancela: `idCheckoutActivo` permite retomarla.',
+    descripcion:
+      'Libera la reserva de inmediato. Volver al carrito no la cancela: `idCheckoutActivo` permite retomarla.',
     acceso,
     controlador: controlador.cancelar,
     respuestas: { 200: CHECKOUT, 404: NO_EXISTE, 409: 'Ya no está activo (`CHECKOUT_NO_ACTIVO`)' },

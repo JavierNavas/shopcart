@@ -145,13 +145,16 @@ describe('gestión de productos (ADMIN)', () => {
 
   it('guardar sobre datos viejos responde 409 y exige la versión', async () => {
     const p = await producto(await categoria());
-    const ruta = `/api/admin/catalogo/variantes/${p.variantes[0]?.idVariante}`;
+    const idVariante = p.variantes[0]?.idVariante;
+    const ruta = `/api/admin/catalogo/variantes/${idVariante}`;
 
     const sinVersion = await request(app).put(ruta).set(comoAdmin).send({ precio: 175, activa: true });
     expect(sinVersion.status).toBe(400);
 
     const primero = await request(app).put(ruta).set(comoAdmin).send({ precio: 175, activa: true, versionEdicion: 1 });
-    expect(primero.body.producto.variantes[0].versionEdicion).toBe(2);
+    expect(
+      primero.body.producto.variantes.find((v: { idVariante: number }) => v.idVariante === idVariante).versionEdicion,
+    ).toBe(2);
 
     const viejo = await request(app).put(ruta).set(comoAdmin).send({ precio: 180, activa: true, versionEdicion: 1 });
     expect(viejo.status).toBe(409);

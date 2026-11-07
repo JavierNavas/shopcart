@@ -8,7 +8,7 @@ AS
 SELECT
     c.IDCupon, c.Codigo, c.Descripcion, c.Tipo, c.Valor, c.VigenteDesde, c.VigenteHasta, c.MontoMinimo,
     c.LimiteTotal, c.LimitePorCliente, c.UsosActuales, c.IDCategoria, cat.Nombre AS NombreCategoria,
-    c.Activo, c.CreadoEn, c.ActualizadoEn,
+    c.Activo, c.CreadoEn, c.ActualizadoEn, c.VersionEdicion,
     CASE
         WHEN c.Activo = 0 THEN 'INACTIVO'
         WHEN SYSUTCDATETIME() < c.VigenteDesde THEN 'PROGRAMADO'
@@ -117,7 +117,8 @@ CREATE OR ALTER PROCEDURE dbo.SP_Cupones_Actualizar
     @LimiteTotal      INT = NULL,
     @LimitePorCliente INT = NULL,
     @IDCategoria      INT = NULL,
-    @Activo           BIT
+    @Activo           BIT,
+    @VersionEdicion   INT
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -125,16 +126,19 @@ BEGIN
 
     IF ISNULL(dbo.FU_Usuarios_RolActivo(@IDUsuarioAccion), '') <> 'ADMIN'
         THROW 50003, 'PERMISO_DENEGADO|Solo un administrador gestiona cupones', 1;
-    IF @Activo IS NULL
-        THROW 50001, 'VALIDACION|Indique si el cupón está activo', 1;
+    IF @Activo IS NULL OR @VersionEdicion IS NULL
+        THROW 50001, 'VALIDACION|Indique si el cupón está activo y la versión que se editó', 1;
     EXEC dbo.SP_Cupones_ValidarDatos @Tipo, @Valor, @VigenteDesde, @VigenteHasta, @MontoMinimo, @LimiteTotal, @LimitePorCliente, @IDCategoria;
 
-    DECLARE @Usos INT, @ActivoAnterior BIT, @Anterior NVARCHAR(MAX), @Nuevo NVARCHAR(MAX), @Mensaje NVARCHAR(200);
+    DECLARE @Usos INT, @ActivoAnterior BIT, @VersionActual INT, @Anterior NVARCHAR(MAX), @Nuevo NVARCHAR(MAX), @Mensaje NVARCHAR(200);
     BEGIN TRY
         BEGIN TRAN;
-        SELECT @Usos = UsosActuales, @ActivoAnterior = Activo FROM dbo.Cupones WITH (UPDLOCK) WHERE IDCupon = @IDCupon;
+        SELECT @Usos = UsosActuales, @ActivoAnterior = Activo, @VersionActual = VersionEdicion
+        FROM dbo.Cupones WITH (UPDLOCK) WHERE IDCupon = @IDCupon;
         IF @Usos IS NULL
             THROW 50004, 'NO_ENCONTRADO|El cupón no existe', 1;
+        IF @VersionActual <> @VersionEdicion
+            THROW 50005, 'EDICION_DESACTUALIZADA|Otra persona cambió este dato mientras lo editabas; tus cambios no se guardaron', 1;
         IF @LimiteTotal < @Usos
         BEGIN
             SET @Mensaje = CONCAT(N'VALIDACION|El límite total no puede ser menor que los usos actuales (', @Usos, N')');
@@ -150,7 +154,7 @@ BEGIN
         SET Descripcion = NULLIF(TRIM(@Descripcion), N''), Tipo = @Tipo, Valor = @Valor, VigenteDesde = @VigenteDesde,
             VigenteHasta = @VigenteHasta, MontoMinimo = @MontoMinimo, LimiteTotal = @LimiteTotal,
             LimitePorCliente = @LimitePorCliente, IDCategoria = @IDCategoria, Activo = @Activo,
-            ActualizadoEn = SYSUTCDATETIME()
+            VersionEdicion = VersionEdicion + 1, ActualizadoEn = SYSUTCDATETIME()
         WHERE IDCupon = @IDCupon;
 
         SET @Nuevo = (SELECT Descripcion, Tipo, Valor, VigenteDesde, VigenteHasta, MontoMinimo, LimiteTotal,
@@ -216,7 +220,7 @@ BEGIN
             SET @Resultado = 'DESACTIVADO';
             IF @ActivoAnterior = 1
             BEGIN
-                UPDATE dbo.Cupones SET Activo = 0, ActualizadoEn = SYSUTCDATETIME() WHERE IDCupon = @IDCupon;
+                UPDATE dbo.Cupones SET Activo = 0, VersionEdicion = VersionEdicion + 1, ActualizadoEn = SYSUTCDATETIME() WHERE IDCupon = @IDCupon;
                 EXEC dbo.SP_Bitacora_Registrar
                     @Modulo = 'Cupones', @Entidad = 'Cupon', @IDEntidad = @IDCupon, @Accion = 'DESACTIVAR',
                     @ValorAnterior = @Anterior, @ValorNuevo = N'{"Activo":false}', @IDUsuario = @IDUsuarioAccion;

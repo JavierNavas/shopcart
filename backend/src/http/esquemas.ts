@@ -6,6 +6,12 @@ import { z } from 'zod';
 const MAX_INT = 2_147_483_647;
 
 export const id = z.coerce.number().int().positive('Id no válido').max(MAX_INT, 'Id no válido');
+/** La versión que se leyó antes de editar: si ya cambió, guardar se rechaza (`EDICION_DESACTUALIZADA`). */
+export const versionEdicion = z
+  .number('Es obligatoria')
+  .int('Versión no válida')
+  .positive('Versión no válida')
+  .max(MAX_INT);
 export const idParams = z.object({ id });
 
 /** Número opcional de la query string: un campo vacío ("?precioMin=") equivale a no enviarlo. */
