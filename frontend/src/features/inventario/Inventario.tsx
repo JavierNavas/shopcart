@@ -25,7 +25,7 @@ import { FormMovimiento } from "./FormMovimiento"
 import {
   useExistencias,
   useFiltrosInventario,
-  useMovimientoEnCurso,
+  useRegistrarMovimiento,
 } from "./useInventario"
 import { VerificacionKardex } from "./VerificacionKardex"
 
@@ -58,7 +58,8 @@ export function Inventario() {
   // Separados: al cerrar, el contenido debe seguir igual durante la animación de salida.
   const [abierto, setAbierto] = useState(false)
   const [movimiento, setMovimiento] = useState<Movimiento>()
-  const guardando = useMovimientoEnCurso()
+  // Aquí y no en el formulario: el diálogo no debe cerrarse a mitad de un guardado.
+  const registrar = useRegistrarMovimiento()
 
   const abrir = (tipo: TipoMovimiento, variante: ExistenciaVariante) => {
     setMovimiento({ tipo, variante })
@@ -199,8 +200,9 @@ export function Inventario() {
 
       <Dialog
         open={abierto}
-        onOpenChange={(siguiente) => {
-          if (!guardando) setAbierto(siguiente)
+        onOpenChange={(siguiente, detalles) => {
+          if (registrar.isPending) detalles.cancel()
+          else setAbierto(siguiente)
         }}
       >
         <DialogContent>
@@ -217,6 +219,7 @@ export function Inventario() {
                 key={`${movimiento.tipo}-${movimiento.variante.idVariante}`}
                 tipo={movimiento.tipo}
                 variante={movimiento.variante}
+                registrar={registrar}
                 alGuardar={() => {
                   setAbierto(false)
                   toast.add({ title: TEXTOS[movimiento.tipo].aviso })

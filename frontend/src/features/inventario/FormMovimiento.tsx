@@ -18,7 +18,7 @@ import {
   esquemaEntrada,
   type FormularioMovimiento,
 } from "./esquemasInventario"
-import { useRegistrarMovimiento } from "./useInventario"
+import type { useRegistrarMovimiento } from "./useInventario"
 
 /** El movimiento no es idempotente: sin respuesta, repetirlo a ciegas podría duplicarlo. */
 const RESPUESTA_PERDIDA =
@@ -27,6 +27,7 @@ const RESPUESTA_PERDIDA =
 interface Props {
   tipo: TipoMovimiento
   variante: ExistenciaVariante
+  registrar: ReturnType<typeof useRegistrarMovimiento>
   alGuardar: () => void
   alCancelar: () => void
 }
@@ -34,11 +35,11 @@ interface Props {
 export function FormMovimiento({
   tipo,
   variante,
+  registrar,
   alGuardar,
   alCancelar,
 }: Props) {
   const esEntrada = tipo === "entrada"
-  const registrar = useRegistrarMovimiento(tipo)
   const [errorGeneral, setErrorGeneral] = useState<string>()
   const {
     register,
@@ -53,7 +54,7 @@ export function FormMovimiento({
   const enviar = handleSubmit((datos) => {
     setErrorGeneral(undefined)
     registrar.mutate(
-      { idVariante: variante.idVariante, datos },
+      { tipo, idVariante: variante.idVariante, datos },
       {
         onSuccess: alGuardar,
         onError: (error) => {
