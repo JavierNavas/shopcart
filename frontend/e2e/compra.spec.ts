@@ -167,21 +167,13 @@ test.describe("inicio del pago", etiqueta, () => {
     await clienteListoParaPagar(page, producto)
     await crearDireccion(page, "Luis Gómez")
 
-    const lista = page.waitForResponse("**/api/direcciones")
     await page.goto("/checkout")
-    const { items } = (await (await lista).json()) as {
-      items: { idDireccion: number; nombreRecibe: string }[]
-    }
-    const elegida = items.find((d) => d.nombreRecibe === "Luis Gómez")
     await page.getByRole("radio", { name: /Luis Gómez/ }).click()
-
-    const peticion = page.waitForRequest("**/api/checkout")
     await page.getByRole("button", { name: "Reservar y pagar" }).click()
 
-    expect((await peticion).postDataJSON()).toEqual({
-      idDireccion: elegida?.idDireccion,
-    })
     await expect(page).toHaveURL(/\/checkout\/\d+$/)
+    await expect(page.getByText("Luis Gómez")).toBeVisible()
+    await expect(page.getByText("Ana Pérez")).toBeHidden()
   })
 
   test("RF-06: doble clic reserva una sola vez", async ({ page }) => {
@@ -368,27 +360,29 @@ async function vigilarPagos(page: Page, { perderLaPrimera = false } = {}) {
 }
 
 test.describe("pago", etiqueta, () => {
-  test("RF-06-AC1: compra completa con envío y carrito vacío al final", async ({
-    page,
-  }) => {
-    const { producto, variante } = await productoConExistencia(
-      page,
-      (v) => v.precio < 250
-    )
-    await hastaElPago(page, producto)
+  test(
+    "RF-06-AC1: compra completa con envío y carrito vacío al final",
+    { tag: "@sesion" },
+    async ({ page }) => {
+      const { producto, variante } = await productoConExistencia(
+        page,
+        (v) => v.precio < 250
+      )
+      await hastaElPago(page, producto)
 
-    await expect(page.getByTestId("envio")).toHaveText("Q35.00")
-    await expect(page.getByTestId("total")).toHaveText(
-      quetzales(variante.precio + 35)
-    )
-    await expect(page.getByText("Ana Pérez")).toBeVisible()
-    await expect(page.getByRole("timer")).toContainText(/1[0-5]:\d\d/)
+      await expect(page.getByTestId("envio")).toHaveText("Q35.00")
+      await expect(page.getByTestId("total")).toHaveText(
+        quetzales(variante.precio + 35)
+      )
+      await expect(page.getByText("Ana Pérez")).toBeVisible()
+      await expect(page.getByRole("timer")).toContainText(/1[0-5]:\d\d/)
 
-    await pagar(page)
+      await pagar(page)
 
-    await expect(page).toHaveURL(/\/mis-pedidos\/\d+$/)
-    await expect(enlaceCarrito(page)).toHaveAccessibleName("Carrito")
-  })
+      await expect(page).toHaveURL(/\/mis-pedidos\/\d+$/)
+      await expect(enlaceCarrito(page)).toHaveAccessibleName("Carrito")
+    }
+  )
 
   test("RF-06: desde Q250 el envío es gratis", async ({ page }) => {
     const { producto } = await productoConExistencia(
@@ -441,41 +435,45 @@ test.describe("pago", etiqueta, () => {
     expect(estados).toEqual([201])
   })
 
-  test("RF-06-AC2: si se pierde la respuesta, reintentar no cobra dos veces", async ({
-    page,
-  }) => {
-    const { producto } = await productoConExistencia(page)
-    await hastaElPago(page, producto)
-    const { claves, estados } = await vigilarPagos(page, {
-      perderLaPrimera: true,
-    })
+  test(
+    "RF-06-AC2: si se pierde la respuesta, reintentar no cobra dos veces",
+    { tag: "@sesion" },
+    async ({ page }) => {
+      const { producto } = await productoConExistencia(page)
+      await hastaElPago(page, producto)
+      const { claves, estados } = await vigilarPagos(page, {
+        perderLaPrimera: true,
+      })
 
-    await pagar(page)
-    await expect(page.getByText("No pudimos confirmar el pago")).toBeVisible()
-    await botonPagar(page).click()
+      await pagar(page)
+      await expect(page.getByText("No pudimos confirmar el pago")).toBeVisible()
+      await botonPagar(page).click()
 
-    await expect(page).toHaveURL(/\/mis-pedidos\/\d+$/)
-    expect(estados).toEqual([201, 200])
-    expect(claves[0]).toBe(claves[1])
-  })
+      await expect(page).toHaveURL(/\/mis-pedidos\/\d+$/)
+      expect(estados).toEqual([201, 200])
+      expect(claves[0]).toBe(claves[1])
+    }
+  )
 
-  test("RF-06-AC2: recargar tras perder la respuesta recupera el pedido", async ({
-    page,
-  }) => {
-    const { producto } = await productoConExistencia(page)
-    await hastaElPago(page, producto)
-    const { claves, estados } = await vigilarPagos(page, {
-      perderLaPrimera: true,
-    })
+  test(
+    "RF-06-AC2: recargar tras perder la respuesta recupera el pedido",
+    { tag: "@sesion" },
+    async ({ page }) => {
+      const { producto } = await productoConExistencia(page)
+      await hastaElPago(page, producto)
+      const { claves, estados } = await vigilarPagos(page, {
+        perderLaPrimera: true,
+      })
 
-    await pagar(page)
-    await expect(page.getByText("No pudimos confirmar el pago")).toBeVisible()
-    await page.reload()
+      await pagar(page)
+      await expect(page.getByText("No pudimos confirmar el pago")).toBeVisible()
+      await page.reload()
 
-    await expect(page).toHaveURL(/\/mis-pedidos\/\d+$/)
-    expect(estados).toEqual([201, 200])
-    expect(claves[0]).toBe(claves[1])
-  })
+      await expect(page).toHaveURL(/\/mis-pedidos\/\d+$/)
+      expect(estados).toEqual([201, 200])
+      expect(claves[0]).toBe(claves[1])
+    }
+  )
 
   test("RF-06: una falla del servidor conserva la clave", async ({ page }) => {
     const { producto } = await productoConExistencia(page)

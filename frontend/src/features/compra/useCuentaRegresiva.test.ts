@@ -13,7 +13,8 @@ describe("useCuentaRegresiva", () => {
   })
 
   it("descuenta desde lo que dijo el servidor, no desde el reloj local", () => {
-    const { result } = renderHook(() => useCuentaRegresiva(90, Date.now()))
+    const recibidoEn = Date.now()
+    const { result } = renderHook(() => useCuentaRegresiva(90, recibidoEn))
     expect(result.current).toBe(90)
 
     act(() => {
@@ -24,7 +25,8 @@ describe("useCuentaRegresiva", () => {
   })
 
   it("se detiene en cero", () => {
-    const { result } = renderHook(() => useCuentaRegresiva(2, Date.now()))
+    const recibidoEn = Date.now()
+    const { result } = renderHook(() => useCuentaRegresiva(2, recibidoEn))
 
     act(() => {
       vi.advanceTimersByTime(10_000)
