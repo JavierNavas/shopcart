@@ -9,12 +9,12 @@ import { EstadoVacio } from "@/components/comunes/EstadoVacio"
 import { InsigniaEstado } from "@/components/comunes/InsigniaEstado"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { buttonVariants } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
 import { entero, MAX_ID } from "@/features/tienda/filtros"
 import { clientePuedeCancelar, ETIQUETAS_ESTADO } from "@/lib/estadosPedido"
 import { formatearFecha, formatearPrecio } from "@/lib/formato"
 
 import { CancelarPedido } from "./CancelarPedido"
+import { ResumenMontos } from "./ResumenMontos"
 import { TextoDireccion } from "./TextoDireccion"
 import { useCancelarPedido, usePedido } from "./usePedidos"
 
@@ -62,53 +62,6 @@ function Historial({ cambios }: { cambios: PedidoDetalle["historial"] }) {
         </li>
       ))}
     </ol>
-  )
-}
-
-function Resumen({ pedido }: { pedido: PedidoDetalle }) {
-  const { resumen, cupon } = pedido
-
-  return (
-    <dl className="flex flex-col gap-2">
-      <div className="flex justify-between gap-4">
-        <dt>Subtotal</dt>
-        <dd data-testid="subtotal" className="tabular-nums">
-          {formatearPrecio(resumen.subtotal)}
-        </dd>
-      </div>
-      {resumen.descuento > 0 && (
-        <div className="flex justify-between gap-4">
-          <dt>Descuento{cupon && ` (${cupon})`}</dt>
-          <dd data-testid="descuento" className="tabular-nums">
-            −{formatearPrecio(resumen.descuento)}
-          </dd>
-        </div>
-      )}
-      <div className="flex justify-between gap-4">
-        <dt>Envío</dt>
-        <dd data-testid="envio" className="tabular-nums">
-          {resumen.costoEnvio > 0
-            ? formatearPrecio(resumen.costoEnvio)
-            : "Gratis"}
-        </dd>
-      </div>
-      <Separator />
-      <div className="flex items-baseline justify-between gap-4">
-        <dt className="font-medium">Total</dt>
-        <dd
-          data-testid="total"
-          className="font-heading text-2xl font-bold text-(--azul) tabular-nums"
-        >
-          {formatearPrecio(resumen.total)}
-        </dd>
-      </div>
-      <div className="flex justify-between gap-4 text-sm text-muted-foreground">
-        <dt>IVA incluido</dt>
-        <dd data-testid="iva" className="tabular-nums">
-          {formatearPrecio(resumen.iva)}
-        </dd>
-      </div>
-    </dl>
   )
 }
 
@@ -165,7 +118,7 @@ function VistaPedido({ pedido }: { pedido: PedidoDetalle }) {
 
       <aside className="flex flex-col gap-3 rounded-lg border p-4">
         <h2 className="font-heading text-xl font-bold">Resumen</h2>
-        <Resumen pedido={pedido} />
+        <ResumenMontos resumen={pedido.resumen} cupon={pedido.cupon} />
         {clientePuedeCancelar(pedido.estado) && (
           <CancelarPedido
             numeroPedido={pedido.numeroPedido}

@@ -18,6 +18,7 @@ import { formatearPrecio, formatearTiempo } from "@/lib/formato"
 
 import { esquemaPago, type DatosFormularioPago } from "./esquemas"
 import { debeOlvidarClave, leerIntento } from "./pagoEnCurso"
+import { ResumenMontos } from "./ResumenMontos"
 import { TextoDireccion } from "./TextoDireccion"
 import { useCheckout, usePagar } from "./useCheckout"
 import { useCuentaRegresiva } from "./useCuentaRegresiva"
@@ -50,38 +51,7 @@ function ResumenPago({ checkout }: { checkout: Checkout }) {
         ))}
       </ul>
       <Separator />
-      <dl className="flex flex-col gap-2">
-        <div className="flex justify-between gap-4">
-          <dt>Subtotal</dt>
-          <dd className="tabular-nums">{formatearPrecio(resumen.subtotal)}</dd>
-        </div>
-        {resumen.descuento > 0 && (
-          <div className="flex justify-between gap-4">
-            <dt>Descuento{cupon && ` (${cupon})`}</dt>
-            <dd data-testid="descuento" className="tabular-nums">
-              −{formatearPrecio(resumen.descuento)}
-            </dd>
-          </div>
-        )}
-        <div className="flex justify-between gap-4">
-          <dt>Envío</dt>
-          <dd data-testid="envio" className="tabular-nums">
-            {resumen.costoEnvio > 0
-              ? formatearPrecio(resumen.costoEnvio)
-              : "Gratis"}
-          </dd>
-        </div>
-        <Separator />
-        <div className="flex items-baseline justify-between gap-4">
-          <dt className="font-medium">Total</dt>
-          <dd
-            data-testid="total"
-            className="font-heading text-2xl font-bold text-(--azul) tabular-nums"
-          >
-            {formatearPrecio(resumen.total)}
-          </dd>
-        </div>
-      </dl>
+      <ResumenMontos resumen={resumen} cupon={cupon} />
     </section>
   )
 }
