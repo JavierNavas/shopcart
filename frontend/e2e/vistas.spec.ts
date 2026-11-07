@@ -158,7 +158,11 @@ test.describe("carga del panel por partes", etiqueta, () => {
 
     const descargado = (await Promise.all(codigo)).join("")
     expect(descargado).toContain("Don Arturo")
-    for (const texto of ["Nueva categoría", "Carritos abandonados", "Kardex"]) {
+    for (const texto of [
+      "Nueva categoría",
+      "Carritos abandonados",
+      "Sin actividad",
+    ]) {
       expect(descargado).not.toContain(texto)
     }
   })
