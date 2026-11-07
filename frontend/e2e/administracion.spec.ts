@@ -5,7 +5,7 @@ import {
   type Page,
 } from "@playwright/test"
 
-import { ADMIN, CLIENTE, entrar, OPERADOR } from "./ayudas"
+import { ADMIN, CLIENTE, correoNuevo, entrar, OPERADOR } from "./ayudas"
 
 const etiqueta = { tag: "@administracion" }
 
@@ -171,4 +171,300 @@ test.describe("bitácora", etiqueta, () => {
     await expect(page.getByRole("dialog")).toContainText("Después")
     await sinDesborde(page)
   })
+})
+
+test.describe("usuarios", etiqueta, () => {
+  const ruta = "/panel/usuarios"
+
+  async function crearUsuario(request: APIRequestContext, rol = "CLIENTE") {
+    const cuenta = { correo: correoNuevo(), contrasena: "Segura1234" }
+    const respuesta = await request.post("/api/usuarios", {
+      headers: await encabezados(request),
+      data: { ...cuenta, nombres: "Usuario", apellidos: unico(), rol },
+    })
+    expect(respuesta.ok()).toBe(true)
+    return cuenta
+  }
+
+  const fila = (page: Page, correo: string) =>
+    page.getByRole("row").filter({ hasText: correo })
+
+  const abrirCon = (page: Page, correo: string) =>
+    abrir(page, `${ruta}?q=${encodeURIComponent(correo)}`, "Usuarios")
+
+  const entra = async (request: APIRequestContext, cuenta: typeof ADMIN) => {
+    const sesion = await request.post("/api/auth/login", { data: cuenta })
+    return sesion.ok()
+      ? ((await sesion.json()) as { usuario: { rol: string } }).usuario.rol
+      : null
+  }
+
+  test("RF-01: busca y muestra nombre, rol y estado", async ({
+    page,
+    request,
+  }) => {
+    const cuenta = await crearUsuario(request, "OPERADOR")
+    await abrirCon(page, cuenta.correo)
+
+    const renglon = fila(page, cuenta.correo)
+    await expect(renglon).toContainText("Operador")
+    await expect(renglon).toContainText("Activo")
+    await expect(page.getByRole("row")).toHaveCount(2)
+  })
+
+  test("RF-01: crea un operador y puede entrar", async ({ page, request }) => {
+    await abrir(page, ruta, "Usuarios")
+    const correo = correoNuevo()
+
+    await page.getByRole("button", { name: "Nuevo usuario" }).click()
+    const dialogo = page.getByRole("dialog")
+    await dialogo.getByLabel("Nombres").fill("Luis")
+    await dialogo.getByLabel("Apellidos").fill("Pérez")
+    await dialogo.getByLabel("Correo").fill(correo)
+    await dialogo.getByLabel("Contraseña").fill("Segura1234")
+    await dialogo.getByRole("radio", { name: "Operador" }).click()
+    await dialogo.getByRole("button", { name: "Crear usuario" }).click()
+
+    await expect(page.getByText("Usuario creado")).toBeVisible()
+    await expect(dialogo).toBeHidden()
+    expect(await entra(request, { correo, contrasena: "Segura1234" })).toBe(
+      "OPERADOR"
+    )
+  })
+
+  test("RF-01: valida el formulario y avisa si el correo ya existe", async ({
+    page,
+    request,
+  }) => {
+    const existente = await crearUsuario(request)
+    await abrir(page, ruta, "Usuarios")
+
+    await page.getByRole("button", { name: "Nuevo usuario" }).click()
+    const dialogo = page.getByRole("dialog")
+    await dialogo.getByRole("button", { name: "Crear usuario" }).click()
+    await expect(dialogo.getByText("Escribe los nombres")).toBeVisible()
+    await expect(dialogo.getByText("Escribe un correo válido")).toBeVisible()
+
+    await dialogo.getByLabel("Nombres").fill("Luis")
+    await dialogo.getByLabel("Apellidos").fill("Pérez")
+    await dialogo.getByLabel("Correo").fill(existente.correo)
+    await dialogo.getByLabel("Contraseña").fill("debil")
+    await dialogo.getByRole("button", { name: "Crear usuario" }).click()
+    await expect(dialogo.getByText(/al menos 8 caracteres/)).toBeVisible()
+
+    await dialogo.getByLabel("Contraseña").fill("Segura1234")
+    await dialogo.getByRole("button", { name: "Crear usuario" }).click()
+    await expect(dialogo.getByText(/ya está registrado/)).toBeVisible()
+  })
+
+  test("RF-01: cambiar el rol aplica al entrar de nuevo", async ({
+    page,
+    request,
+  }) => {
+    const cuenta = await crearUsuario(request, "CLIENTE")
+    await abrirCon(page, cuenta.correo)
+
+    await page
+      .getByRole("button", { name: `Cambiar rol de ${cuenta.correo}` })
+      .click()
+    const dialogo = page.getByRole("dialog")
+    await expect(dialogo).toContainText("cierra sus sesiones")
+    await dialogo.getByRole("radio", { name: "Operador" }).click()
+    await dialogo.getByRole("button", { name: "Guardar" }).click()
+
+    await expect(fila(page, cuenta.correo)).toContainText("Operador")
+    expect(await entra(request, cuenta)).toBe("OPERADOR")
+  })
+
+  test("RF-01: desactivar impide entrar y reactivar lo devuelve", async ({
+    page,
+    request,
+  }) => {
+    const cuenta = await crearUsuario(request)
+    await abrirCon(page, cuenta.correo)
+
+    await page
+      .getByRole("button", { name: `Desactivar ${cuenta.correo}` })
+      .click()
+    await page.getByRole("button", { name: "Sí, desactivar" }).click()
+    await expect(fila(page, cuenta.correo)).toContainText("Inactivo")
+    expect(await entra(request, cuenta)).toBeNull()
+
+    await page.getByRole("button", { name: `Activar ${cuenta.correo}` }).click()
+    await page.getByRole("button", { name: "Sí, activar" }).click()
+    await expect(fila(page, cuenta.correo)).toContainText("Activo")
+    expect(await entra(request, cuenta)).toBe("CLIENTE")
+  })
+
+  test("volver en la confirmación no cambia nada", async ({
+    page,
+    request,
+  }) => {
+    const cuenta = await crearUsuario(request)
+    await abrirCon(page, cuenta.correo)
+
+    await page
+      .getByRole("button", { name: `Desactivar ${cuenta.correo}` })
+      .click()
+    await page.getByRole("button", { name: "Volver" }).click()
+
+    await expect(fila(page, cuenta.correo)).toContainText("Activo")
+    expect(await entra(request, cuenta)).toBe("CLIENTE")
+  })
+
+  test("la propia cuenta no se puede cambiar desde la lista", async ({
+    page,
+  }) => {
+    await abrirCon(page, ADMIN.correo)
+
+    const renglon = fila(page, ADMIN.correo)
+    await expect(renglon).toContainText("Tú")
+    await expect(renglon.getByRole("button")).toHaveCount(0)
+  })
+
+  test("si el servidor rechaza el cambio lo explica", async ({
+    page,
+    request,
+  }) => {
+    const cuenta = await crearUsuario(request, "ADMIN")
+    await abrirCon(page, cuenta.correo)
+    await page.route("**/api/usuarios/*/estado", (ruta) =>
+      ruta.fulfill({
+        status: 422,
+        json: {
+          error: {
+            code: "ULTIMO_ADMIN",
+            message: "No se puede desactivar al último administrador activo",
+          },
+        },
+      })
+    )
+
+    await page
+      .getByRole("button", { name: `Desactivar ${cuenta.correo}` })
+      .click()
+    await page.getByRole("button", { name: "Sí, desactivar" }).click()
+
+    await expect(page.getByText(/último administrador/)).toBeVisible()
+    await expect(fila(page, cuenta.correo)).toContainText("Activo")
+  })
+
+  test("mientras se guarda el diálogo no se cierra", async ({
+    page,
+    request,
+  }) => {
+    const cuenta = await crearUsuario(request)
+    await abrirCon(page, cuenta.correo)
+    let soltar = () => {}
+    const espera = new Promise<void>((resolver) => {
+      soltar = resolver
+    })
+    await page.route("**/api/usuarios/*/rol", async (ruta) => {
+      await espera
+      await ruta.continue()
+    })
+
+    await page
+      .getByRole("button", { name: `Cambiar rol de ${cuenta.correo}` })
+      .click()
+    await page.getByRole("radio", { name: "Operador" }).click()
+    await page.getByRole("button", { name: "Guardar" }).click()
+    await expect(page.getByRole("button", { name: "Volver" })).toBeDisabled()
+    await page.keyboard.press("Escape")
+    // Más que la animación de salida: si se cerrara, el botón ya no estaría.
+    await page.waitForTimeout(500)
+    await expect(page.getByRole("button", { name: "Volver" })).toBeVisible()
+    soltar()
+
+    await expect(fila(page, cuenta.correo)).toContainText("Operador")
+    await expect(page.getByRole("button", { name: "Volver" })).toBeHidden()
+  })
+
+  test("S3: ordena en el servidor y lo guarda en la URL", async ({ page }) => {
+    await abrir(page, ruta, "Usuarios")
+    const consultas: string[] = []
+    page.on("request", (peticion) => {
+      if (/\/api\/usuarios\?/.test(peticion.url()))
+        consultas.push(peticion.url())
+    })
+
+    await page.getByRole("button", { name: "Correo" }).click()
+
+    await expect(page).toHaveURL(/sort=correo&order=asc/)
+    await expect(
+      page.getByRole("columnheader", { name: "Correo" })
+    ).toHaveAttribute("aria-sort", "ascending")
+    await expect
+      .poll(() => consultas.some((u) => /sort=correo.*order=asc/.test(u)))
+      .toBe(true)
+
+    await page.reload()
+    await expect(
+      page.getByRole("columnheader", { name: "Correo" })
+    ).toHaveAttribute("aria-sort", "ascending")
+  })
+
+  test("filtra por rol y estado y lo guarda en la URL", async ({ page }) => {
+    await abrir(page, ruta, "Usuarios")
+
+    await page.getByRole("combobox", { name: "Filtrar por rol" }).click()
+    await page.getByRole("option", { name: "Administrador" }).click()
+    await expect(page).toHaveURL(/rol=ADMIN/)
+    await expect(page.getByRole("row").nth(1)).toContainText("Administrador")
+
+    await page.getByRole("combobox", { name: "Filtrar por estado" }).click()
+    await page.getByRole("option", { name: "Inactivos" }).click()
+    await expect(page).toHaveURL(/activo=false/)
+  })
+
+  test("una URL inválida se ignora", async ({ page }) => {
+    await abrir(
+      page,
+      `${ruta}?rol=X&activo=quizas&sort=clave&order=x&page=0`,
+      "Usuarios"
+    )
+    await expect(page.getByRole("table")).toBeVisible()
+  })
+
+  test("el operador no entra", async ({ page }) => {
+    await entrar(page, OPERADOR)
+    await expect(page).toHaveURL(/\/panel/)
+    await page.goto(ruta)
+    await expect(page.getByText("No tienes permiso")).toBeVisible()
+  })
+
+  test("si falla la carga ofrece reintentar", async ({ page }) => {
+    let fallar = true
+    await page.route(/\/api\/usuarios\?/, (ruta) =>
+      fallar
+        ? ruta.fulfill({ status: 503, json: { error: { message: "Caído" } } })
+        : ruta.fallback()
+    )
+    await entrar(page, ADMIN)
+    await expect(page).toHaveURL(/\/panel/)
+    await page.goto(ruta)
+    const reintentar = page.getByRole("button", { name: "Reintentar" })
+    await expect(reintentar).toBeVisible({ timeout: 15_000 })
+
+    fallar = false
+    await reintentar.click()
+    await expect(page.getByRole("table")).toBeVisible()
+  })
+
+  for (const [ancho, alto] of [
+    [390, 844],
+    [820, 1180],
+  ]) {
+    test(`cabe sin desborde a ${ancho} px`, async ({ page, request }) => {
+      const cuenta = await crearUsuario(request)
+      await page.setViewportSize({ width: ancho, height: alto })
+      await abrirCon(page, cuenta.correo)
+
+      const boton = page.getByRole("button", {
+        name: `Desactivar ${cuenta.correo}`,
+      })
+      await expect(boton).toBeInViewport({ ratio: 1 })
+      await sinDesborde(page)
+    })
+  }
 })
