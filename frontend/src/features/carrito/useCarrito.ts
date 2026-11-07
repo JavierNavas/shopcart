@@ -24,7 +24,7 @@ export const MAX_POR_LINEA = 1000
 const claveCarrito = (idUsuario?: number) =>
   ["carrito", idUsuario ?? "invitado"] as const
 
-const CLAVE_CAMBIOS = ["carrito"]
+export const CLAVE_CAMBIOS = ["carrito"]
 
 /** Cualquier cambio en curso bloquea el carrito: la línea tocada podría dejar de existir. */
 export const useCarritoOcupado = () =>
@@ -71,7 +71,12 @@ function useCambioCarrito<Datos>(
     scope: { id: "carrito" },
     // Aquí y no en mutate(): este se ejecuta aunque la pantalla ya no esté.
     onSuccess: (carrito, datos) => {
+      const antes = consultas.getQueryData<Carrito>(clave)
       consultas.setQueryData(clave, carrito)
+      // Cambiar el carrito libera la reserva: esas unidades vuelven a la venta.
+      if (antes?.idCheckoutActivo && !carrito.idCheckoutActivo) {
+        void consultas.invalidateQueries({ queryKey: ["catalogo"] })
+      }
       alExito?.(datos)
       // Escribir borra el error de una fusión fallida: se vuelve a intentar para no esconderla.
       if (usuario?.rol === "CLIENTE" && leerTokenCarrito()) {

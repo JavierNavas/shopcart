@@ -20,7 +20,7 @@ import { esquemaPago, type DatosFormularioPago } from "./esquemas"
 import { debeOlvidarClave, leerIntento } from "./pagoEnCurso"
 import { ResumenMontos } from "./ResumenMontos"
 import { TextoDireccion } from "./TextoDireccion"
-import { useCheckout, usePagar } from "./useCheckout"
+import { useCheckout, useOlvidarPagoSinCobro, usePagar } from "./useCheckout"
 import { useCuentaRegresiva } from "./useCuentaRegresiva"
 
 const VolverAlCarrito = () => (
@@ -247,6 +247,11 @@ function RecuperarPedido({
 }
 
 function VistaCheckout({ checkout, recibidoEn, alVencer }: VistaProps) {
+  useOlvidarPagoSinCobro(
+    checkout.idCheckout,
+    checkout.estado === "Vencido" || checkout.estado === "Cancelado"
+  )
+
   if (checkout.estado === "Activo") {
     return (
       <PagoActivo

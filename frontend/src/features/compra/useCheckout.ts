@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useNavigate } from "react-router"
 
 import {
@@ -12,6 +12,7 @@ import {
 import { codigoDeError, estadoDeError, mensajeDeError } from "@/api/errores"
 import { useSesion } from "@/auth/SesionProvider"
 import { toast } from "@/components/ui/toast"
+import { CLAVE_CAMBIOS } from "@/features/carrito/useCarrito"
 import { useMutacionUnica } from "@/lib/useMutacionUnica"
 
 import {
@@ -92,25 +93,44 @@ export function usePagoEnDuda() {
   return usuario?.rol === "CLIENTE" ? pagoEnDuda : null
 }
 
+const yaNoEstaActiva = (error: unknown) =>
+  [404, 409].includes(estadoDeError(error) ?? 0)
+
+function olvidarPagoResuelto(idCheckout: number) {
+  olvidarIntento(idCheckout)
+  if (checkoutDeEstaPestana() === idCheckout) olvidarCheckout()
+}
+
+/** Un checkout cancelado o vencido no se cobró: ya no hay pago que revisar. */
+export function useOlvidarPagoSinCobro(idCheckout: number, sinCobro: boolean) {
+  useEffect(() => {
+    if (sinCobro) olvidarPagoResuelto(idCheckout)
+  }, [idCheckout, sinCobro])
+}
+
 export function useLiberarReserva() {
   const consultas = useQueryClient()
 
   return useMutacionUnica({
     mutationFn: cancelarCheckout,
-    onError: (error) =>
+    // Mismo bloqueo que los demás cambios: una cantidad editada a la vez daría un 409 engañoso.
+    mutationKey: CLAVE_CAMBIOS,
+    onError: (error) => {
+      if (yaNoEstaActiva(error)) return
       toast.add({
         title: "No se pudo liberar la reserva",
         description: mensajeDeError(error),
         type: "error",
-      }),
+      })
+    },
     // También si falla: quien recibe un 404 o 409 ya no tiene esa reserva y debe verlo.
-    onSettled: (_datos, error, idCheckout) => {
-      if (!error || [404, 409].includes(estadoDeError(error) ?? 0)) {
-        olvidarIntento(idCheckout)
-        if (checkoutDeEstaPestana() === idCheckout) olvidarCheckout()
-      }
-      void consultas.invalidateQueries({ queryKey: ["carrito"] })
-      void consultas.invalidateQueries({ queryKey: ["catalogo"] })
+    // Se espera la lectura: el botón sigue ocupado hasta que el aviso desaparece.
+    onSettled: async (_datos, error, idCheckout) => {
+      if (!error || yaNoEstaActiva(error)) olvidarPagoResuelto(idCheckout)
+      await Promise.all([
+        consultas.invalidateQueries({ queryKey: ["carrito"] }),
+        consultas.invalidateQueries({ queryKey: ["catalogo"] }),
+      ])
     },
   })
 }

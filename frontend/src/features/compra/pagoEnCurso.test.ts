@@ -146,6 +146,7 @@ describe("checkout de esta pestaña", () => {
     intentoDePago(9, "4242")
 
     expect(checkoutDeEstaPestana()).toBe(9)
+    olvidarCheckout()
   })
 
   it("recuerda cuál revisar al volver al carrito", () => {

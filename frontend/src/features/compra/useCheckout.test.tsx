@@ -86,7 +86,7 @@ describe("useLiberarReserva", () => {
 
   it("sigue ocupado hasta que el carrito se vuelve a leer", async () => {
     vi.mocked(cancelarCheckout).mockResolvedValue({} as Checkout)
-    let terminarLectura = (_valor: null) => {}
+    let terminarLectura: (valor: null) => void = () => {}
     let lecturas = 0
     const { result } = preparar(() =>
       useQuery({
