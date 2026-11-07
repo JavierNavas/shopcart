@@ -21,6 +21,7 @@ import { Pago } from "@/features/compra/Pago"
 import { Cuenta } from "@/features/cuenta/Cuenta"
 import { Inventario } from "@/features/inventario/Inventario"
 import { Kardex } from "@/features/inventario/Kardex"
+import { Bitacora } from "@/features/administracion/Bitacora"
 import { DetalleOperacion } from "@/features/operacion/DetalleOperacion"
 import { PedidosPanel } from "@/features/operacion/PedidosPanel"
 import { Entrar } from "@/features/sesion/Entrar"
@@ -33,6 +34,7 @@ const [dashboard, ...pantallas] = OPCIONES_PANEL
 
 const PANTALLAS: Record<string, ReactNode> = {
   "/panel/categorias": <Categorias />,
+  "/panel/bitacora": <Bitacora />,
   "/panel/inventario": <Inventario />,
   "/panel/pedidos": <PedidosPanel />,
   "/panel/productos": <Productos />,

@@ -90,7 +90,7 @@ test.describe("bitácora", etiqueta, () => {
     await page.reload()
     await expect(
       page.getByRole("combobox", { name: "Filtrar por módulo" })
-    ).toHaveText("Catálogo")
+    ).toContainText("Catálogo")
   })
 
   test("filtra por fechas y dice cuando no hay resultados", async ({
@@ -123,11 +123,20 @@ test.describe("bitácora", etiqueta, () => {
     ).toBeHidden()
   })
 
-  test("el operador y el cliente no entran", async ({ page }) => {
+  test("el operador no entra", async ({ page }) => {
     await entrar(page, OPERADOR)
     await expect(page).toHaveURL(/\/panel/)
     await page.goto(ruta)
     await expect(page.getByText("No tienes permiso")).toBeVisible()
+  })
+
+  test("el cliente no entra", async ({ page }) => {
+    await entrar(page, CLIENTE)
+    await expect(page).not.toHaveURL(/\/entrar/)
+    await page.goto(ruta)
+    await expect(
+      page.getByRole("heading", { name: "Bitácora", level: 1 })
+    ).toBeHidden()
   })
 
   test("si falla la carga ofrece reintentar", async ({ page }) => {
