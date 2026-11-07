@@ -5,6 +5,7 @@ import {
   esquemaProductoNuevo,
   esquemaPrecioVariante,
   esquemaVarianteNueva,
+  repartirErrores,
   type FormularioProductoNuevo,
 } from "./esquemasProducto"
 
@@ -220,5 +221,37 @@ describe("variante de un producto existente", () => {
       1,
       "nombre",
     ])
+  })
+})
+
+describe("errores que devuelve el API", () => {
+  it("cada detalle va al campo que lo muestra", () => {
+    expect(
+      repartirErrores({
+        nombre: "Muy largo",
+        "imagenes.0": "Inválida",
+        "variantes.1.sku": "Inválido",
+      })
+    ).toEqual({
+      campos: [
+        ["nombre", "Muy largo"],
+        ["imagenes.0.url", "Inválida"],
+        ["variantes.1.sku", "Inválido"],
+      ],
+      completo: true,
+    })
+  })
+
+  it("un detalle sin campo en pantalla pide el aviso general", () => {
+    expect(
+      repartirErrores({
+        nombre: "Muy largo",
+        "variantes.0.atributos.Talla": "Muy largo",
+      })
+    ).toEqual({ campos: [["nombre", "Muy largo"]], completo: false })
+  })
+
+  it("sin detalles también pide el aviso general", () => {
+    expect(repartirErrores({})).toEqual({ campos: [], completo: false })
   })
 })

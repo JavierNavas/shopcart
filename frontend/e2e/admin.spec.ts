@@ -424,8 +424,15 @@ test.describe("formulario de producto", etiqueta, () => {
   }
 
   const elegirCategoria = async (page: Page) => {
-    await page.getByRole("combobox", { name: "Categoría" }).click()
-    await page.getByRole("option", { name: "Ropa", exact: true }).click()
+    const lista = page.getByRole("combobox", { name: "Categoría" })
+    await lista.click()
+    // Base UI descarta el clic que no reconoce como pulsación completa sobre la opción.
+    await expect(async () => {
+      await page
+        .getByRole("option", { name: "Ropa", exact: true })
+        .click({ timeout: 2000 })
+      await expect(lista).toContainText("Ropa", { timeout: 500 })
+    }).toPass()
   }
 
   const skuNuevo = () => `E2E-${Date.now()}-${Math.floor(Math.random() * 1e6)}`
@@ -584,6 +591,71 @@ test.describe("formulario de producto", etiqueta, () => {
     await expect(
       page.getByRole("heading", { name: "No tienes permiso" })
     ).toBeVisible()
+  })
+
+  const responderConDetalles = (
+    page: Page,
+    details: { campo: string; mensaje: string }[]
+  ) =>
+    page.route("**/api/admin/catalogo/productos", async (ruta) => {
+      if (ruta.request().method() !== "POST") return ruta.fallback()
+      await ruta.fulfill({
+        status: 400,
+        json: {
+          error: { code: "VALIDACION", message: "Datos inválidos", details },
+        },
+      })
+    })
+
+  test("RF-02: un rechazo del API sobre una imagen se ve en su campo", async ({
+    page,
+  }) => {
+    await abrirNuevo(page)
+    await llenarMinimo(page, nombreNuevo("Rechazo"), skuNuevo())
+    await page.getByRole("button", { name: "Agregar imagen" }).click()
+    await page.getByLabel("Imagen 1").fill("/catalogo/ropa.svg")
+    await responderConDetalles(page, [
+      { campo: "body.imagenes.0", mensaje: "Imagen rechazada" },
+    ])
+
+    await guardar(page)
+
+    await expect(page.getByText("Imagen rechazada")).toBeVisible()
+    await expect(page.getByLabel("Imagen 1")).toHaveAttribute(
+      "aria-invalid",
+      "true"
+    )
+  })
+
+  test("RF-02: un rechazo del API sin campo en pantalla no se pierde", async ({
+    page,
+  }) => {
+    await abrirNuevo(page)
+    await llenarMinimo(page, nombreNuevo("Rechazo"), skuNuevo())
+    await responderConDetalles(page, [
+      { campo: "body.variantes.0.atributos.Talla", mensaje: "Muy largo" },
+    ])
+
+    await guardar(page)
+
+    await expect(page.getByRole("alert")).toContainText("Datos inválidos")
+  })
+
+  test("RF-02: el tope de atributos y variantes se ve antes de guardar", async ({
+    page,
+  }) => {
+    await abrirNuevo(page)
+    const agregarAtributo = page.getByRole("button", {
+      name: "Agregar atributo",
+    })
+    for (let i = 0; i < 20; i++) await agregarAtributo.click()
+    await expect(agregarAtributo).toBeHidden()
+
+    const agregarVariante = page.getByRole("button", {
+      name: "Agregar variante",
+    })
+    for (let i = 1; i < 100; i++) await agregarVariante.click()
+    await expect(agregarVariante).toBeHidden()
   })
 
   test("el formulario cabe en un teléfono", async ({ page }) => {
@@ -909,4 +981,281 @@ test.describe("variantes de un producto existente", etiqueta, () => {
       ).toBeVisible()
     })
   }
+})
+
+test.describe("el panel se mantiene al día", etiqueta, () => {
+  const encabezados = async (request: APIRequestContext) => ({
+    Authorization: `Bearer ${await tokenAdmin(request)}`,
+  })
+
+  interface CategoriaApi {
+    idCategoria: number
+    nombre: string
+    descripcion: string | null
+    activa: boolean
+  }
+
+  async function crearCategoria(request: APIRequestContext) {
+    const nombre = nombreNuevo("Al dia")
+    const headers = await encabezados(request)
+    const respuesta = await request.post("/api/admin/catalogo/categorias", {
+      headers,
+      data: { nombre, descripcion: "Original" },
+    })
+    expect(respuesta.ok()).toBe(true)
+    const { categoria } = (await respuesta.json()) as {
+      categoria: CategoriaApi
+    }
+    return { categoria, headers }
+  }
+
+  async function crearProducto(
+    request: APIRequestContext,
+    idCategoria = 1,
+    existenciaInicial?: number
+  ) {
+    const nombre = nombreNuevo("Al dia")
+    const respuesta = await request.post("/api/admin/catalogo/productos", {
+      headers: await encabezados(request),
+      data: {
+        idCategoria,
+        nombre,
+        variantes: [
+          {
+            sku: `E2E-${Date.now()}-${Math.floor(Math.random() * 1e6)}`,
+            precio: 100,
+            ...(existenciaInicial !== undefined && { existenciaInicial }),
+          },
+        ],
+      },
+    })
+    expect(respuesta.ok()).toBe(true)
+    const { producto } = (await respuesta.json()) as {
+      producto: { idProducto: number }
+    }
+    return { ...producto, nombre }
+  }
+
+  async function categoriaActual(
+    request: APIRequestContext,
+    idCategoria: number,
+    headers: Record<string, string>
+  ) {
+    const respuesta = await request.get("/api/admin/catalogo/categorias", {
+      headers,
+    })
+    const { items } = (await respuesta.json()) as { items: CategoriaApi[] }
+    return items.find((c) => c.idCategoria === idCategoria)!
+  }
+
+  async function buscarProducto(page: Page, nombre: string) {
+    await entrar(page, ADMIN)
+    await expect(page).toHaveURL(/\/panel/)
+    await page.goto("/panel/productos")
+    await page.getByLabel("Buscar productos").fill(nombre)
+    await page.getByLabel("Buscar productos").press("Enter")
+    await expect(fila(page, nombre)).toBeVisible()
+  }
+
+  const irACategorias = async (page: Page) => {
+    await page.getByRole("link", { name: "Categorías" }).click()
+    await expect(
+      page.getByRole("heading", { name: "Categorías", level: 1 })
+    ).toBeVisible()
+  }
+
+  const eliminar = async (page: Page, nombre: string) => {
+    await page.getByRole("button", { name: `Eliminar ${nombre}` }).click()
+    await page.getByRole("button", { name: "Sí, eliminar" }).click()
+  }
+
+  /** Lo que queda en el diálogo justo después de cerrarlo, durante la animación de salida. */
+  const contenidoAlCerrar = (page: Page) =>
+    page.evaluate(async () => {
+      const dialogo = document.querySelector('[role="dialog"]')!
+      const cancelar = [...dialogo.querySelectorAll("button")].find(
+        (b) => b.textContent === "Cancelar"
+      )!
+      cancelar.click()
+      await new Promise(requestAnimationFrame)
+      return {
+        texto: dialogo.textContent,
+        valor: dialogo.querySelector("input")?.value,
+      }
+    })
+
+  test("RF-02: reabrir un producto dado de baja no lo muestra activo", async ({
+    page,
+    request,
+  }) => {
+    const { idProducto, nombre } = await crearProducto(request, 1, 5)
+    await buscarProducto(page, nombre)
+    await page.getByRole("link", { name: `Editar ${nombre}` }).click()
+    await expect(page).toHaveURL(new RegExp(`/panel/productos/${idProducto}$`))
+    await expect(page.getByRole("checkbox", { name: "Activo" })).toBeChecked()
+
+    await page.goBack()
+    await eliminar(page, nombre)
+    await expect(page.getByText("Producto desactivado")).toBeVisible()
+    await page.getByRole("link", { name: `Editar ${nombre}` }).click()
+
+    await expect(
+      page.getByRole("checkbox", { name: "Activo" })
+    ).not.toBeChecked()
+  })
+
+  test("RF-02: dado de baja sin ventas no dice que tuvo ventas", async ({
+    page,
+    request,
+  }) => {
+    const { nombre } = await crearProducto(request, 1, 5)
+    await buscarProducto(page, nombre)
+
+    await eliminar(page, nombre)
+
+    await expect(page.getByText("Producto desactivado")).toBeVisible()
+    await expect(page.getByText(/^Tiene historial:/)).toBeVisible()
+    await expect(page.getByText("Tiene ventas")).toHaveCount(0)
+  })
+
+  test("RF-02: editar desde una pestaña vieja no reactiva la categoría", async ({
+    page,
+    request,
+  }) => {
+    const { categoria, headers } = await crearCategoria(request)
+    await abrirCategorias(page)
+    await expect(fila(page, categoria.nombre)).toContainText("Activa")
+
+    const cambio = await request.put(
+      `/api/admin/catalogo/categorias/${categoria.idCategoria}`,
+      {
+        headers,
+        data: {
+          nombre: categoria.nombre,
+          descripcion: "Original",
+          activa: false,
+        },
+      }
+    )
+    expect(cambio.ok()).toBe(true)
+    await page
+      .getByRole("button", { name: `Editar ${categoria.nombre}` })
+      .click()
+    await page.getByLabel("Descripción").fill("Corregida")
+    await page.getByRole("button", { name: "Guardar" }).click()
+    await expect(page.getByRole("dialog")).toBeHidden()
+
+    expect(
+      await categoriaActual(request, categoria.idCategoria, headers)
+    ).toMatchObject({ descripcion: "Corregida", activa: false })
+  })
+
+  test("RF-02: desactivar desde una pestaña vieja no revierte un renombrado", async ({
+    page,
+    request,
+  }) => {
+    const { categoria, headers } = await crearCategoria(request)
+    await abrirCategorias(page)
+    await expect(fila(page, categoria.nombre)).toContainText("Activa")
+    const renombrada = nombreNuevo("Renombrada")
+
+    const cambio = await request.put(
+      `/api/admin/catalogo/categorias/${categoria.idCategoria}`,
+      {
+        headers,
+        data: { nombre: renombrada, descripcion: "Otra", activa: true },
+      }
+    )
+    expect(cambio.ok()).toBe(true)
+    await page
+      .getByRole("button", { name: `Desactivar ${categoria.nombre}` })
+      .click()
+    await expect(fila(page, renombrada)).toContainText("Inactiva")
+
+    expect(
+      await categoriaActual(request, categoria.idCategoria, headers)
+    ).toMatchObject({
+      nombre: renombrada,
+      descripcion: "Otra",
+      activa: false,
+    })
+  })
+
+  test("RF-02: renombrar una categoría se ve enseguida en Productos", async ({
+    page,
+    request,
+  }) => {
+    const { categoria } = await crearCategoria(request)
+    const { nombre } = await crearProducto(request, categoria.idCategoria)
+    const renombrada = nombreNuevo("Renombrada")
+    await buscarProducto(page, nombre)
+    await expect(fila(page, nombre)).toContainText(categoria.nombre)
+
+    await irACategorias(page)
+    await page
+      .getByRole("button", { name: `Editar ${categoria.nombre}` })
+      .click()
+    await page.getByLabel("Nombre").fill(renombrada)
+    await page.getByRole("button", { name: "Guardar" }).click()
+    await expect(fila(page, renombrada)).toBeVisible()
+    await page.goBack()
+
+    await expect(fila(page, nombre)).toContainText(renombrada)
+  })
+
+  test("RF-02: eliminar un producto actualiza el conteo de su categoría", async ({
+    page,
+    request,
+  }) => {
+    const { categoria } = await crearCategoria(request)
+    const { nombre } = await crearProducto(request, categoria.idCategoria)
+    await buscarProducto(page, nombre)
+    await irACategorias(page)
+    await expect(
+      fila(page, categoria.nombre).getByTestId("con-productos")
+    ).toHaveText("1")
+
+    await page.goBack()
+    await eliminar(page, nombre)
+    await expect(page.getByText("Producto eliminado")).toBeVisible()
+    await page.goForward()
+
+    await expect(
+      fila(page, categoria.nombre).getByTestId("con-productos")
+    ).toHaveCount(0)
+  })
+
+  test("RF-02: el diálogo de categoría no cambia mientras se cierra", async ({
+    page,
+    request,
+  }) => {
+    const { categoria } = await crearCategoria(request)
+    await abrirCategorias(page)
+    await page
+      .getByRole("button", { name: `Editar ${categoria.nombre}` })
+      .click()
+    await expect(page.getByRole("dialog")).toBeVisible()
+
+    const { texto, valor } = await contenidoAlCerrar(page)
+
+    expect(texto).toContain("Editar categoría")
+    expect(valor).toBe(categoria.nombre)
+  })
+
+  test("RF-02: el diálogo de precio no cambia mientras se cierra", async ({
+    page,
+    request,
+  }) => {
+    const { idProducto } = await crearProducto(request)
+    await entrar(page, ADMIN)
+    await expect(page).toHaveURL(/\/panel/)
+    await page.goto(`/panel/productos/${idProducto}`)
+    await page.getByRole("button", { name: /^Cambiar precio de/ }).click()
+    await expect(page.getByRole("dialog")).toBeVisible()
+
+    const { texto, valor } = await contenidoAlCerrar(page)
+
+    expect(texto).toContain("E2E-")
+    expect(valor).toBe("100.00")
+  })
 })
