@@ -22,6 +22,17 @@ describe("filtros de inventario", () => {
     })
   })
 
+  it("solo acepta el orden de las columnas que se muestran", () => {
+    expect(leer("sort=existenciaDisponible&order=desc")).toMatchObject({
+      sort: "existenciaDisponible",
+      order: "desc",
+    })
+    expect(leer("sort=sku&order=desc")).toEqual({
+      soloAgotados: false,
+      page: 1,
+    })
+  })
+
   it("ignora lo que no es válido", () => {
     expect(leer("q=%20%20&agotados=x&page=abc")).toEqual({
       soloAgotados: false,

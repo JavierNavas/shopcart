@@ -189,3 +189,76 @@ test("cambiar un filtro conserva el orden", etiqueta, async ({ page }) => {
   await expect(page).toHaveURL(/estado=/)
   await expect(page).toHaveURL(/sort=total&order=desc/)
 })
+
+test(
+  "en mis pedidos cambiar el estado conserva el orden",
+  etiqueta,
+  async ({ page }) => {
+    await page.route(/\/api\/pedidos\?/, (peticion) =>
+      peticion.fulfill({
+        json: { items: [PEDIDO], page: 1, pageSize: 10, total: 1 },
+      })
+    )
+    await abrir(page, CLIENTE, "/mis-pedidos?sort=total&order=desc")
+
+    await page.getByRole("combobox", { name: "Filtrar por estado" }).click()
+    await page.getByRole("option", { name: "Entregado" }).click()
+
+    await expect(page).toHaveURL(/estado=/)
+    await expect(page).toHaveURL(/sort=total&order=desc/)
+  }
+)
+
+test(
+  "ordenar no cuenta como filtro en la bitácora",
+  etiqueta,
+  async ({ page }) => {
+    await abrir(page, ADMIN, "/panel/bitacora")
+
+    await page.getByRole("button", { name: "Ordenar por Acción" }).click()
+
+    await expect(page).toHaveURL(/sort=accion/)
+    await expect(
+      page.getByRole("button", { name: "Limpiar filtros" })
+    ).toHaveCount(0)
+  }
+)
+
+for (const [nombre, ruta] of [
+  ["pedidos", "/panel/pedidos?estado=Pagado&sort=total&order=desc"],
+  ["bitácora", "/panel/bitacora?accion=MODIFICAR&sort=accion&order=desc"],
+]) {
+  test(
+    `limpiar los filtros de ${nombre} conserva el orden`,
+    etiqueta,
+    async ({ page }) => {
+      await abrir(page, ADMIN, ruta)
+
+      await page.getByRole("button", { name: "Limpiar filtros" }).click()
+
+      await expect(page).not.toHaveURL(/estado=|accion=MODIFICAR/)
+      await expect(page).toHaveURL(/sort=\w+&order=desc/)
+    }
+  )
+}
+
+test(
+  "ordenar los carritos no quita la tabla mientras carga",
+  etiqueta,
+  async ({ page }) => {
+    await page.route(
+      /carritos-abandonados\?.*sort=subtotal/,
+      async (peticion) => {
+        await new Promise((listo) => setTimeout(listo, 2_000))
+        await peticion.continue()
+      }
+    )
+    await abrir(page, ADMIN, "/panel")
+    const boton = page.getByRole("button", { name: "Ordenar por Subtotal" })
+
+    await boton.click()
+
+    await expect(page).toHaveURL(/sort=subtotal/)
+    await expect(boton).toBeFocused({ timeout: 1_000 })
+  }
+)
