@@ -74,3 +74,71 @@ export async function eliminarProducto(idProducto: number) {
   }>(`${BASE}/productos/${idProducto}`)
   return data
 }
+
+export interface VarianteAdmin {
+  idVariante: number
+  sku: string
+  precio: number
+  activa: boolean
+  atributos: Record<string, string>
+  existenciaFisica: number
+  existenciaReservada: number
+  existenciaDisponible: number
+}
+
+export interface ProductoAdmin {
+  idProducto: number
+  idCategoria: number
+  categoria: string
+  nombre: string
+  descripcion: string | null
+  imagenes: string[]
+  activo: boolean
+  creadoEn: string
+  actualizadoEn: string | null
+  variantes: VarianteAdmin[]
+}
+
+interface DatosProducto {
+  idCategoria: number
+  nombre: string
+  descripcion: string | null
+  imagenes: string[]
+}
+
+export interface DatosVariante {
+  sku: string
+  precio: number
+  existenciaInicial?: number
+  atributos?: Record<string, string>
+}
+
+export type DatosProductoAdmin = DatosProducto & { activo: boolean }
+
+export async function obtenerProductoAdmin(idProducto: number) {
+  const { data } = await cliente.get<{ producto: ProductoAdmin }>(
+    `${BASE}/productos/${idProducto}`
+  )
+  return data.producto
+}
+
+export async function crearProducto(
+  datos: DatosProducto & { variantes: DatosVariante[] }
+) {
+  const { data } = await cliente.post<{ producto: ProductoAdmin }>(
+    `${BASE}/productos`,
+    datos
+  )
+  return data.producto
+}
+
+export async function actualizarProducto(
+  idProducto: number,
+  datos: DatosProductoAdmin
+) {
+  const { data } = await cliente.put<{ producto: ProductoAdmin }>(
+    `${BASE}/productos/${idProducto}`,
+    datos
+  )
+  return data.producto
+}

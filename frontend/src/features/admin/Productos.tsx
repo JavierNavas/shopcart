@@ -1,10 +1,12 @@
-import { Search } from "lucide-react"
+import { Pencil, Plus, Search } from "lucide-react"
 import type { FormEvent } from "react"
+import { Link } from "react-router"
 
 import type { ProductoAdminResumen } from "@/api/adminCatalogo"
 import { DataTable, type Columna } from "@/components/comunes/DataTable"
 import { Cargando } from "@/components/comunes/Cargando"
 import { Badge } from "@/components/ui/badge"
+import { buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -92,7 +94,18 @@ const COLUMNAS: Columna<ProductoAdminResumen>[] = [
     id: "acciones",
     titulo: "Acciones",
     derecha: true,
-    celda: (p) => <EliminarProducto producto={p} />,
+    celda: (p) => (
+      <div className="flex justify-end">
+        <Link
+          to={`/panel/productos/${p.idProducto}`}
+          aria-label={`Editar ${p.nombre}`}
+          className={buttonVariants({ variant: "ghost", size: "icon" })}
+        >
+          <Pencil />
+        </Link>
+        <EliminarProducto producto={p} />
+      </div>
+    ),
   },
 ]
 
@@ -118,7 +131,13 @@ export function Productos() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="font-heading text-3xl font-bold">Productos</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-heading text-3xl font-bold">Productos</h1>
+        <Link to="/panel/productos/nuevo" className={buttonVariants()}>
+          <Plus data-icon="inline-start" />
+          Nuevo producto
+        </Link>
+      </div>
 
       <div className="flex flex-col gap-3 sm:flex-row">
         <form role="search" onSubmit={buscar} className="relative sm:flex-1">

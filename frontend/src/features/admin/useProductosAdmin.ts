@@ -6,7 +6,14 @@ import {
 import { useMemo } from "react"
 import { useSearchParams } from "react-router"
 
-import { eliminarProducto, listarProductosAdmin } from "@/api/adminCatalogo"
+import {
+  actualizarProducto,
+  crearProducto,
+  eliminarProducto,
+  listarProductosAdmin,
+  obtenerProductoAdmin,
+  type DatosProductoAdmin,
+} from "@/api/adminCatalogo"
 import { useMutacionUnica } from "@/lib/useMutacionUnica"
 
 import {
@@ -38,15 +45,44 @@ export function useFiltrosProductos() {
   }
 }
 
-export function useEliminarProducto() {
+export const useProductoAdmin = (idProducto: number | null) =>
+  useQuery({
+    queryKey: [...CLAVE, "detalle", idProducto],
+    queryFn: () => obtenerProductoAdmin(idProducto!),
+    enabled: idProducto !== null,
+    networkMode: "always",
+  })
+
+/** Lo que cambia aquí también lo muestra la tienda. */
+function useRefrescar() {
   const consultas = useQueryClient()
+  return () => {
+    void consultas.invalidateQueries({ queryKey: ["catalogo"] })
+    return consultas.invalidateQueries({ queryKey: CLAVE })
+  }
+}
+
+export function useEliminarProducto() {
+  const refrescar = useRefrescar()
 
   return useMutacionUnica({
     mutationFn: eliminarProducto,
-    onSuccess: () => {
-      // La tienda deja de mostrarlo, se borre o se desactive.
-      void consultas.invalidateQueries({ queryKey: ["catalogo"] })
-      return consultas.invalidateQueries({ queryKey: CLAVE })
-    },
+    onSuccess: refrescar,
+  })
+}
+
+export function useCrearProducto() {
+  const refrescar = useRefrescar()
+
+  return useMutacionUnica({ mutationFn: crearProducto, onSuccess: refrescar })
+}
+
+export function useActualizarProducto(idProducto: number) {
+  const refrescar = useRefrescar()
+
+  return useMutacionUnica({
+    mutationFn: (datos: DatosProductoAdmin) =>
+      actualizarProducto(idProducto, datos),
+    onSuccess: refrescar,
   })
 }

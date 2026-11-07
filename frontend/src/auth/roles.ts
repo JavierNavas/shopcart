@@ -84,7 +84,11 @@ export const rutaInicial = (rol: Rol) =>
 export function destinoTrasEntrar(rol: Rol, desde?: string) {
   if (!desde) return rutaInicial(rol)
   const ruta = desde.split("?")[0]
-  const opcion = OPCIONES_PANEL.find((o) => o.ruta === ruta)
+  // La más específica primero: "/panel" no debe dar por abierta cualquier subruta.
+  const opcion =
+    OPCIONES_PANEL.find(
+      (o) => o.ruta !== "/panel" && ruta.startsWith(`${o.ruta}/`)
+    ) ?? OPCIONES_PANEL.find((o) => o.ruta === ruta)
   if (esRutaDeCompra(ruta) && !puedeComprar(rol)) return rutaInicial(rol)
   const soloPanel = ruta.startsWith("/panel")
   if (soloPanel && !opcion?.roles.includes(rol)) return rutaInicial(rol)

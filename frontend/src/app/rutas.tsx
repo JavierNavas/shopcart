@@ -9,6 +9,8 @@ import { LayoutPanel } from "@/components/layout/LayoutPanel"
 import { LayoutTienda } from "@/components/layout/LayoutTienda"
 import { NoEncontrada } from "@/components/layout/NoEncontrada"
 import { Categorias } from "@/features/admin/Categorias"
+import { ProductoEditar } from "@/features/admin/ProductoEditar"
+import { ProductoNuevo } from "@/features/admin/ProductoNuevo"
 import { Productos } from "@/features/admin/Productos"
 import { Carrito } from "@/features/carrito/Carrito"
 import { DetallePedido } from "@/features/compra/DetallePedido"
@@ -82,6 +84,13 @@ export const rutas = createBrowserRouter([
               },
             ],
           })),
+          {
+            element: <RutaProtegida roles={["ADMIN"]} />,
+            children: [
+              { path: "panel/productos/nuevo", element: <ProductoNuevo /> },
+              { path: "panel/productos/:id", element: <ProductoEditar /> },
+            ],
+          },
         ],
       },
     ],
