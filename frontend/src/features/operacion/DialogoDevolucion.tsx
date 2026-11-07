@@ -59,7 +59,10 @@ function FormDevolucion({ lineas, ocupado, alCerrar, alGuardar }: Form) {
             inputMode="numeric"
             autoComplete="off"
             error={errors.cantidades?.[indice]}
-            {...register(`cantidades.${indice}`)}
+            {...register(`cantidades.${indice}`, {
+              // El aviso «al menos una unidad» vive en la primera línea, pero depende de todas.
+              deps: ["cantidades.0"],
+            })}
           />
         ))}
         <Button

@@ -1,6 +1,6 @@
 import { History, PackagePlus, SlidersHorizontal } from "lucide-react"
 import { useId, useState } from "react"
-import { Link } from "react-router"
+import { Link, useLocation } from "react-router"
 
 import type { ExistenciaVariante, TipoMovimiento } from "@/api/inventario"
 import { BuscadorTabla } from "@/components/comunes/BuscadorTabla"
@@ -52,6 +52,7 @@ interface Movimiento {
 
 export function Inventario() {
   const idAgotados = useId()
+  const { search } = useLocation()
   const { filtros, cambiar } = useFiltrosInventario()
   const existencias = useExistencias(filtros)
   const datos = datosVigentes(existencias)
@@ -109,8 +110,8 @@ export function Inventario() {
       titulo: "Estado",
       soloEscritorio: true,
       celda: (v) => (
-        <Badge variant={v.activa ? "secondary" : "outline"}>
-          {v.activa ? "Activa" : "Inactiva"}
+        <Badge variant={v.activa && v.productoActivo ? "secondary" : "outline"}>
+          {v.activa && v.productoActivo ? "Activa" : "Inactiva"}
         </Badge>
       ),
     },
@@ -137,7 +138,8 @@ export function Inventario() {
             <SlidersHorizontal />
           </Button>
           <Link
-            to={`/panel/inventario/${v.idVariante}?sku=${encodeURIComponent(v.sku)}`}
+            to={`/panel/inventario/${v.idVariante}`}
+            state={{ filtros: search }}
             aria-label={`Ver kardex de ${v.sku}`}
             className={buttonVariants({ variant: "ghost", size: "icon" })}
           >

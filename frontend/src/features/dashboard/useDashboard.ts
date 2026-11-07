@@ -81,7 +81,8 @@ export const useCarritosAbandonados = (
 export function useFiltrosDashboard() {
   const [params, setParams] = useSearchParams()
   const filtros = useMemo(() => leerFiltrosDashboard(params), [params])
-  const periodo = useMemo(() => periodoDe(filtros, fechaDeHoy()), [filtros])
+  const hoy = fechaDeHoy()
+  const periodo = useMemo(() => periodoDe(filtros, hoy), [filtros, hoy])
 
   return {
     filtros,

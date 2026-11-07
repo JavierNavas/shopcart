@@ -1,4 +1,4 @@
-import { Link, useParams, useSearchParams } from "react-router"
+import { Link, useLocation, useParams, useSearchParams } from "react-router"
 
 import { codigoDeError } from "@/api/errores"
 import type { MovimientoKardex } from "@/api/inventario"
@@ -81,14 +81,8 @@ const COLUMNAS: Columna<MovimientoKardex>[] = [
   },
 ]
 
-function Encabezado({
-  idVariante,
-  sku,
-}: {
-  idVariante: number
-  sku: string | null
-}) {
-  const variante = useVarianteDeKardex(idVariante, sku)
+function Encabezado({ idVariante }: { idVariante: number }) {
+  const variante = useVarianteDeKardex(idVariante)
 
   return (
     <div className="flex flex-col gap-1">
@@ -109,7 +103,14 @@ function Encabezado({
   )
 }
 
+// Lo deja la lista al abrir el kardex; una recarga o un enlace directo no lo traen.
+const filtrosDeRegreso = (estado: unknown) => {
+  const filtros = (estado as { filtros?: unknown } | null)?.filtros
+  return typeof filtros === "string" ? filtros : ""
+}
+
 export function Kardex() {
+  const location = useLocation()
   const { id } = useParams()
   const [params, setParams] = useSearchParams()
   const idVariante = entero(id, MAX_ID) ?? null
@@ -137,13 +138,16 @@ export function Kardex() {
   const cambiarPagina = (pagina: number) => {
     const siguientes = new URLSearchParams(params)
     siguientes.set("page", String(pagina))
-    setParams(siguientes)
+    setParams(siguientes, { state: location.state })
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <EnlaceVolver a="/panel/inventario" texto="Inventario" />
-      <Encabezado idVariante={idVariante} sku={params.get("sku")} />
+      <EnlaceVolver
+        a={`/panel/inventario${filtrosDeRegreso(location.state)}`}
+        texto="Inventario"
+      />
+      <Encabezado idVariante={idVariante} />
 
       {kardex.isFetching && !datos ? (
         <Cargando />

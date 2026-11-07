@@ -7,6 +7,7 @@ export interface ExistenciaVariante {
   idProducto: number
   producto: string
   activa: boolean
+  productoActivo: boolean
   sku: string
   existenciaFisica: number
   existenciaReservada: number
@@ -23,6 +24,7 @@ export interface PaginaExistencias {
 export interface ConsultaExistencias {
   busqueda?: string
   soloAgotados: boolean
+  idVariante?: number
   sort?: string
   order?: string
   page: number
