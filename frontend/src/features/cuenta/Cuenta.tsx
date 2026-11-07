@@ -1,10 +1,15 @@
+import { Link } from "react-router"
+
+import { puedeComprar } from "@/auth/roles"
+import { useSesion } from "@/auth/SesionProvider"
 import { useCerrarSesion } from "@/auth/useCerrarSesion"
 import { Cargando } from "@/components/comunes/Cargando"
 import { EstadoError } from "@/components/comunes/EstadoError"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { usePerfil } from "@/features/cuenta/usePerfil"
 
 export function Cuenta() {
+  const { usuario } = useSesion()
   const cerrarSesion = useCerrarSesion()
   const perfil = usePerfil()
 
@@ -25,6 +30,19 @@ export function Cuenta() {
           </p>
           <p className="text-muted-foreground">{perfil.data.correo}</p>
         </>
+      )}
+      {puedeComprar(usuario?.rol) && (
+        <nav aria-label="Mis compras" className="mt-6 flex flex-wrap gap-2">
+          <Link to="/mis-pedidos" className={buttonVariants()}>
+            Mis pedidos
+          </Link>
+          <Link
+            to="/direcciones"
+            className={buttonVariants({ variant: "outline" })}
+          >
+            Mis direcciones
+          </Link>
+        </nav>
       )}
       <Button
         variant="outline"
