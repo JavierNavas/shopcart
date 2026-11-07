@@ -24,7 +24,10 @@ const quetzales = (monto: number) =>
   })}`
 
 /** Producto cuya variante elegida por defecto admite varias unidades. */
-async function productoConExistencia(page: Page) {
+async function productoConExistencia(
+  page: Page,
+  cumple: (variante: Variante) => boolean = () => true
+) {
   const lista = await page.request.get("/api/catalogo/productos?pageSize=100")
   const { items } = (await lista.json()) as {
     items: { idProducto: number }[]
@@ -35,7 +38,7 @@ async function productoConExistencia(page: Page) {
     )
     const { producto } = (await respuesta.json()) as { producto: Producto }
     const variante = producto.variantes.find((v) => v.disponible)
-    if (variante && variante.existenciaDisponible >= 5) {
+    if (variante && variante.existenciaDisponible >= 5 && cumple(variante)) {
       return { producto, variante }
     }
   }
@@ -336,6 +339,15 @@ test.describe("RF-04 carrito", { tag: "@carrito" }, () => {
   })
 })
 
+const productoConTecnologia = async (page: Page) => {
+  const lista = await page.request.get("/api/catalogo/productos?q=TEC-11")
+  const { items } = (await lista.json()) as { items: { idProducto: number }[] }
+  const respuesta = await page.request.get(
+    `/api/catalogo/productos/${items[0].idProducto}`
+  )
+  return (await respuesta.json()) as { producto: Producto }
+}
+
 const miCuenta = (page: Page) => page.getByRole("link", { name: "Mi cuenta" })
 
 const tokenGuardado = (page: Page) =>
@@ -513,3 +525,145 @@ test.describe(
     })
   }
 )
+
+/** Cliente nuevo en `/carrito` con el producto indicado. */
+async function clienteConProducto(page: Page, producto: Producto) {
+  const cuenta = await crearCliente(page)
+  await entrar(page, cuenta)
+  await expect(miCuenta(page)).toBeVisible()
+  await agregarDesdeDetalle(page, producto)
+  await enlaceCarrito(page).click()
+  await expect(lineas(page)).toHaveCount(1)
+}
+
+const campoCupon = (page: Page) => page.getByLabel("Código de cupón")
+
+async function aplicarCupon(page: Page, codigo: string) {
+  await campoCupon(page).fill(codigo)
+  await page.getByRole("button", { name: "Aplicar" }).click()
+}
+
+const centavos = (monto: number) => Math.round(monto * 100) / 100
+
+test.describe("RF-05 cupón", { tag: "@carrito" }, () => {
+  test("RF-05: aplicar y quitar cambia el total que calcula el API", async ({
+    page,
+  }) => {
+    const { producto, variante } = await productoConExistencia(page)
+    const descuento = centavos(variante.precio * 0.1)
+    await clienteConProducto(page, producto)
+
+    await aplicarCupon(page, "bienvenida10")
+
+    await expect(page.getByText("Cupón BIENVENIDA10")).toBeVisible()
+    await expect(page.getByTestId("descuento")).toHaveText(
+      `−${quetzales(descuento)}`
+    )
+    await expect(page.getByTestId("total")).toHaveText(
+      quetzales(centavos(variante.precio - descuento))
+    )
+
+    await page.reload()
+    await expect(page.getByTestId("descuento")).toBeVisible()
+
+    await page.getByRole("button", { name: "Quitar cupón" }).click()
+
+    await expect(page.getByTestId("descuento")).toBeHidden()
+    await expect(page.getByTestId("total")).toHaveText(
+      quetzales(variante.precio)
+    )
+    await expect(campoCupon(page)).toBeVisible()
+  })
+
+  test("RF-05: pide el código antes de enviar", async ({ page }) => {
+    const { producto } = await productoConExistencia(page)
+    await clienteConProducto(page, producto)
+
+    await page.getByRole("button", { name: "Aplicar" }).click()
+
+    await expect(page.getByText("Escribe el código del cupón")).toBeVisible()
+  })
+
+  test("RF-05: un cupón que no existe se explica en el campo", async ({
+    page,
+  }) => {
+    const { producto } = await productoConExistencia(page)
+    await clienteConProducto(page, producto)
+
+    await aplicarCupon(page, "NOEXISTE")
+
+    await expect(page.getByText("El cupón no existe")).toBeVisible()
+    await expect(campoCupon(page)).toHaveAttribute("aria-invalid", "true")
+    await expect(page.getByTestId("descuento")).toBeHidden()
+    await expect(
+      page.getByText("No se pudo actualizar el carrito")
+    ).toBeHidden()
+  })
+
+  test("RF-05: un cupón vencido dice cuándo venció", async ({ page }) => {
+    const { producto } = await productoConExistencia(page)
+    await clienteConProducto(page, producto)
+
+    await aplicarCupon(page, "VENCIDO5")
+
+    await expect(page.getByText("El cupón venció")).toBeVisible()
+  })
+
+  test("RF-05: un cupón de otra categoría dice a cuál aplica", async ({
+    page,
+  }) => {
+    const { producto } = await productoConTecnologia(page)
+    await clienteConProducto(page, producto)
+
+    await aplicarCupon(page, "ROPA20")
+
+    await expect(page.getByText("solo aplica a productos")).toBeVisible()
+  })
+
+  test("RF-05: si el carrito baja del mínimo el cupón queda sin descuento", async ({
+    page,
+  }) => {
+    const { producto, variante } = await productoConExistencia(
+      page,
+      (v) => v.precio < 300 && v.precio * 2 >= 300
+    )
+    await clienteConProducto(page, producto)
+    await page.getByRole("button", { name: "Una unidad más" }).click()
+    await expect(page.getByTestId("total")).toHaveText(
+      quetzales(centavos(variante.precio * 2))
+    )
+
+    await aplicarCupon(page, "AHORRA50")
+    await expect(page.getByTestId("descuento")).toHaveText("−Q50.00")
+
+    await page.getByRole("button", { name: "Una unidad menos" }).click()
+
+    await expect(page.getByText("no llega al mínimo")).toBeVisible()
+    await expect(page.getByTestId("descuento")).toBeHidden()
+    await expect(page.getByTestId("total")).toHaveText(
+      quetzales(variante.precio)
+    )
+    await expect(
+      page.getByRole("button", { name: "Quitar cupón" })
+    ).toBeVisible()
+  })
+
+  test("RF-05: el invitado entra y vuelve a su carrito para usar el cupón", async ({
+    page,
+  }) => {
+    const { producto } = await productoConExistencia(page)
+    const cuenta = await crearCliente(page)
+    await agregarDesdeDetalle(page, producto)
+    await enlaceCarrito(page).click()
+    await expect(campoCupon(page)).toBeHidden()
+
+    await page.getByRole("link", { name: "Inicia sesión" }).click()
+    await page.getByLabel("Correo").fill(cuenta.correo)
+    await page.getByLabel("Contraseña").fill(cuenta.contrasena)
+    await page.getByRole("button", { name: "Entrar" }).click()
+
+    await expect(page).toHaveURL("/carrito")
+    await expect(lineas(page)).toContainText(producto.nombre)
+    await expect(campoCupon(page)).toBeVisible()
+  })
+})
