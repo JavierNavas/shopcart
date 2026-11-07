@@ -154,12 +154,15 @@ BEGIN
         SET Descripcion = NULLIF(TRIM(@Descripcion), N''), Tipo = @Tipo, Valor = @Valor, VigenteDesde = @VigenteDesde,
             VigenteHasta = @VigenteHasta, MontoMinimo = @MontoMinimo, LimiteTotal = @LimiteTotal,
             LimitePorCliente = @LimitePorCliente, IDCategoria = @IDCategoria, Activo = @Activo,
-            VersionEdicion = VersionEdicion + 1, ActualizadoEn = SYSUTCDATETIME()
+            ActualizadoEn = SYSUTCDATETIME()
         WHERE IDCupon = @IDCupon;
 
         SET @Nuevo = (SELECT Descripcion, Tipo, Valor, VigenteDesde, VigenteHasta, MontoMinimo, LimiteTotal,
                              LimitePorCliente, IDCategoria
                       FROM dbo.Cupones WHERE IDCupon = @IDCupon FOR JSON PATH, WITHOUT_ARRAY_WRAPPER);
+
+        IF @Nuevo COLLATE Latin1_General_BIN2 <> @Anterior COLLATE Latin1_General_BIN2 OR @Activo <> @ActivoAnterior
+            UPDATE dbo.Cupones SET VersionEdicion = VersionEdicion + 1 WHERE IDCupon = @IDCupon;
 
         IF @Nuevo COLLATE Latin1_General_BIN2 <> @Anterior COLLATE Latin1_General_BIN2
         BEGIN

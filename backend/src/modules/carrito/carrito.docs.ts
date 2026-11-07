@@ -4,7 +4,7 @@ import * as controlador from './carrito.controller.js';
 const etiqueta = 'Carrito';
 const acceso: Operacion['acceso'] = 'opcional';
 const CARRITO =
-  '`{ carrito: { tokenInvitado, idCheckoutActivo, lineas, cupon, resumen: { cantidadArticulos, subtotal, descuento, total } } }`';
+  '`{ carrito: { tokenInvitado, idCheckoutActivo, segundosReserva, lineas, cupon, resumen: { cantidadArticulos, subtotal, descuento, total } } }`';
 const SOLO_CLIENTES = 'Un OPERADOR o ADMIN no tiene carrito (`PERMISO_DENEGADO`)';
 const NO_ESTA = 'El producto no está en el carrito o ya no se vende (`NO_ENCONTRADO`)';
 const SIN_EXISTENCIA = 'Pide más de lo disponible (`EXISTENCIA_INSUFICIENTE`, el mensaje dice cuántas hay)';

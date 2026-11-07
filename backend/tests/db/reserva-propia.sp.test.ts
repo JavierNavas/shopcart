@@ -157,7 +157,10 @@ describe('reserva propia en el carrito', () => {
     await envejecer(idCheckout, 16);
     const pago = admin.transaction();
     await pago.begin();
-    await pago.request().input('id', sql.Int, idCheckout).query("UPDATE dbo.Checkouts SET Estado = 'Pagado' WHERE IDCheckout = @id");
+    await pago
+      .request()
+      .input('id', sql.Int, idCheckout)
+      .query("UPDATE dbo.Checkouts SET Estado = 'Pagado' WHERE IDCheckout = @id");
 
     let respondio = false;
     const consulta = ejecutarSp<{ Estado: string }>(app, 'dbo.SP_Checkout_Obtener', {

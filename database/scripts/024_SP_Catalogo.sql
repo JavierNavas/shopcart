@@ -163,8 +163,7 @@ BEGIN
             THROW 50501, 'CATEGORIA_DUPLICADA|Ya existe una categoría con ese nombre', 1;
 
         UPDATE dbo.Categorias
-        SET Nombre = @NombreLimpio, Descripcion = @DescripcionLimpia, Activa = @Activa,
-            VersionEdicion = VersionEdicion + 1, ActualizadoEn = SYSUTCDATETIME()
+        SET Nombre = @NombreLimpio, Descripcion = @DescripcionLimpia, Activa = @Activa, ActualizadoEn = SYSUTCDATETIME()
         WHERE IDCategoria = @IDCategoria;
 
         SET @Nuevo = (SELECT Nombre, Descripcion, Activa FROM dbo.Categorias WHERE IDCategoria = @IDCategoria
@@ -177,6 +176,7 @@ BEGIN
                 WHEN @ActivaAnterior = 1 AND @Activa = 0 THEN 'DESACTIVAR'
                 WHEN @ActivaAnterior = 0 AND @Activa = 1 THEN 'REACTIVAR'
                 ELSE 'MODIFICAR' END;
+            UPDATE dbo.Categorias SET VersionEdicion = VersionEdicion + 1 WHERE IDCategoria = @IDCategoria;
             EXEC dbo.SP_Bitacora_Registrar
                 @Modulo = 'Catalogo', @Entidad = 'Categoria', @IDEntidad = @IDCategoria, @Accion = @Accion,
                 @ValorAnterior = @Anterior, @ValorNuevo = @Nuevo, @IDUsuario = @IDUsuarioAccion;
@@ -515,7 +515,7 @@ BEGIN
 
         UPDATE dbo.Productos
         SET IDCategoria = @IDCategoria, Nombre = TRIM(@Nombre), Descripcion = NULLIF(TRIM(@Descripcion), N''),
-            Activo = @Activo, VersionEdicion = VersionEdicion + 1, ActualizadoEn = SYSUTCDATETIME()
+            Activo = @Activo, ActualizadoEn = SYSUTCDATETIME()
         WHERE IDProducto = @IDProducto;
 
         IF @Imagenes IS NOT NULL
@@ -538,6 +538,7 @@ BEGIN
                 WHEN @ActivoAnterior = 1 AND @Activo = 0 THEN 'DESACTIVAR'
                 WHEN @ActivoAnterior = 0 AND @Activo = 1 THEN 'REACTIVAR'
                 ELSE 'MODIFICAR' END;
+            UPDATE dbo.Productos SET VersionEdicion = VersionEdicion + 1 WHERE IDProducto = @IDProducto;
             EXEC dbo.SP_Bitacora_Registrar
                 @Modulo = 'Catalogo', @Entidad = 'Producto', @IDEntidad = @IDProducto, @Accion = @Accion,
                 @ValorAnterior = @Anterior, @ValorNuevo = @Nuevo, @IDUsuario = @IDUsuarioAccion;
@@ -710,7 +711,8 @@ BEGIN
             THROW 50005, 'EDICION_DESACTUALIZADA|Otra persona cambió este dato mientras lo editabas; tus cambios no se guardaron', 1;
 
         UPDATE dbo.Variantes
-        SET Precio = @Precio, Activa = @Activa, VersionEdicion = VersionEdicion + 1, ActualizadoEn = SYSUTCDATETIME()
+        SET Precio = @Precio, Activa = @Activa, ActualizadoEn = SYSUTCDATETIME(),
+            VersionEdicion = VersionEdicion + IIF(@Precio <> @PrecioAnterior OR @Activa <> @ActivaAnterior, 1, 0)
         WHERE IDVariante = @IDVariante;
 
         -- RF-09: el cambio de precio se registra con su valor anterior y nuevo.

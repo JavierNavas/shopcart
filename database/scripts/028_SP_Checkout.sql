@@ -252,7 +252,9 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF NOT EXISTS (SELECT 1 FROM dbo.Checkouts WHERE IDCheckout = @IDCheckout AND IDUsuario = @IDUsuario)
+    -- READCOMMITTEDLOCK espera a un pago en curso, que toma la fila antes de revisar el vencimiento: una foto
+    -- previa lo mostraría como vencido justo cuando se está cobrando.
+    IF NOT EXISTS (SELECT 1 FROM dbo.Checkouts WITH (READCOMMITTEDLOCK) WHERE IDCheckout = @IDCheckout AND IDUsuario = @IDUsuario)
         THROW 50004, 'NO_ENCONTRADO|El checkout no existe', 1;
     SELECT * FROM dbo.FU_Checkout_Resumen(@IDCheckout);
 END

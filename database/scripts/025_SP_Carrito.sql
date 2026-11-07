@@ -140,6 +140,9 @@ SELECT
     (SELECT TOP (1) ck.IDCheckout FROM dbo.Checkouts AS ck
      WHERE ck.IDCarrito = @IDCarrito AND ck.Estado = 'Activo' AND ck.ExpiraEn > SYSUTCDATETIME()
      ORDER BY ck.IDCheckout DESC) AS IDCheckoutActivo,
+    (SELECT TOP (1) DATEDIFF(SECOND, SYSUTCDATETIME(), ck.ExpiraEn) FROM dbo.Checkouts AS ck
+     WHERE ck.IDCarrito = @IDCarrito AND ck.Estado = 'Activo' AND ck.ExpiraEn > SYSUTCDATETIME()
+     ORDER BY ck.IDCheckout DESC) AS SegundosReserva,
     (SELECT l.IDVariante, l.SKU, l.NombreProducto, l.ImagenUrl, JSON_QUERY(l.Atributos) AS Atributos,
             l.PrecioUnitario, l.Cantidad, l.ExistenciaDisponible, l.TotalLinea, l.Problema
      FROM dbo.VW_Carrito_Lineas AS l
