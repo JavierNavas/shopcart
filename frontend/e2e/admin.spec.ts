@@ -863,8 +863,12 @@ test.describe("variantes de un producto existente", etiqueta, () => {
       activa: false,
     })
 
-    await page.getByRole("button", { name: "Cancelar" }).click()
-    await cambiarPrecio(page, sku, "130")
+    await page.getByRole("button", { name: "Cargar lo más reciente" }).click()
+    await expect(page.getByRole("dialog").getByLabel("Precio")).toHaveValue(
+      "100.00"
+    )
+    await page.getByRole("dialog").getByLabel("Precio").fill("130")
+    await page.getByRole("button", { name: "Guardar" }).click()
     await expect(fila(page, sku)).toContainText("Q130.00")
 
     const variante = await varianteActual(request, idProducto, headers)
@@ -1197,6 +1201,15 @@ test.describe("el panel se mantiene al día", etiqueta, () => {
     expect(
       await categoriaActual(request, categoria.idCategoria, headers)
     ).toMatchObject({ descripcion: "Original", activa: false })
+
+    await page.getByRole("button", { name: "Cargar lo más reciente" }).click()
+    await expect(page.getByLabel("Descripción")).toHaveValue("Original")
+    await page.getByLabel("Descripción").fill("Corregida")
+    await page.getByRole("button", { name: "Guardar" }).click()
+    await expect(page.getByRole("dialog")).toBeHidden()
+    expect(
+      await categoriaActual(request, categoria.idCategoria, headers)
+    ).toMatchObject({ descripcion: "Corregida", activa: false })
   })
 
   test("RF-02: desactivar desde una pestaña vieja no revierte un renombrado", async ({

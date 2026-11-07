@@ -18,6 +18,7 @@ interface Linea {
 }
 interface Carrito {
   IDCheckoutActivo: number | null;
+  SegundosReserva: number | null;
   Lineas: string | null;
 }
 
@@ -140,6 +141,39 @@ describe('reserva propia en el carrito', () => {
 
     expect(visto.IDCheckoutActivo).toBe(idCheckout);
     expect(visto.lineas).toEqual([expect.objectContaining({ ExistenciaDisponible: 2, Problema: null })]);
+  });
+
+  it('el carrito dice cuánto le queda a la reserva', async () => {
+    const { idUsuario } = await clienteConReserva();
+
+    const { SegundosReserva } = await carrito(idUsuario);
+
+    expect(SegundosReserva).toBeGreaterThan(800);
+    expect(SegundosReserva).toBeLessThanOrEqual(900);
+  });
+
+  it('consultar el checkout espera a un pago en curso: nunca lo muestra vencido si se está cobrando', async () => {
+    const { idUsuario, idCheckout } = await clienteConReserva();
+    await envejecer(idCheckout, 16);
+    const pago = admin.transaction();
+    await pago.begin();
+    await pago.request().input('id', sql.Int, idCheckout).query("UPDATE dbo.Checkouts SET Estado = 'Pagado' WHERE IDCheckout = @id");
+
+    let respondio = false;
+    const consulta = ejecutarSp<{ Estado: string }>(app, 'dbo.SP_Checkout_Obtener', {
+      IDUsuario: entero(idUsuario),
+      IDCheckout: entero(idCheckout),
+    }).then((r) => {
+      respondio = true;
+      return r;
+    });
+    await new Promise((resolver) => setTimeout(resolver, 500));
+    const antesDeConfirmar = respondio;
+    await pago.commit();
+    const { recordset } = await consulta;
+
+    expect(antesDeConfirmar).toBe(false);
+    expect(recordset[0]?.Estado).toBe('Pagado');
   });
 
   it('para otro cliente esas unidades siguen sin estar disponibles', async () => {

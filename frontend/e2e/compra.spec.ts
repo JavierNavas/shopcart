@@ -619,6 +619,36 @@ test.describe("pago", etiqueta, () => {
     expect(intentos).toBe(2)
   })
 
+  test("RF-06: el aviso de reserva desaparece al vencer, con la página abierta", async ({
+    page,
+  }) => {
+    const { producto } = await productoConExistencia(page)
+    await hastaElPago(page, producto)
+    let primera = true
+    await page.route("**/api/carrito", async (ruta) => {
+      const original = await ruta.fetch()
+      const cuerpo = (await original.json()) as {
+        carrito: { idCheckoutActivo: number | null; segundosReserva: number | null }
+      }
+      if (primera) {
+        cuerpo.carrito.segundosReserva = 1
+        primera = false
+      } else {
+        cuerpo.carrito.idCheckoutActivo = null
+        cuerpo.carrito.segundosReserva = null
+      }
+      await ruta.fulfill({ response: original, json: cuerpo })
+    })
+
+    await page.goto("/carrito")
+    const continuar = page.getByRole("link", {
+      name: "Continuar con mi reserva",
+    })
+    await expect(continuar).toBeVisible()
+
+    await expect(continuar).toBeHidden({ timeout: 8000 })
+  })
+
   test("RF-06: pagar desde otra pestaña también avisa si la respuesta se pierde", async ({
     page,
     context,

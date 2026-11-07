@@ -38,25 +38,30 @@ const guardarCategoria = (idCategoria: number, version: number, nombre = `Cat ${
     VersionEdicion: entero(version),
   });
 
-const guardarProducto = (idProducto: number, idCategoria: number, version: number) =>
+const guardarProducto = (idProducto: number, idCategoria: number, version: number, nombre = `Prod ${sufijo()}`) =>
   ejecutarSp(app, 'dbo.SP_Catalogo_ActualizarProducto', {
     ...accion(),
     IDProducto: entero(idProducto),
     IDCategoria: entero(idCategoria),
-    Nombre: texto(`Prod ${sufijo()}`),
+    Nombre: texto(nombre),
     Activo: { type: sql.Bit, value: true },
     VersionEdicion: entero(version),
   });
 
-const guardarCupon = (idCupon: number, version: number) =>
+const guardarCupon = (
+  idCupon: number,
+  version: number,
+  vigencia = { desde: new Date(Date.now() - 3_600_000), hasta: new Date(Date.now() + 86_400_000) },
+  activo = true,
+) =>
   ejecutarSp(app, 'dbo.SP_Cupones_Actualizar', {
     ...accion(),
     IDCupon: entero(idCupon),
     Tipo: { type: sql.VarChar(10), value: 'MONTO' },
     Valor: { type: sql.Decimal(18, 2), value: 7 },
-    VigenteDesde: { type: sql.DateTime2(3), value: new Date(Date.now() - 3_600_000) },
-    VigenteHasta: { type: sql.DateTime2(3), value: new Date(Date.now() + 86_400_000) },
-    Activo: { type: sql.Bit, value: true },
+    VigenteDesde: { type: sql.DateTime2(3), value: vigencia.desde },
+    VigenteHasta: { type: sql.DateTime2(3), value: vigencia.hasta },
+    Activo: { type: sql.Bit, value: activo },
     VersionEdicion: entero(version),
   });
 
@@ -121,8 +126,8 @@ describe('guardar sobre datos viejos se rechaza', () => {
   it('con la versión vigente se guarda y la versión avanza', async () => {
     const { idVariante } = await crearVariante(admin);
 
-    await guardarVariante(idVariante, 1);
-    await guardarVariante(idVariante, 2);
+    await guardarVariante(idVariante, 1, 60);
+    await guardarVariante(idVariante, 2, 70);
 
     expect(await versionEdicion(admin, 'Variantes', 'IDVariante', idVariante)).toBe(3);
   });
@@ -161,6 +166,56 @@ async function movimiento(idVariante: number) {
     Motivo: 'Prueba',
   };
 }
+
+describe('guardar sin cambios no es una edición', () => {
+  it('variante', async () => {
+    const { idVariante } = await crearVariante(admin);
+    await guardarVariante(idVariante, 1, 60);
+
+    await guardarVariante(idVariante, 2, 60);
+
+    expect(await versionEdicion(admin, 'Variantes', 'IDVariante', idVariante)).toBe(2);
+  });
+
+  it('categoría', async () => {
+    const nombre = `Cat ${sufijo()}`;
+    const idCategoria = await insertar(admin, 'Categorias', { Nombre: nombre });
+
+    await guardarCategoria(idCategoria, 1, nombre);
+
+    expect(await versionEdicion(admin, 'Categorias', 'IDCategoria', idCategoria)).toBe(1);
+  });
+
+  it('producto', async () => {
+    const { idVariante } = await crearVariante(admin);
+    const { IDProducto, IDCategoria } = await productoDe(idVariante);
+    await guardarProducto(IDProducto, IDCategoria, 1, 'Mismo nombre');
+
+    await guardarProducto(IDProducto, IDCategoria, 2, 'Mismo nombre');
+
+    expect(await versionEdicion(admin, 'Productos', 'IDProducto', IDProducto)).toBe(2);
+  });
+
+  it('cupón', async () => {
+    const idCupon = await nuevoCupon();
+    const vigencia = { desde: new Date(Date.now() - 3_600_000), hasta: new Date(Date.now() + 86_400_000) };
+    await guardarCupon(idCupon, 1, vigencia);
+
+    await guardarCupon(idCupon, 2, vigencia);
+
+    expect(await versionEdicion(admin, 'Cupones', 'IDCupon', idCupon)).toBe(2);
+  });
+
+  it('solo activar o desactivar el cupón sí lo es', async () => {
+    const idCupon = await nuevoCupon();
+    const vigencia = { desde: new Date(Date.now() - 3_600_000), hasta: new Date(Date.now() + 86_400_000) };
+    await guardarCupon(idCupon, 1, vigencia);
+
+    await guardarCupon(idCupon, 2, vigencia, false);
+
+    expect(await versionEdicion(admin, 'Cupones', 'IDCupon', idCupon)).toBe(3);
+  });
+});
 
 describe('ventas y reservas no son ediciones', () => {
   it('reservar y vender no invalida un precio que se está editando', async () => {
