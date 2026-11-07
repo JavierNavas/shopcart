@@ -13,16 +13,17 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 
-import { useVaciarCarrito } from "./useCarrito"
+import { useCarritoOcupado, useVaciarCarrito } from "./useCarrito"
 
 export function ConfirmarVaciar() {
   const [abierto, setAbierto] = useState(false)
   const vaciar = useVaciarCarrito()
+  const ocupado = useCarritoOcupado()
 
   return (
     <AlertDialog open={abierto} onOpenChange={setAbierto}>
       <AlertDialogTrigger
-        render={<Button variant="ghost" disabled={vaciar.isPending} />}
+        render={<Button variant="ghost" disabled={ocupado} />}
       >
         Vaciar carrito
       </AlertDialogTrigger>

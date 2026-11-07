@@ -9,6 +9,7 @@ import { formatearPrecio } from "@/lib/formato"
 import {
   MAX_POR_LINEA,
   useCambiarCantidad,
+  useCarritoOcupado,
   useQuitarDelCarrito,
 } from "./useCarrito"
 
@@ -25,7 +26,7 @@ const mensajeProblema = ({ problema, existenciaDisponible }: LineaCarrito) => {
 export function FilaCarrito({ linea }: { linea: LineaCarrito }) {
   const cambiar = useCambiarCantidad()
   const quitar = useQuitarDelCarrito()
-  const ocupada = cambiar.isPending || quitar.isPending
+  const ocupada = useCarritoOcupado()
   const { idVariante, existenciaDisponible, problema } = linea
   const aviso = mensajeProblema(linea)
   const fijarCantidad = (cantidad: number) =>
@@ -62,6 +63,7 @@ export function FilaCarrito({ linea }: { linea: LineaCarrito }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           {problema === null && (
             <SelectorCantidad
+              producto={linea.nombreProducto}
               valor={linea.cantidad}
               maximo={Math.min(existenciaDisponible, MAX_POR_LINEA)}
               alCambiar={fijarCantidad}

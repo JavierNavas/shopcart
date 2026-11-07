@@ -6,7 +6,8 @@ import { Cargando } from "@/components/comunes/Cargando"
 import { EstadoError } from "@/components/comunes/EstadoError"
 import { EstadoVacio } from "@/components/comunes/EstadoVacio"
 import { SinPermiso } from "@/components/layout/SinPermiso"
-import { buttonVariants } from "@/components/ui/button"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Button, buttonVariants } from "@/components/ui/button"
 
 import { ConfirmarVaciar } from "./ConfirmarVaciar"
 import { CuponCarrito } from "./CuponCarrito"
@@ -66,6 +67,16 @@ export function Carrito() {
           error={carrito.error}
           reintentar={() => void carrito.refetch()}
         />
+      )}
+      {carrito.data && carrito.isError && !carrito.isFetching && (
+        <Alert>
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+            Los precios y existencias de esta página no están al día.
+            <Button variant="outline" onClick={() => void carrito.refetch()}>
+              Reintentar
+            </Button>
+          </AlertDescription>
+        </Alert>
       )}
       {carrito.data && <ContenidoCarrito carrito={carrito.data} />}
     </div>
