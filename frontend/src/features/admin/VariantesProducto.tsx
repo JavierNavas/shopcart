@@ -161,10 +161,15 @@ export function VariantesProducto({ producto }: { producto: ProductoAdmin }) {
           </DialogHeader>
           {conPrecio && (
             <FormPrecioVariante
-              key={conPrecio.idVariante}
+              key={`${conPrecio.idVariante}-${conPrecio.versionEdicion}`}
               variante={conPrecio}
               alGuardar={() => setCambiandoPrecio(false)}
               alCancelar={() => setCambiandoPrecio(false)}
+              alCargarReciente={() =>
+                setConPrecio(
+                  variantes.find((v) => v.idVariante === conPrecio.idVariante)
+                )
+              }
             />
           )}
         </DialogContent>

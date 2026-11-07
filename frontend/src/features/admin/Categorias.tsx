@@ -219,10 +219,20 @@ export function Categorias() {
             </DialogTitle>
           </DialogHeader>
           <FormCategoria
-            key={editando?.idCategoria ?? "nueva"}
+            key={
+              editando
+                ? `${editando.idCategoria}-${editando.versionEdicion}`
+                : "nueva"
+            }
             categoria={editando}
             alGuardar={() => setAbierto(false)}
             alCancelar={() => setAbierto(false)}
+            alCargarReciente={() =>
+              setEditando(
+                filas.find((c) => c.idCategoria === editando?.idCategoria) ??
+                  editando
+              )
+            }
           />
         </DialogContent>
       </Dialog>

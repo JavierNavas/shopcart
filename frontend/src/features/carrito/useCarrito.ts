@@ -1,4 +1,5 @@
 import { useIsMutating, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect } from "react"
 
 import {
   agregarAlCarrito,
@@ -96,6 +97,22 @@ function useCambioCarrito<Datos>(
       return consultas.invalidateQueries({ queryKey: clave })
     },
   })
+}
+
+const MARGEN_VENCIMIENTO_MS = 1000
+
+/** Con la pantalla quieta nada vuelve a pedir el carrito: al vencer la reserva hay que hacerlo. */
+export function useReleerAlVencer(segundos: number | null) {
+  const consultas = useQueryClient()
+
+  useEffect(() => {
+    if (segundos === null) return
+    const espera = setTimeout(
+      () => void consultas.invalidateQueries({ queryKey: ["carrito"] }),
+      segundos * 1000 + MARGEN_VENCIMIENTO_MS
+    )
+    return () => clearTimeout(espera)
+  }, [consultas, segundos])
 }
 
 interface ProductoAgregado {

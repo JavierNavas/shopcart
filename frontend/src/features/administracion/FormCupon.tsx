@@ -4,7 +4,10 @@ import { FormProvider, useForm, type Path } from "react-hook-form"
 
 import { codigoDeError, erroresDeCampo, mensajeDeError } from "@/api/errores"
 import type { Cupon, DatosCupon } from "@/api/cupones"
-import { Alert, AlertDescription } from "@/components/ui/alert"
+import {
+  AvisoGuardado,
+  esEdicionDesactualizada,
+} from "@/components/comunes/AvisoGuardado"
 import { Button } from "@/components/ui/button"
 
 import { CamposCupon } from "./CamposCupon"
@@ -22,10 +25,18 @@ interface Props {
   guardar: ReturnType<typeof useGuardarCupon>
   alGuardar: () => void
   alCancelar: () => void
+  alCargarReciente: () => void
 }
 
-export function FormCupon({ cupon, guardar, alGuardar, alCancelar }: Props) {
+export function FormCupon({
+  cupon,
+  guardar,
+  alGuardar,
+  alCancelar,
+  alCargarReciente,
+}: Props) {
   const [errorGeneral, setErrorGeneral] = useState<string>()
+  const [desactualizado, setDesactualizado] = useState(false)
   const metodos = useForm<FormularioCupon, unknown, DatosCupon>({
     resolver: zodResolver(esquemaCupon),
     defaultValues: cupon ? cuponAFormulario(cupon) : FORMULARIO_CUPON_VACIO,
@@ -52,6 +63,7 @@ export function FormCupon({ cupon, guardar, alGuardar, alCancelar }: Props) {
           }
           const campos = Object.entries(erroresDeCampo(error))
           if (campos.length === 0) setErrorGeneral(mensajeDeError(error))
+          setDesactualizado(esEdicionDesactualizada(error))
           for (const [campo, message] of campos) {
             setError(campo as Path<FormularioCupon>, { message })
           }
@@ -67,11 +79,11 @@ export function FormCupon({ cupon, guardar, alGuardar, alCancelar }: Props) {
         onSubmit={(e) => void enviar(e)}
         noValidate
       >
-        {errorGeneral && (
-          <Alert variant="destructive">
-            <AlertDescription>{errorGeneral}</AlertDescription>
-          </Alert>
-        )}
+        <AvisoGuardado
+          mensaje={errorGeneral}
+          desactualizado={desactualizado}
+          alCargarReciente={alCargarReciente}
+        />
         <CamposCupon cupon={cupon} errors={errors} />
         <div className="flex flex-wrap justify-end gap-2">
           <Button

@@ -23,13 +23,17 @@ export function AgregarAlCarrito({ variante, nombreProducto }: Props) {
   const agregar = useAgregarAlCarrito()
   const [elegida, setElegida] = useState(1)
 
-  if (!tieneCarrito || !variante.disponible) return null
+  const linea = carrito?.lineas.find(
+    (l) => l.idVariante === variante.idVariante
+  )
+  if (!tieneCarrito || (!variante.disponible && !linea)) return null
 
-  // El API suma a lo que ya hay, así que el límite es lo que aún cabe.
-  const { idVariante, existenciaDisponible } = variante
-  const enCarrito =
-    carrito?.lineas.find((l) => l.idVariante === idVariante)?.cantidad ?? 0
-  const maximo = Math.min(existenciaDisponible, MAX_POR_LINEA) - enCarrito
+  // El API suma a lo que ya hay, así que el límite es lo que aún cabe. La línea del carrito ya cuenta
+  // la reserva propia a favor; la tienda no, porque es el mismo número para todos.
+  const { idVariante } = variante
+  const disponible =
+    linea?.existenciaDisponible ?? variante.existenciaDisponible
+  const maximo = Math.min(disponible, MAX_POR_LINEA) - (linea?.cantidad ?? 0)
 
   if (maximo <= 0) {
     return (

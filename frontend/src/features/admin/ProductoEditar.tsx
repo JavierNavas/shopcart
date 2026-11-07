@@ -5,10 +5,13 @@ import { useParams } from "react-router"
 
 import type { ProductoAdmin } from "@/api/adminCatalogo"
 import { codigoDeError, erroresDeCampo, mensajeDeError } from "@/api/errores"
+import {
+  AvisoGuardado,
+  esEdicionDesactualizada,
+} from "@/components/comunes/AvisoGuardado"
 import { Cargando } from "@/components/comunes/Cargando"
 import { EstadoError } from "@/components/comunes/EstadoError"
 import { EstadoVacio } from "@/components/comunes/EstadoVacio"
-import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -67,7 +70,7 @@ function FormEdicion({ producto }: { producto: ProductoAdmin }) {
           toast.add({ title: "Producto guardado" })
         },
         onError: (error) => {
-          setDesactualizado(codigoDeError(error) === "EDICION_DESACTUALIZADA")
+          setDesactualizado(esEdicionDesactualizada(error))
           const { campos, completo } = repartirErrores(erroresDeCampo(error))
           if (!completo) setErrorGeneral(mensajeDeError(error))
           for (const [campo, message] of campos) {
@@ -84,22 +87,11 @@ function FormEdicion({ producto }: { producto: ProductoAdmin }) {
     <FormProvider {...formulario}>
       <form onSubmit={(e) => void enviar(e)} noValidate>
         <FieldGroup>
-          {errorGeneral && (
-            <Alert variant="destructive">
-              <AlertDescription className="flex flex-col items-start gap-2">
-                {errorGeneral}
-                {desactualizado && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={cargarLoReciente}
-                  >
-                    Cargar lo más reciente
-                  </Button>
-                )}
-              </AlertDescription>
-            </Alert>
-          )}
+          <AvisoGuardado
+            mensaje={errorGeneral}
+            desactualizado={desactualizado}
+            alCargarReciente={cargarLoReciente}
+          />
           <CamposProducto actual={producto} />
           <Controller
             control={formulario.control}

@@ -628,7 +628,10 @@ test.describe("pago", etiqueta, () => {
     await page.route("**/api/carrito", async (ruta) => {
       const original = await ruta.fetch()
       const cuerpo = (await original.json()) as {
-        carrito: { idCheckoutActivo: number | null; segundosReserva: number | null }
+        carrito: {
+          idCheckoutActivo: number | null
+          segundosReserva: number | null
+        }
       }
       if (primera) {
         cuerpo.carrito.segundosReserva = 1

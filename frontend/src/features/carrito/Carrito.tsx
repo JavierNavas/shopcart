@@ -14,7 +14,7 @@ import { ConfirmarVaciar } from "./ConfirmarVaciar"
 import { CuponCarrito } from "./CuponCarrito"
 import { FilaCarrito } from "./FilaCarrito"
 import { ResumenCarrito } from "./ResumenCarrito"
-import { useCarrito, useTieneCarrito } from "./useCarrito"
+import { useCarrito, useReleerAlVencer, useTieneCarrito } from "./useCarrito"
 
 function ContinuarAlPago({ carrito }: { carrito: DatosCarrito }) {
   const sinVenta = carrito.lineas.some((l) => l.problema === "NO_DISPONIBLE")
@@ -73,8 +73,15 @@ function ContenidoCarrito({ carrito }: { carrito: DatosCarrito }) {
   )
 }
 
-function ReservaActiva({ idCheckout }: { idCheckout: number }) {
+function ReservaActiva({
+  idCheckout,
+  segundos,
+}: {
+  idCheckout: number
+  segundos: number | null
+}) {
   const liberar = useLiberarReserva()
+  useReleerAlVencer(segundos)
 
   return (
     <Alert>
@@ -128,7 +135,10 @@ export function Carrito() {
         </Alert>
       )}
       {pagoEnDuda === null && idReserva !== null && (
-        <ReservaActiva idCheckout={idReserva} />
+        <ReservaActiva
+          idCheckout={idReserva}
+          segundos={carrito.data?.segundosReserva ?? null}
+        />
       )}
       {sinDatos && (carrito.isPending || carrito.isFetching) && <Cargando />}
       {sinDatos && carrito.isError && !carrito.isFetching && (

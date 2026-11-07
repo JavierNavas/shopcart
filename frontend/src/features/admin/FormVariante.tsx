@@ -4,6 +4,10 @@ import { FormProvider, useForm } from "react-hook-form"
 
 import type { DatosVariante, VarianteAdmin } from "@/api/adminCatalogo"
 import { codigoDeError, mensajeDeError } from "@/api/errores"
+import {
+  AvisoGuardado,
+  esEdicionDesactualizada,
+} from "@/components/comunes/AvisoGuardado"
 import { Campo } from "@/components/comunes/Campo"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -51,15 +55,18 @@ const ErrorGeneral = ({ mensaje }: { mensaje?: string }) =>
 
 interface PrecioProps extends Acciones {
   variante: VarianteAdmin
+  alCargarReciente: () => void
 }
 
 export function FormPrecioVariante({
   variante,
   alGuardar,
   alCancelar,
+  alCargarReciente,
 }: PrecioProps) {
   const actualizar = useCambiarPrecioVariante()
   const [errorGeneral, setErrorGeneral] = useState<string>()
+  const [desactualizado, setDesactualizado] = useState(false)
   const {
     register,
     handleSubmit,
@@ -75,7 +82,10 @@ export function FormPrecioVariante({
       { variante, precio },
       {
         onSuccess: alGuardar,
-        onError: (error) => setErrorGeneral(mensajeDeError(error)),
+        onError: (error) => {
+          setErrorGeneral(mensajeDeError(error))
+          setDesactualizado(esEdicionDesactualizada(error))
+        },
       }
     )
   })
@@ -83,7 +93,11 @@ export function FormPrecioVariante({
   return (
     <form onSubmit={(e) => void enviar(e)} noValidate>
       <FieldGroup>
-        <ErrorGeneral mensaje={errorGeneral} />
+        <AvisoGuardado
+          mensaje={errorGeneral}
+          desactualizado={desactualizado}
+          alCargarReciente={alCargarReciente}
+        />
         <Campo
           etiqueta="Precio"
           inputMode="decimal"

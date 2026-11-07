@@ -233,9 +233,17 @@ export function Cupones() {
             </DialogTitle>
           </DialogHeader>
           <FormCupon
-            key={elegido?.idCupon ?? "nuevo"}
+            key={
+              elegido ? `${elegido.idCupon}-${elegido.versionEdicion}` : "nuevo"
+            }
             cupon={elegido}
             guardar={guardar}
+            alCargarReciente={() =>
+              setElegido(
+                datos?.items.find((c) => c.idCupon === elegido?.idCupon) ??
+                  elegido
+              )
+            }
             alGuardar={() => {
               cerrar()
               toast.add({
