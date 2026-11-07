@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest"
 import {
   esquemaProductoEdicion,
   esquemaProductoNuevo,
+  esquemaPrecioVariante,
+  esquemaVarianteNueva,
   type FormularioProductoNuevo,
 } from "./esquemasProducto"
 
@@ -164,5 +166,59 @@ describe("formulario de edición de producto", () => {
       activo: false,
       imagenes: [],
     })
+  })
+})
+
+describe("variante de un producto existente", () => {
+  it("el precio se convierte a número", () => {
+    expect(esquemaPrecioVariante.parse({ precio: "120.50" })).toEqual({
+      precio: 120.5,
+    })
+  })
+
+  it("rechaza un precio en cero o con tres decimales", () => {
+    expect(esquemaPrecioVariante.safeParse({ precio: "0" }).success).toBe(false)
+    expect(esquemaPrecioVariante.safeParse({ precio: "1.234" }).success).toBe(
+      false
+    )
+  })
+
+  it("una variante nueva sale con la forma que pide el API", () => {
+    expect(
+      esquemaVarianteNueva.parse({
+        variantes: [
+          variante({
+            existenciaInicial: "3",
+            atributos: [{ nombre: "Talla", valor: "L" }],
+          }),
+        ],
+      })
+    ).toEqual({
+      sku: "CAM-01",
+      precio: 100.5,
+      existenciaInicial: 3,
+      atributos: { Talla: "L" },
+    })
+  })
+
+  it("un atributo repetido se marca en su fila", () => {
+    const { error } = esquemaVarianteNueva.safeParse({
+      variantes: [
+        variante({
+          atributos: [
+            { nombre: "Talla", valor: "M" },
+            { nombre: "talla", valor: "L" },
+          ],
+        }),
+      ],
+    })
+
+    expect(error?.issues[0].path).toEqual([
+      "variantes",
+      0,
+      "atributos",
+      1,
+      "nombre",
+    ])
   })
 })

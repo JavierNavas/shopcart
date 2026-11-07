@@ -12,6 +12,11 @@ const etiqueta = { tag: "@admin" }
 const nombreNuevo = (prefijo: string) =>
   `${prefijo} ${Date.now()}-${Math.floor(Math.random() * 1e6)}`
 
+async function tokenAdmin(request: APIRequestContext) {
+  const sesion = await request.post("/api/auth/login", { data: ADMIN })
+  return ((await sesion.json()) as { accessToken: string }).accessToken
+}
+
 async function abrirCategorias(page: Page) {
   await entrar(page, ADMIN)
   await expect(page).toHaveURL(/\/panel/)
@@ -193,11 +198,6 @@ test.describe("categorías", etiqueta, () => {
 })
 
 test.describe("productos", etiqueta, () => {
-  async function tokenAdmin(request: APIRequestContext) {
-    const sesion = await request.post("/api/auth/login", { data: ADMIN })
-    return ((await sesion.json()) as { accessToken: string }).accessToken
-  }
-
   /** Producto propio de la prueba: no toca los que usan la tienda y el carrito. */
   async function crearProducto(request: APIRequestContext, activo = true) {
     const nombre = nombreNuevo("Producto")
@@ -599,4 +599,314 @@ test.describe("formulario de producto", etiqueta, () => {
 
     expect(desborde).toBeLessThanOrEqual(0)
   })
+})
+
+test.describe("variantes de un producto existente", etiqueta, () => {
+  const skuNuevo = () => `E2E-${Date.now()}-${Math.floor(Math.random() * 1e6)}`
+
+  interface VarianteApi {
+    idVariante: number
+    sku: string
+    precio: number
+    activa: boolean
+  }
+
+  /** Producto propio de la prueba, con una variante Talla M a Q100.00. */
+  async function crearProducto(request: APIRequestContext) {
+    const sku = skuNuevo()
+    const headers = { Authorization: `Bearer ${await tokenAdmin(request)}` }
+    const respuesta = await request.post("/api/admin/catalogo/productos", {
+      headers,
+      data: {
+        idCategoria: 1,
+        nombre: nombreNuevo("Variantes"),
+        variantes: [
+          {
+            sku,
+            precio: 100,
+            existenciaInicial: 4,
+            atributos: { Talla: "M" },
+          },
+        ],
+      },
+    })
+    expect(respuesta.ok()).toBe(true)
+    const { producto } = (await respuesta.json()) as {
+      producto: { idProducto: number; variantes: VarianteApi[] }
+    }
+    return { ...producto, sku, headers }
+  }
+
+  async function abrir(page: Page, idProducto: number) {
+    await entrar(page, ADMIN)
+    await expect(page).toHaveURL(/\/panel/)
+    await page.goto(`/panel/productos/${idProducto}`)
+    await expect(
+      page.getByRole("heading", { name: "Variantes", level: 2 })
+    ).toBeVisible()
+  }
+
+  async function varianteActual(
+    request: APIRequestContext,
+    idProducto: number,
+    headers: Record<string, string>
+  ) {
+    const respuesta = await request.get(
+      `/api/admin/catalogo/productos/${idProducto}`,
+      { headers }
+    )
+    const { producto } = (await respuesta.json()) as {
+      producto: { variantes: VarianteApi[] }
+    }
+    return producto.variantes[0]
+  }
+
+  const cambiarPrecio = async (page: Page, sku: string, precio: string) => {
+    await page.getByRole("button", { name: `Cambiar precio de ${sku}` }).click()
+    await page.getByRole("dialog").getByLabel("Precio").fill(precio)
+    await page.getByRole("button", { name: "Guardar" }).click()
+  }
+
+  test("RF-02: muestra cada variante con su SKU, atributos y existencia", async ({
+    page,
+    request,
+  }) => {
+    const { idProducto, sku } = await crearProducto(request)
+
+    await abrir(page, idProducto)
+
+    const linea = fila(page, sku)
+    await expect(linea).toContainText("Talla: M")
+    await expect(linea).toContainText("Q100.00")
+    await expect(linea).toContainText("4")
+    await expect(linea).toContainText("Activa")
+  })
+
+  test("RF-02: cambia el precio, avisa de los pedidos y no deja tocar el SKU", async ({
+    page,
+    request,
+  }) => {
+    const { idProducto, sku } = await crearProducto(request)
+    await abrir(page, idProducto)
+
+    await page.getByRole("button", { name: `Cambiar precio de ${sku}` }).click()
+    const dialogo = page.getByRole("dialog")
+    await expect(dialogo).toContainText("pedidos ya hechos")
+    await expect(dialogo).toContainText(sku)
+    await expect(dialogo.getByLabel("SKU")).toHaveCount(0)
+    await expect(dialogo.getByLabel("Precio")).toHaveValue("100.00")
+    await dialogo.getByLabel("Precio").fill("120.50")
+    await dialogo.getByRole("button", { name: "Guardar" }).click()
+
+    await expect(dialogo).toBeHidden()
+    await expect(fila(page, sku)).toContainText("Q120.50")
+    const tienda = await page.request.get(
+      `/api/catalogo/productos/${idProducto}`
+    )
+    const { producto } = (await tienda.json()) as {
+      producto: { variantes: { precio: number }[] }
+    }
+    expect(producto.variantes[0].precio).toBe(120.5)
+  })
+
+  test("RF-02: un precio inválido se avisa y el diálogo sigue abierto", async ({
+    page,
+    request,
+  }) => {
+    const { idProducto, sku } = await crearProducto(request)
+    await abrir(page, idProducto)
+
+    await cambiarPrecio(page, sku, "12.345")
+
+    await expect(
+      page.getByText("Escribe un monto con máximo 2 decimales")
+    ).toBeVisible()
+    await expect(page.getByRole("dialog")).toBeVisible()
+  })
+
+  test("RF-02: desactivar la saca de la tienda y activarla la devuelve", async ({
+    page,
+    request,
+  }) => {
+    const { idProducto, sku } = await crearProducto(request)
+    await abrir(page, idProducto)
+    const enTienda = async () => {
+      const respuesta = await page.request.get(
+        `/api/catalogo/productos/${idProducto}`
+      )
+      const { producto } = (await respuesta.json()) as {
+        producto: { variantes: unknown[] }
+      }
+      return producto.variantes.length
+    }
+
+    await page.getByRole("button", { name: `Desactivar ${sku}` }).click()
+    await expect(fila(page, sku)).toContainText("Inactiva")
+    expect(await enTienda()).toBe(0)
+
+    await page.getByRole("button", { name: `Activar ${sku}` }).click()
+    await expect(fila(page, sku)).not.toContainText("Inactiva")
+    expect(await enTienda()).toBe(1)
+  })
+
+  test("RF-02: desactivar desde una pestaña vieja no revierte un precio nuevo", async ({
+    page,
+    request,
+  }) => {
+    const { idProducto, sku, variantes, headers } = await crearProducto(request)
+    await abrir(page, idProducto)
+    await expect(fila(page, sku)).toContainText("Q100.00")
+
+    const cambio = await request.put(
+      `/api/admin/catalogo/variantes/${variantes[0].idVariante}`,
+      { headers, data: { precio: 250, activa: true } }
+    )
+    expect(cambio.ok()).toBe(true)
+    await page.getByRole("button", { name: `Desactivar ${sku}` }).click()
+    await expect(fila(page, sku)).toContainText("Inactiva")
+
+    const variante = await varianteActual(request, idProducto, headers)
+    expect(variante).toMatchObject({ precio: 250, activa: false })
+  })
+
+  test("RF-02: cambiar el precio desde una pestaña vieja no reactiva la variante", async ({
+    page,
+    request,
+  }) => {
+    const { idProducto, sku, variantes, headers } = await crearProducto(request)
+    await abrir(page, idProducto)
+    await expect(fila(page, sku)).toContainText("Activa")
+
+    const cambio = await request.put(
+      `/api/admin/catalogo/variantes/${variantes[0].idVariante}`,
+      { headers, data: { precio: 100, activa: false } }
+    )
+    expect(cambio.ok()).toBe(true)
+    await cambiarPrecio(page, sku, "130")
+    await expect(fila(page, sku)).toContainText("Q130.00")
+
+    const variante = await varianteActual(request, idProducto, headers)
+    expect(variante).toMatchObject({ precio: 130, activa: false })
+  })
+
+  test("RF-02: agrega una variante con atributos", async ({
+    page,
+    request,
+  }) => {
+    const { idProducto } = await crearProducto(request)
+    await abrir(page, idProducto)
+    const sku = skuNuevo()
+
+    await page.getByRole("button", { name: "Agregar variante" }).click()
+    const dialogo = page.getByRole("dialog")
+    await dialogo.getByLabel("SKU").fill(sku)
+    await dialogo.getByLabel("Precio").fill("175")
+    await dialogo.getByLabel("Existencia inicial").fill("3")
+    await dialogo.getByRole("button", { name: "Agregar atributo" }).click()
+    await dialogo.getByLabel("Atributo").fill("Talla")
+    await dialogo.getByLabel("Valor").fill("L")
+    await dialogo.getByRole("button", { name: "Guardar" }).click()
+
+    await expect(dialogo).toBeHidden()
+    const linea = fila(page, sku.toUpperCase())
+    await expect(linea).toContainText("Talla: L")
+    await expect(linea).toContainText("Q175.00")
+  })
+
+  test("RF-02: un SKU que ya existe se marca en su campo", async ({
+    page,
+    request,
+  }) => {
+    const { idProducto, sku } = await crearProducto(request)
+    await abrir(page, idProducto)
+
+    await page.getByRole("button", { name: "Agregar variante" }).click()
+    const dialogo = page.getByRole("dialog")
+    await dialogo.getByLabel("SKU").fill(sku)
+    await dialogo.getByLabel("Precio").fill("175")
+    await dialogo.getByRole("button", { name: "Guardar" }).click()
+
+    await expect(
+      dialogo.getByText("Ya existe una variante con ese SKU")
+    ).toBeVisible()
+    await expect(dialogo.getByLabel("SKU")).toHaveAttribute(
+      "aria-invalid",
+      "true"
+    )
+  })
+
+  test("RF-02: una combinación de atributos repetida se avisa", async ({
+    page,
+    request,
+  }) => {
+    const { idProducto } = await crearProducto(request)
+    await abrir(page, idProducto)
+
+    await page.getByRole("button", { name: "Agregar variante" }).click()
+    const dialogo = page.getByRole("dialog")
+    await dialogo.getByLabel("SKU").fill(skuNuevo())
+    await dialogo.getByLabel("Precio").fill("175")
+    await dialogo.getByRole("button", { name: "Agregar atributo" }).click()
+    await dialogo.getByLabel("Atributo").fill("Talla")
+    await dialogo.getByLabel("Valor").fill("M")
+    await dialogo.getByRole("button", { name: "Guardar" }).click()
+
+    await expect(dialogo.getByRole("alert")).toContainText(/combinaci[oó]n/i)
+    await expect(dialogo).toBeVisible()
+  })
+
+  test("RF-02: guardar una variante no borra lo escrito arriba", async ({
+    page,
+    request,
+  }) => {
+    const { idProducto, sku } = await crearProducto(request)
+    await abrir(page, idProducto)
+    const sinGuardar = nombreNuevo("Sin guardar")
+
+    await page.getByLabel("Nombre del producto").fill(sinGuardar)
+    await cambiarPrecio(page, sku, "111")
+    await expect(fila(page, sku)).toContainText("Q111.00")
+
+    await expect(page.getByLabel("Nombre del producto")).toHaveValue(sinGuardar)
+  })
+
+  test("RF-02: si falla el cambio de estado lo dice y no cambia nada", async ({
+    page,
+    request,
+  }) => {
+    const { idProducto, sku } = await crearProducto(request)
+    await abrir(page, idProducto)
+    await page.route("**/api/admin/catalogo/variantes/*", (ruta) =>
+      ruta.fulfill({ status: 503, json: {} })
+    )
+
+    await page.getByRole("button", { name: `Desactivar ${sku}` }).click()
+
+    await expect(page.getByText("No se pudo cambiar el estado")).toBeVisible()
+    await expect(fila(page, sku)).not.toContainText("Inactiva")
+  })
+
+  for (const ancho of [390, 820, 1024]) {
+    test(`a ${ancho} px la tabla de variantes se lee completa`, async ({
+      page,
+      request,
+    }) => {
+      const { idProducto, sku } = await crearProducto(request)
+      await page.setViewportSize({ width: ancho, height: 844 })
+      await abrir(page, idProducto)
+      await expect(fila(page, sku)).toBeVisible()
+
+      const recortada = await page
+        .getByRole("table")
+        .evaluate(
+          (tabla) =>
+            tabla.parentElement!.scrollWidth - tabla.parentElement!.clientWidth
+        )
+
+      expect(recortada).toBeLessThanOrEqual(0)
+      await expect(
+        page.getByRole("button", { name: `Desactivar ${sku}` })
+      ).toBeVisible()
+    })
+  }
 })
