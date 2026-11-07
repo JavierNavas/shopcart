@@ -1,63 +1,20 @@
 import { expect, test, type Page } from "@playwright/test"
 
-import { correoNuevo, crearCliente, entrar, OPERADOR } from "./ayudas"
+import {
+  agregarDesdeDetalle,
+  correoNuevo,
+  crearCliente,
+  enlaceCarrito,
+  entrar,
+  lineas,
+  OPERADOR,
+  productoConExistencia,
+  quetzales,
+  type Producto,
+  type Variante,
+} from "./ayudas"
 
 const CLAVE_TOKEN = "shopcart-carrito-token"
-
-interface Variante {
-  idVariante: number
-  precio: number
-  disponible: boolean
-  existenciaDisponible: number
-}
-
-interface Producto {
-  idProducto: number
-  nombre: string
-  variantes: Variante[]
-}
-
-const quetzales = (monto: number) =>
-  `Q${monto.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`
-
-/** Producto cuya variante elegida por defecto admite varias unidades. */
-async function productoConExistencia(
-  page: Page,
-  cumple: (variante: Variante) => boolean = () => true
-) {
-  const lista = await page.request.get("/api/catalogo/productos?pageSize=100")
-  const { items } = (await lista.json()) as {
-    items: { idProducto: number }[]
-  }
-  for (const { idProducto } of items) {
-    const respuesta = await page.request.get(
-      `/api/catalogo/productos/${idProducto}`
-    )
-    const { producto } = (await respuesta.json()) as { producto: Producto }
-    const variante = producto.variantes.find((v) => v.disponible)
-    if (variante && variante.existenciaDisponible >= 5 && cumple(variante)) {
-      return { producto, variante }
-    }
-  }
-  throw new Error("Las semillas no tienen un producto con existencia")
-}
-
-const enlaceCarrito = (page: Page) =>
-  page.getByRole("link", { name: /^Carrito/ })
-
-const lineas = (page: Page) =>
-  page
-    .getByRole("list", { name: "Productos del carrito" })
-    .getByRole("listitem")
-
-async function agregarDesdeDetalle(page: Page, producto: Producto) {
-  await page.goto(`/productos/${producto.idProducto}`)
-  await page.getByRole("button", { name: "Agregar al carrito" }).click()
-  await expect(enlaceCarrito(page)).toHaveAccessibleName("Carrito, 1 artículo")
-}
 
 /** Deja el carrito de invitado con las unidades indicadas, sin pasar por la pantalla. */
 async function sembrarCarrito(
