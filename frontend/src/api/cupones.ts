@@ -22,6 +22,7 @@ export interface Cupon {
   nombreCategoria: string | null
   activo: boolean
   estado: EstadoCupon
+  versionEdicion: number
   creadoEn: string
 }
 
@@ -68,7 +69,10 @@ export async function crearCupon(datos: DatosCupon) {
   return data.cupon
 }
 
-export async function actualizarCupon(idCupon: number, datos: DatosCupon) {
+export async function actualizarCupon(
+  idCupon: number,
+  datos: DatosCupon & { versionEdicion: number }
+) {
   const { data } = await cliente.put<{ cupon: Cupon }>(
     `/admin/cupones/${idCupon}`,
     datos

@@ -16,7 +16,10 @@ import {
   type FormularioPrecioVariante,
   type FormularioVarianteNueva,
 } from "./esquemasProducto"
-import { useActualizarVariante, useAgregarVariante } from "./useProductosAdmin"
+import {
+  useAgregarVariante,
+  useCambiarPrecioVariante,
+} from "./useProductosAdmin"
 
 interface Acciones {
   alGuardar: () => void
@@ -47,17 +50,15 @@ const ErrorGeneral = ({ mensaje }: { mensaje?: string }) =>
   )
 
 interface PrecioProps extends Acciones {
-  idProducto: number
   variante: VarianteAdmin
 }
 
 export function FormPrecioVariante({
-  idProducto,
   variante,
   alGuardar,
   alCancelar,
 }: PrecioProps) {
-  const actualizar = useActualizarVariante(idProducto)
+  const actualizar = useCambiarPrecioVariante()
   const [errorGeneral, setErrorGeneral] = useState<string>()
   const {
     register,
@@ -71,7 +72,7 @@ export function FormPrecioVariante({
   const enviar = handleSubmit(({ precio }) => {
     setErrorGeneral(undefined)
     actualizar.mutate(
-      { variante, cambios: { precio } },
+      { variante, precio },
       {
         onSuccess: alGuardar,
         onError: (error) => setErrorGeneral(mensajeDeError(error)),

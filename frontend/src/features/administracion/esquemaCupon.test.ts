@@ -108,6 +108,7 @@ describe("formulario de cupón", () => {
 describe("cupón a formulario", () => {
   const cupon: Cupon = {
     idCupon: 4,
+    versionEdicion: 1,
     codigo: "AHORRA10",
     descripcion: null,
     tipo: "MONTO",

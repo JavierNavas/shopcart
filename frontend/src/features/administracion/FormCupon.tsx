@@ -40,7 +40,7 @@ export function FormCupon({ cupon, guardar, alGuardar, alCancelar }: Props) {
     setErrorGeneral(undefined)
     guardar.mutate(
       {
-        idCupon: cupon?.idCupon,
+        cupon,
         datos: cupon ? conservarVigencia(datos, cupon) : datos,
       },
       {

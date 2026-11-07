@@ -17,7 +17,7 @@ import { toast } from "@/components/ui/toast"
 import { formatearPrecio } from "@/lib/formato"
 
 import { FormPrecioVariante, FormVarianteNueva } from "./FormVariante"
-import { useActualizarVariante } from "./useProductosAdmin"
+import { useCambiarEstadoVariante } from "./useProductosAdmin"
 
 const textoAtributos = ({ atributos }: VarianteAdmin) =>
   Object.entries(atributos)
@@ -37,7 +37,7 @@ interface AccionesProps {
 }
 
 function Acciones({ idProducto, variante, alCambiarPrecio }: AccionesProps) {
-  const actualizar = useActualizarVariante(idProducto)
+  const actualizar = useCambiarEstadoVariante(idProducto)
   const { sku, activa } = variante
 
   return (
@@ -56,17 +56,14 @@ function Acciones({ idProducto, variante, alCambiarPrecio }: AccionesProps) {
         aria-label={`${activa ? "Desactivar" : "Activar"} ${sku}`}
         disabled={actualizar.isPending}
         onClick={() =>
-          actualizar.mutate(
-            { variante, cambios: { activa: !activa } },
-            {
-              onError: (error) =>
-                toast.add({
-                  title: "No se pudo cambiar el estado",
-                  description: mensajeDeError(error),
-                  type: "error",
-                }),
-            }
-          )
+          actualizar.mutate(variante, {
+            onError: (error) =>
+              toast.add({
+                title: "No se pudo cambiar el estado",
+                description: mensajeDeError(error),
+                type: "error",
+              }),
+          })
         }
       >
         {activa ? <PowerOff /> : <Power />}
@@ -164,7 +161,6 @@ export function VariantesProducto({ producto }: { producto: ProductoAdmin }) {
           </DialogHeader>
           {conPrecio && (
             <FormPrecioVariante
-              idProducto={idProducto}
               key={conPrecio.idVariante}
               variante={conPrecio}
               alGuardar={() => setCambiandoPrecio(false)}

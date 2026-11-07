@@ -883,7 +883,12 @@ test.describe("variantes de un producto existente", etiqueta, () => {
       `/api/admin/catalogo/productos/${idProducto}`,
       {
         headers,
-        data: { idCategoria: 1, nombre: ajeno, activo: true, versionEdicion: 1 },
+        data: {
+          idCategoria: 1,
+          nombre: ajeno,
+          activo: true,
+          versionEdicion: 1,
+        },
       }
     )
     expect(cambio.ok()).toBe(true)

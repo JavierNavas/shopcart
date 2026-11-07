@@ -26,39 +26,58 @@ import { VariantesProducto } from "./VariantesProducto"
 import { VolverAProductos } from "./VolverAProductos"
 import { useActualizarProducto, useProductoAdmin } from "./useProductosAdmin"
 
+const valoresDe = (producto: ProductoAdmin) => ({
+  idCategoria: String(producto.idCategoria),
+  nombre: producto.nombre,
+  descripcion: producto.descripcion ?? "",
+  imagenes: producto.imagenes.map((url) => ({ url })),
+  activo: producto.activo,
+})
+
 function FormEdicion({ producto }: { producto: ProductoAdmin }) {
   const idActivo = useId()
   const actualizar = useActualizarProducto(producto.idProducto)
   const [errorGeneral, setErrorGeneral] = useState<string>()
+  const [desactualizado, setDesactualizado] = useState(false)
+  // La versión de lo que está en pantalla, no la última recibida: una recarga de fondo no cambia lo que se editó.
+  const [version, setVersion] = useState(producto.versionEdicion)
   const formulario = useForm<
     FormularioProductoEdicion,
     unknown,
     DatosProductoEdicion
   >({
     resolver: zodResolver(esquemaProductoEdicion),
-    defaultValues: {
-      idCategoria: String(producto.idCategoria),
-      nombre: producto.nombre,
-      descripcion: producto.descripcion ?? "",
-      imagenes: producto.imagenes.map((url) => ({ url })),
-      activo: producto.activo,
-    },
+    defaultValues: valoresDe(producto),
   })
+
+  const cargarLoReciente = () => {
+    formulario.reset(valoresDe(producto))
+    setVersion(producto.versionEdicion)
+    setErrorGeneral(undefined)
+    setDesactualizado(false)
+  }
 
   const enviar = formulario.handleSubmit((datos) => {
     setErrorGeneral(undefined)
-    actualizar.mutate(datos, {
-      onSuccess: () => toast.add({ title: "Producto guardado" }),
-      onError: (error) => {
-        const { campos, completo } = repartirErrores(erroresDeCampo(error))
-        if (!completo) setErrorGeneral(mensajeDeError(error))
-        for (const [campo, message] of campos) {
-          formulario.setError(campo as Path<FormularioProductoEdicion>, {
-            message,
-          })
-        }
-      },
-    })
+    actualizar.mutate(
+      { ...datos, versionEdicion: version },
+      {
+        onSuccess: ({ versionEdicion }) => {
+          setVersion(versionEdicion)
+          toast.add({ title: "Producto guardado" })
+        },
+        onError: (error) => {
+          setDesactualizado(codigoDeError(error) === "EDICION_DESACTUALIZADA")
+          const { campos, completo } = repartirErrores(erroresDeCampo(error))
+          if (!completo) setErrorGeneral(mensajeDeError(error))
+          for (const [campo, message] of campos) {
+            formulario.setError(campo as Path<FormularioProductoEdicion>, {
+              message,
+            })
+          }
+        },
+      }
+    )
   })
 
   return (
@@ -67,7 +86,18 @@ function FormEdicion({ producto }: { producto: ProductoAdmin }) {
         <FieldGroup>
           {errorGeneral && (
             <Alert variant="destructive">
-              <AlertDescription>{errorGeneral}</AlertDescription>
+              <AlertDescription className="flex flex-col items-start gap-2">
+                {errorGeneral}
+                {desactualizado && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={cargarLoReciente}
+                  >
+                    Cargar lo más reciente
+                  </Button>
+                )}
+              </AlertDescription>
             </Alert>
           )}
           <CamposProducto actual={producto} />

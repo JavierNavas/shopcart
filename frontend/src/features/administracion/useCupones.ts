@@ -11,6 +11,7 @@ import {
   crearCupon,
   eliminarCupon,
   listarCupones,
+  type Cupon,
   type DatosCupon,
 } from "@/api/cupones"
 import { useMutacionUnica } from "@/lib/useMutacionUnica"
@@ -54,13 +55,13 @@ export function useGuardarCupon() {
   const refrescar = useRefrescarCupones()
 
   return useMutacionUnica({
-    mutationFn: ({
-      idCupon,
-      datos,
-    }: {
-      idCupon?: number
-      datos: DatosCupon
-    }) => (idCupon ? actualizarCupon(idCupon, datos) : crearCupon(datos)),
+    mutationFn: ({ cupon, datos }: { cupon?: Cupon; datos: DatosCupon }) =>
+      cupon
+        ? actualizarCupon(cupon.idCupon, {
+            ...datos,
+            versionEdicion: cupon.versionEdicion,
+          })
+        : crearCupon(datos),
     onSettled: () => refrescar(),
   })
 }
