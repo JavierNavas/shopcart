@@ -114,6 +114,19 @@ const tarjeta = (page: Page, titulo: string) =>
 const seccion = (page: Page, titulo: string) =>
   page.getByRole("region", { name: titulo, exact: true })
 
+/** Deja colgadas las consultas del periodo que empieza en `desde` hasta llamar a `soltar`. */
+async function retener(page: Page, desde: string) {
+  let soltar = () => {}
+  const espera = new Promise<void>((resolver) => {
+    soltar = resolver
+  })
+  await page.route(`${API}*`, async (peticion) => {
+    if (peticion.request().url().includes(`desde=${desde}`)) await espera
+    await peticion.fallback()
+  })
+  return soltar
+}
+
 test.describe("dashboard", etiqueta, () => {
   test("RF-08: los indicadores son los del API real", async ({
     page,
@@ -328,6 +341,168 @@ test.describe("dashboard", etiqueta, () => {
     fallar = false
     await top.getByRole("button", { name: "Reintentar" }).click()
     await expect(top).toContainText("Bota Rhino")
+  })
+
+  test("al cambiar de periodo no muestra los datos del anterior", async ({
+    page,
+  }) => {
+    await simular(page, { "ventas-por-categoria": { items: [] } })
+    await abrir(page)
+    await expect(tarjeta(page, "Ventas netas")).toContainText("Q2,249.50")
+    await expect(seccion(page, "Ventas por categoría")).toContainText(
+      "Sin ventas en este periodo"
+    )
+    const soltar = await retener(page, "2026-10-01")
+
+    await page.getByLabel("Desde").fill("2026-10-01")
+
+    await expect(tarjeta(page, "Ventas netas")).not.toContainText("Q2,249.50")
+    await expect(seccion(page, "Ventas por categoría")).not.toContainText(
+      "Sin ventas en este periodo"
+    )
+    await expect(seccion(page, "Productos más vendidos")).not.toContainText(
+      "Bota Rhino"
+    )
+    soltar()
+    await expect(tarjeta(page, "Ventas netas")).toContainText("Q2,249.50")
+  })
+
+  test("si falla una recarga conserva los datos y lo avisa", async ({
+    page,
+  }) => {
+    await page.clock.install()
+    await simular(page)
+    await abrir(page)
+    const top = seccion(page, "Productos más vendidos")
+    await expect(top).toContainText("Bota Rhino")
+    await page.route(`${API}top-productos*`, (peticion) =>
+      peticion.fulfill({
+        status: 422,
+        json: { error: { code: "VALIDACION", message: "Sin servicio" } },
+      })
+    )
+
+    await page.clock.fastForward("01:00")
+    await page.getByRole("link", { name: "Pedidos" }).first().click()
+    await expect(page).toHaveURL(/\/panel\/pedidos/)
+    await page.getByRole("link", { name: "Panel" }).first().click()
+
+    await expect(top).toContainText("No se pudo actualizar")
+    await expect(top).toContainText("Bota Rhino")
+  })
+
+  test("un periodo de más de 10 años se avisa una vez, sin consultar", async ({
+    page,
+  }) => {
+    const consultas = await simular(page)
+    await abrir(page)
+    await expect(tarjeta(page, "Pedidos")).toContainText("12")
+    consultas.length = 0
+
+    await page.getByLabel("Desde").fill("2010-01-01")
+
+    await expect(page.getByText(/no puede pasar de 10 años/)).toHaveCount(1)
+    await expect(page.getByText("No se pudo cargar")).toHaveCount(0)
+    expect(consultas).toEqual([])
+  })
+
+  test("un inicio posterior al fin se avisa y los campos lo reflejan", async ({
+    page,
+  }) => {
+    await simular(page)
+    await abrir(page, `${ruta}?desde=2026-11-01&hasta=2026-11-05`)
+
+    await page.getByLabel("Hasta").fill("2026-10-15")
+
+    await expect(page.getByText(/posterior/)).toBeVisible()
+    await expect(page.getByLabel("Hasta")).toHaveValue("2026-10-15")
+    await expect(page.getByLabel("Desde")).toHaveValue("2026-11-01")
+  })
+
+  test("al vaciar una fecha vuelve a mostrar la del periodo", async ({
+    page,
+  }) => {
+    await simular(page)
+    await abrir(page)
+    const hasta = page.getByLabel("Hasta")
+    const valor = await hasta.inputValue()
+
+    await hasta.fill("")
+    await hasta.blur()
+
+    await expect(hasta).toHaveValue(valor)
+  })
+
+  test("si no carga la gráfica, el panel sigue y ofrece la tabla", async ({
+    page,
+  }) => {
+    await simular(page)
+    await page.route("**/assets/GraficaVentas-*", (peticion) =>
+      peticion.abort()
+    )
+    await abrir(page)
+    const ventas = seccion(page, "Ventas netas por periodo")
+
+    await expect(ventas).toContainText("No se pudo cargar la gráfica")
+    await expect(
+      page.getByRole("link", { name: "Pedidos" }).first()
+    ).toBeVisible()
+    await expect(tarjeta(page, "Pedidos")).toContainText("12")
+
+    await ventas.getByRole("button", { name: "Ver como tabla" }).click()
+    await expect(
+      ventas.getByRole("row").filter({ hasText: "5 nov" })
+    ).toContainText("Q1,000.00")
+  })
+
+  test("cambiar la agrupación no mueve la página de carritos", async ({
+    page,
+  }) => {
+    await simular(page, {
+      "carritos-abandonados": { ...CARRITOS, total: 25 },
+    })
+    await abrir(page, `${ruta}?page=2`)
+
+    await page.getByRole("button", { name: "Semana" }).click()
+
+    await expect(page).toHaveURL(/agrupacion=SEMANA/)
+    await expect(page).toHaveURL(/page=2/)
+  })
+
+  test("la vista por semana aclara qué semana es", async ({ page }) => {
+    await simular(page, {
+      ventas: { agrupacion: "SEMANA", items: [fila("2026-11-02", 1000)] },
+    })
+    await abrir(page, `${ruta}?agrupacion=SEMANA`)
+    const ventas = seccion(page, "Ventas netas por periodo")
+
+    await ventas.getByRole("button", { name: "Ver como tabla" }).click()
+
+    await expect(ventas.getByRole("row").nth(1)).toContainText(
+      "Semana del 2 nov"
+    )
+  })
+
+  test("RF-08: los carritos se filtran por horas sin actividad", async ({
+    page,
+  }) => {
+    const consultas = await simular(page, {
+      "carritos-abandonados": { ...CARRITOS, total: 25 },
+    })
+    await abrir(page, `${ruta}?page=2`)
+    const carritos = seccion(page, "Carritos abandonados")
+    await expect(carritos).toContainText("48 h")
+
+    await carritos
+      .getByRole("combobox", { name: "Horas sin actividad" })
+      .click()
+    await page.getByRole("option", { name: "Más de 72 h" }).click()
+
+    await expect(page).toHaveURL(/horas=72/)
+    await expect(page).not.toHaveURL(/page=2/)
+    await expect
+      .poll(() => consultas.some((c) => /carritos.*horas=72/.test(c)))
+      .toBe(true)
   })
 
   test("los carritos se paginan en el servidor", async ({ page }) => {

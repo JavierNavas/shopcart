@@ -5,6 +5,8 @@ import {
   escribirFiltrosDashboard,
   leerFiltrosDashboard,
   periodoDe,
+  problemaDelPeriodo,
+  tituloPeriodo,
 } from "./filtrosDashboard"
 
 const leer = (texto: string) => leerFiltrosDashboard(new URLSearchParams(texto))
@@ -33,12 +35,24 @@ describe("filtros del dashboard", () => {
     })
   })
 
-  it("ignora un fin anterior al inicio", () => {
-    expect(leer("desde=2026-11-10&hasta=2026-11-01")).toEqual({
+  it("conserva un fin anterior al inicio para poder avisarlo", () => {
+    expect(leer("desde=2026-11-10&hasta=2026-11-01")).toMatchObject({
       desde: "2026-11-10",
+      hasta: "2026-11-01",
+    })
+  })
+
+  it("ignora un año a medio escribir", () => {
+    expect(leer("desde=0001-01-05&hasta=0002-01-05")).toEqual({
       agrupacion: "DIA",
       page: 1,
     })
+  })
+
+  it("lee solo las horas ofrecidas", () => {
+    expect(leer("horas=72").horas).toBe(72)
+    expect(leer("horas=5").horas).toBeUndefined()
+    expect(leer("horas=abc").horas).toBeUndefined()
   })
 
   it("no escribe los valores por omisión", () => {
@@ -90,17 +104,61 @@ describe("periodo del dashboard", () => {
   })
 })
 
+describe("problema del periodo", () => {
+  it("un periodo válido no tiene problema", () => {
+    expect(
+      problemaDelPeriodo({ desde: "2026-01-01", hasta: "2026-01-01" })
+    ).toBeUndefined()
+  })
+
+  it("avisa si el inicio es posterior al fin", () => {
+    expect(
+      problemaDelPeriodo({ desde: "2026-11-10", hasta: "2026-11-01" })
+    ).toMatch(/posterior/)
+  })
+
+  it("acepta hasta el límite de 3660 días del API y avisa después", () => {
+    expect(
+      problemaDelPeriodo({ desde: "2016-01-01", hasta: "2026-01-08" })
+    ).toBeUndefined()
+    expect(
+      problemaDelPeriodo({ desde: "2016-01-01", hasta: "2026-01-09" })
+    ).toMatch(/10 años/)
+  })
+})
+
 describe("etiqueta del periodo", () => {
+  const RANGO = { desde: "2026-10-01", hasta: "2026-11-30" }
+
   it("un día o una semana se nombran por su fecha", () => {
-    expect(etiquetaPeriodo("2026-11-03", "DIA")).toMatch(/^3 nov\.?$/)
-    expect(etiquetaPeriodo("2026-11-02", "SEMANA")).toMatch(/^2 nov\.?$/)
+    expect(etiquetaPeriodo("2026-11-03", "DIA", RANGO)).toMatch(/^3 nov\.?$/)
+    expect(etiquetaPeriodo("2026-11-02", "SEMANA", RANGO)).toMatch(/^2 nov\.?$/)
   })
 
   it("un mes se nombra con su año", () => {
-    expect(etiquetaPeriodo("2026-11-01", "MES")).toMatch(/^nov\.? 2026$/)
+    expect(etiquetaPeriodo("2026-11-01", "MES", RANGO)).toMatch(/^nov\.? 2026$/)
   })
 
   it("no cambia de día por la zona del equipo", () => {
-    expect(etiquetaPeriodo("2026-11-01", "DIA")).toMatch(/^1 nov\.?$/)
+    expect(etiquetaPeriodo("2026-11-01", "DIA", RANGO)).toMatch(/^1 nov\.?$/)
+  })
+
+  it("lleva año si el rango cruza de año", () => {
+    const rango = { desde: "2025-12-01", hasta: "2026-01-31" }
+    expect(etiquetaPeriodo("2025-12-29", "DIA", rango)).toMatch(
+      /^29 dic\.? 2025$/
+    )
+  })
+
+  it("una semana cortada por el rango empieza dentro de él", () => {
+    const rango = { desde: "2026-10-09", hasta: "2026-11-07" }
+    expect(etiquetaPeriodo("2026-10-05", "SEMANA", rango)).toMatch(/^9 oct\.?$/)
+  })
+
+  it("el título aclara que es una semana", () => {
+    expect(tituloPeriodo("2026-11-02", "SEMANA", RANGO)).toMatch(
+      /^Semana del 2 nov\.?$/
+    )
+    expect(tituloPeriodo("2026-11-02", "DIA", RANGO)).toMatch(/^2 nov\.?$/)
   })
 })
