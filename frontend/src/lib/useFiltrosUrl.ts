@@ -1,7 +1,7 @@
 import { useMemo } from "react"
 import { useSearchParams } from "react-router"
 
-import { soloOrden, type Orden } from "./ordenUrl"
+import { escribirOrden, type Orden } from "./ordenUrl"
 
 /**
  * Los filtros viven en la URL: sobreviven a recargar y al botón atrás. Cambiar uno cambia los
@@ -18,8 +18,11 @@ export function useFiltrosUrl<Filtros extends Orden<string> & { page: number }>(
     filtros,
     cambiar: (cambios: Partial<Filtros>) =>
       setParams(escribir({ ...filtros, page: 1, ...cambios })),
-    /** El orden no es un filtro: se conserva. */
-    limpiar: () =>
-      setParams(escribir({ ...soloOrden(filtros), page: 1 } as Filtros)),
+    /** El orden no es un filtro: se conserva. Releer da filtros completos y válidos. */
+    limpiar: () => {
+      const soloElOrden = new URLSearchParams()
+      escribirOrden(soloElOrden, filtros)
+      setParams(escribir(leer(soloElOrden)))
+    },
   }
 }

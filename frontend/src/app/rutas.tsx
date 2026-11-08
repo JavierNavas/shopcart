@@ -22,13 +22,11 @@ import { Detalle } from "@/features/tienda/Detalle"
 import { Portada } from "@/features/tienda/Portada"
 
 // El panel va en bloques aparte: quien solo compra no descarga su código.
-function diferida<Modulo, Nombre extends keyof Modulo>(
-  cargar: () => Promise<Modulo>,
+function diferida<Nombre extends string>(
+  cargar: () => Promise<Record<Nombre, ComponentType>>,
   nombre: Nombre
 ) {
-  return lazy(() =>
-    cargar().then((m) => ({ default: m[nombre] as ComponentType }))
-  )
+  return lazy(() => cargar().then((m) => ({ default: m[nombre] })))
 }
 
 const Categorias = diferida(

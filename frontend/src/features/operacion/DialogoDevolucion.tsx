@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useState } from "react"
+import { useId, useState } from "react"
 import { useForm } from "react-hook-form"
 
 import type { DatosDevolucion, LineaPedido } from "@/api/pedidos"
@@ -35,15 +35,18 @@ function FormDevolucion({ lineas, ocupado, alCerrar, alGuardar }: Form) {
     register,
     handleSubmit,
     setValue,
+    setFocus,
     clearErrors,
     formState: { errors },
   } = useForm<FormularioDevolucion, unknown, DatosDevolucion>({
     resolver: zodResolver(esquemaDevolucion(devolvibles)),
+    shouldFocusError: false,
     defaultValues: { motivo: "", cantidades: devolvibles.map(() => "") },
   })
 
   const sinUnidades =
     errors.cantidades?.message ?? errors.cantidades?.root?.message
+  const idAviso = useId()
 
   const devolverTodo = () => {
     devolvibles.forEach((linea, indice) =>
@@ -53,7 +56,22 @@ function FormDevolucion({ lineas, ocupado, alCerrar, alGuardar }: Form) {
   }
 
   return (
-    <form onSubmit={(e) => void handleSubmit(alGuardar)(e)} noValidate>
+    <form
+      onSubmit={(e) =>
+        void handleSubmit(alGuardar, (fallas) => {
+          // En el orden de la pantalla: el aviso sin unidades no es de un campo, va a la primera línea.
+          const linea = devolvibles.findIndex((_, i) => fallas.cantidades?.[i])
+          if (fallas.cantidades?.message || fallas.cantidades?.root) {
+            setFocus("cantidades.0")
+          } else if (linea >= 0) {
+            setFocus(`cantidades.${linea}`)
+          } else if (fallas.motivo) {
+            setFocus("motivo")
+          }
+        })(e)
+      }
+      noValidate
+    >
       <FieldGroup>
         {devolvibles.map((linea, indice) => (
           <Campo
@@ -62,13 +80,14 @@ function FormDevolucion({ lineas, ocupado, alCerrar, alGuardar }: Form) {
             inputMode="numeric"
             autoComplete="off"
             error={errors.cantidades?.[indice]}
+            aria-describedby={sinUnidades ? idAviso : undefined}
             {...register(`cantidades.${indice}`, {
               // El aviso «al menos una unidad» depende de todas las líneas.
               deps: ["cantidades"],
             })}
           />
         ))}
-        {sinUnidades && <FieldError>{sinUnidades}</FieldError>}
+        {sinUnidades && <FieldError id={idAviso}>{sinUnidades}</FieldError>}
         <Button
           type="button"
           variant="outline"
