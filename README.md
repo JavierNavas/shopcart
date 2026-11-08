@@ -417,6 +417,12 @@ Posturas tomadas donde el enunciado deja la decisión abierta.
 | Frontend | La interfaz muestra la marca Don Arturo; el proyecto sigue llamándose ShopCart. Tabla propia (`DataTable`) en lugar de una librería: paginar, ordenar y filtrar son del servidor. Cuando una pantalla angosta oculta una columna ordenable, aparece un selector «Ordenar por». El cliente ve el estado de sus devoluciones; las registra el personal, como el API. | Menos código que explicar y la misma regla en todas las tablas. |
 | Contraseñas y sesión | argon2id; 8+ caracteres con mayúscula, minúscula y número. *Access token* JWT de 15 min; *refresh token* de 7 días en cookie `HttpOnly; SameSite=Strict` (y `Secure` con HTTPS: `COOKIE_SECURE=true`, el valor por defecto; `.env.example` lo apaga porque en local se entra por http y Safari rechazaría la cookie), guardado solo como hash SHA-256 y rotado en cada uso (reusar uno viejo cierra la cadena). 4 intentos fallidos bloquean 1 hora y el login no revela si el correo existe (todo bloqueo responde igual, también con intentos simultáneos); el bloqueo en sí sí indica que la cuenta existe, costo aceptado de frenar la fuerza bruta. El frontend hace una sola renovación a la vez, también entre pestañas. Si la respuesta se pierde (recarga o corte de red), la cookie anterior se acepta 10 segundos (`REFRESH_GRACIA_SEGUNDOS`), solo si su reemplazo nunca se usó; pasado ese tiempo, o con el reemplazo usado, es reuso. | Prácticas recomendadas por OWASP. |
 
+### Extras opcionales
+
+- **Rate limiting en los endpoints de autenticación** (extra del enunciado): registro, login y renovación
+  aceptan 10 peticiones por minuto por IP (`RATE_LIMIT_AUTH_MAX`); después responden 429. Además, 4
+  intentos fallidos bloquean la cuenta 1 hora. Probado en `tests/api/auth.test.ts`.
+
 ### Limitaciones conocidas y mejoras posibles
 
 - **Movimientos de inventario y devoluciones sin idempotencia.** Si se pierde la respuesta, la pantalla
