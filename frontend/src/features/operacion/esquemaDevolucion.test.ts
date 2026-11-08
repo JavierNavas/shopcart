@@ -42,6 +42,8 @@ describe("esquemaDevolucion", () => {
     expect(resultado.error?.issues[0].message).toBe(
       "Indica al menos una unidad"
     )
+    // Depende de todas las líneas, no de la primera.
+    expect(resultado.error?.issues[0].path).toEqual(["cantidades"])
   })
 
   it("limita cada línea a lo que queda por devolver", () => {

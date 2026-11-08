@@ -37,6 +37,10 @@ describe("diálogo de devolución", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Guardar devolución" }))
     await screen.findByText("Indica al menos una unidad")
+    // El aviso es de todo el pedido: ninguna línea queda marcada como inválida.
+    expect(
+      screen.getByLabelText(/Unidades de Camisa/).getAttribute("aria-invalid")
+    ).not.toBe("true")
 
     fireEvent.change(screen.getByLabelText(/Unidades de Pantalón/), {
       target: { value: "1" },
