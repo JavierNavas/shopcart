@@ -9,6 +9,12 @@ const MAX_TEXTO = 100
 const CAMPOS_ORDEN = ["producto", "existenciaDisponible"] as const
 export type OrdenInventario = (typeof CAMPOS_ORDEN)[number]
 
+/** Orden que aplica el API cuando la URL no trae uno. */
+export const ORDEN_INICIAL_INVENTARIO: Required<Orden<OrdenInventario>> = {
+  sort: "existenciaDisponible",
+  order: "asc",
+}
+
 export interface FiltrosInventario extends Orden<OrdenInventario> {
   q?: string
   soloAgotados: boolean

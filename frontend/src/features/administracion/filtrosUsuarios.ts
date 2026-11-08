@@ -1,22 +1,23 @@
 import type { ConsultaUsuarios } from "@/api/usuarios"
 import { ROLES, type Rol } from "@/auth/roles"
 import { entero, MAX_PAGINA } from "@/features/tienda/filtros"
+import { escribirOrden, leerOrden, type Orden } from "@/lib/ordenUrl"
 
 export const USUARIOS_POR_PAGINA = 20
 
-const ORDENES = ["creadoEn", "correo", "nombres"] as const
-const ORDEN_INICIAL = "creadoEn"
-const DIRECCION_INICIAL = "desc"
+const CAMPOS_ORDEN = ["creadoEn", "correo", "nombres"] as const
+export type OrdenUsuarios = (typeof CAMPOS_ORDEN)[number]
 
-export type OrdenUsuarios = (typeof ORDENES)[number]
-export type DireccionUsuarios = "asc" | "desc"
+/** Orden que aplica el API cuando la URL no trae uno. */
+export const ORDEN_INICIAL_USUARIOS: Required<Orden<OrdenUsuarios>> = {
+  sort: "creadoEn",
+  order: "desc",
+}
 
-export interface FiltrosUsuarios {
+export interface FiltrosUsuarios extends Orden<OrdenUsuarios> {
   q?: string
   rol?: Rol
   activo?: boolean
-  sort: OrdenUsuarios
-  order: DireccionUsuarios
   page: number
 }
 
@@ -25,8 +26,6 @@ export function leerFiltrosUsuarios(params: URLSearchParams): FiltrosUsuarios {
   const q = params.get("q")?.trim().slice(0, 100)
   const rol = params.get("rol") as Rol
   const activo = params.get("activo")
-  const sort = params.get("sort") as OrdenUsuarios
-  const order = params.get("order")
 
   return {
     ...(q ? { q } : {}),
@@ -34,8 +33,7 @@ export function leerFiltrosUsuarios(params: URLSearchParams): FiltrosUsuarios {
     ...(activo === "true" || activo === "false"
       ? { activo: activo === "true" }
       : {}),
-    sort: ORDENES.includes(sort) ? sort : ORDEN_INICIAL,
-    order: order === "asc" || order === "desc" ? order : DIRECCION_INICIAL,
+    ...leerOrden(params, CAMPOS_ORDEN),
     page: entero(params.get("page"), MAX_PAGINA) ?? 1,
   }
 }
@@ -44,18 +42,14 @@ export function escribirFiltrosUsuarios({
   q,
   rol,
   activo,
-  sort,
-  order,
   page,
+  ...orden
 }: FiltrosUsuarios) {
   const params = new URLSearchParams()
   if (q) params.set("q", q)
   if (rol) params.set("rol", rol)
   if (activo !== undefined) params.set("activo", String(activo))
-  if (sort !== ORDEN_INICIAL || order !== DIRECCION_INICIAL) {
-    params.set("sort", sort)
-    params.set("order", order)
-  }
+  escribirOrden(params, orden)
   if (page > 1) params.set("page", String(page))
   return params
 }

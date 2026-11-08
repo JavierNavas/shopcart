@@ -40,3 +40,12 @@ export function escribirOrden(
     params.set("order", order)
   }
 }
+
+/** Sin orden elegido, la tabla marca el orden inicial del listado, que es el que aplica el API. */
+export const ordenMostrado = <Campo extends string>(
+  { sort, order }: Orden<Campo>,
+  inicial: Required<Orden<Campo>>
+): { columna: Campo; direccion: Direccion } =>
+  sort && order
+    ? { columna: sort, direccion: order }
+    : { columna: inicial.sort, direccion: inicial.order }

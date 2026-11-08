@@ -22,9 +22,14 @@ import {
 import { toast } from "@/components/ui/toast"
 import { datosVigentes } from "@/lib/datosVigentes"
 import { formatearFecha } from "@/lib/formato"
+import { ordenMostrado } from "@/lib/ordenUrl"
 
 import { avisarFallo } from "./avisos"
-import { USUARIOS_POR_PAGINA, type OrdenUsuarios } from "./filtrosUsuarios"
+import {
+  ORDEN_INICIAL_USUARIOS,
+  USUARIOS_POR_PAGINA,
+  type OrdenUsuarios,
+} from "./filtrosUsuarios"
 import { FormUsuario } from "./FormUsuario"
 import { SelectorRol } from "./SelectorRol"
 import {
@@ -217,7 +222,7 @@ export function Usuarios() {
           page={datos?.page ?? filtros.page}
           pageSize={datos?.pageSize ?? USUARIOS_POR_PAGINA}
           total={datos?.total ?? 0}
-          orden={{ columna: filtros.sort, direccion: filtros.order }}
+          orden={ordenMostrado(filtros, ORDEN_INICIAL_USUARIOS)}
           alOrdenar={(columna, order) =>
             cambiar({ sort: columna as OrdenUsuarios, order })
           }

@@ -19,8 +19,13 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field"
 import { toast } from "@/components/ui/toast"
 import { datosVigentes } from "@/lib/datosVigentes"
+import { ordenMostrado } from "@/lib/ordenUrl"
 
-import { type OrdenInventario, VARIANTES_POR_PAGINA } from "./filtrosInventario"
+import {
+  ORDEN_INICIAL_INVENTARIO,
+  type OrdenInventario,
+  VARIANTES_POR_PAGINA,
+} from "./filtrosInventario"
 import { FormMovimiento } from "./FormMovimiento"
 import {
   useExistencias,
@@ -185,10 +190,7 @@ export function Inventario() {
           page={datos?.page ?? filtros.page}
           pageSize={datos?.pageSize ?? VARIANTES_POR_PAGINA}
           total={datos?.total ?? 0}
-          orden={{
-            columna: filtros.sort ?? "existenciaDisponible",
-            direccion: filtros.order ?? "asc",
-          }}
+          orden={ordenMostrado(filtros, ORDEN_INICIAL_INVENTARIO)}
           alOrdenar={(columna, order) =>
             cambiar({ sort: columna as OrdenInventario, order })
           }

@@ -9,9 +9,13 @@ import { InsigniaEstado } from "@/components/comunes/InsigniaEstado"
 import { buttonVariants } from "@/components/ui/button"
 import { datosVigentes } from "@/lib/datosVigentes"
 import { formatearFecha, formatearPrecio } from "@/lib/formato"
-import { soloOrden } from "@/lib/ordenUrl"
+import { ordenMostrado, soloOrden } from "@/lib/ordenUrl"
 
-import { PEDIDOS_POR_PAGINA, type OrdenMisPedidos } from "./filtrosPedidos"
+import {
+  ORDEN_INICIAL_MIS_PEDIDOS,
+  PEDIDOS_POR_PAGINA,
+  type OrdenMisPedidos,
+} from "./filtrosPedidos"
 import { useFiltrosPedidos, usePedidos } from "./usePedidos"
 
 const COLUMNAS: Columna<PedidoEnLista>[] = [
@@ -96,10 +100,7 @@ export function MisPedidos() {
           page={filtros.page}
           pageSize={PEDIDOS_POR_PAGINA}
           total={datos?.total ?? 0}
-          orden={{
-            columna: filtros.sort ?? "creadoEn",
-            direccion: filtros.order ?? "desc",
-          }}
+          orden={ordenMostrado(filtros, ORDEN_INICIAL_MIS_PEDIDOS)}
           alOrdenar={(columna, order) =>
             cambiar({
               ...filtros,

@@ -13,6 +13,12 @@ export const PEDIDOS_POR_PAGINA = 20
 const CAMPOS_ORDEN = ["numeroPedido", "total", "creadoEn"] as const
 export type OrdenPedidos = (typeof CAMPOS_ORDEN)[number]
 
+/** Orden que aplica el API cuando la URL no trae uno. */
+export const ORDEN_INICIAL_PEDIDOS: Required<Orden<OrdenPedidos>> = {
+  sort: "creadoEn",
+  order: "desc",
+}
+
 export interface FiltrosOperacion extends Orden<OrdenPedidos> {
   estado?: EstadoPedido
   /** Días de calendario, `AAAA-MM-DD`, tal como los da el campo de fecha. */

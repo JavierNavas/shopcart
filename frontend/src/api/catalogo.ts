@@ -48,8 +48,9 @@ export interface ConsultaProductos {
   disponibles?: boolean
   page: number
   pageSize: number
-  sort: "nombre" | "precio" | "recientes"
-  order: "asc" | "desc"
+  /** Sin orden, el API aplica el inicial del listado. */
+  sort?: "nombre" | "precio" | "recientes"
+  order?: "asc" | "desc"
 }
 
 export interface PaginaProductos {

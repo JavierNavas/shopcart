@@ -42,9 +42,7 @@ describe("filtros de usuarios", () => {
   })
 
   it("no escribe los valores por omisión", () => {
-    expect(
-      escribirFiltrosUsuarios({ page: 1 }).toString()
-    ).toBe("")
+    expect(escribirFiltrosUsuarios({ page: 1 }).toString()).toBe("")
   })
 
   it("conserva activo=false, que no es un valor vacío", () => {

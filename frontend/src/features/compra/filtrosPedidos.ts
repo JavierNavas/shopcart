@@ -7,6 +7,12 @@ export const PEDIDOS_POR_PAGINA = 10
 const CAMPOS_ORDEN = ["numeroPedido", "total", "creadoEn"] as const
 export type OrdenMisPedidos = (typeof CAMPOS_ORDEN)[number]
 
+/** Orden que aplica el API cuando la URL no trae uno. */
+export const ORDEN_INICIAL_MIS_PEDIDOS: Required<Orden<OrdenMisPedidos>> = {
+  sort: "creadoEn",
+  order: "desc",
+}
+
 export interface FiltrosPedidos extends Orden<OrdenMisPedidos> {
   estado?: EstadoPedido
   page: number
