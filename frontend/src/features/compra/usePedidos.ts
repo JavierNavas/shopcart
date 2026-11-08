@@ -3,10 +3,9 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query"
-import { useMemo } from "react"
-import { useSearchParams } from "react-router"
 
 import { cancelarPedido, listarPedidos, obtenerPedido } from "@/api/pedidos"
+import { useFiltrosUrl } from "@/lib/useFiltrosUrl"
 import { useMutacionUnica } from "@/lib/useMutacionUnica"
 
 import {
@@ -45,14 +44,5 @@ export function useCancelarPedido(idPedido: number) {
   })
 }
 
-/** Estado y página viven en la URL: sobreviven a recargar y al botón atrás. */
-export function useFiltrosPedidos() {
-  const [params, setParams] = useSearchParams()
-  const filtros = useMemo(() => leerFiltrosPedidos(params), [params])
-
-  return {
-    filtros,
-    cambiar: (nuevos: FiltrosPedidos) =>
-      setParams(escribirFiltrosPedidos(nuevos)),
-  }
-}
+export const useFiltrosPedidos = () =>
+  useFiltrosUrl(leerFiltrosPedidos, escribirFiltrosPedidos)

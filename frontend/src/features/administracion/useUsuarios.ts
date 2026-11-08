@@ -3,8 +3,6 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query"
-import { useMemo } from "react"
-import { useSearchParams } from "react-router"
 
 import {
   cambiarEstadoUsuario,
@@ -14,6 +12,7 @@ import {
   type DatosUsuario,
 } from "@/api/usuarios"
 import type { Rol } from "@/auth/roles"
+import { useFiltrosUrl } from "@/lib/useFiltrosUrl"
 import { useMutacionUnica } from "@/lib/useMutacionUnica"
 
 import {
@@ -33,17 +32,8 @@ export const useUsuarios = (filtros: FiltrosUsuarios) =>
     networkMode: "always",
   })
 
-/** Los filtros viven en la URL. Cambiar uno cambia los resultados, por eso vuelve a la primera página. */
-export function useFiltrosUsuarios() {
-  const [params, setParams] = useSearchParams()
-  const filtros = useMemo(() => leerFiltrosUsuarios(params), [params])
-
-  return {
-    filtros,
-    cambiar: (cambios: Partial<FiltrosUsuarios>) =>
-      setParams(escribirFiltrosUsuarios({ ...filtros, page: 1, ...cambios })),
-  }
-}
+export const useFiltrosUsuarios = () =>
+  useFiltrosUrl(leerFiltrosUsuarios, escribirFiltrosUsuarios)
 
 function useRefrescarUsuarios() {
   const consultas = useQueryClient()

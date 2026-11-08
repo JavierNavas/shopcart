@@ -20,6 +20,12 @@ const CAMPOS_ORDEN = [
 ] as const
 export type OrdenCarritos = (typeof CAMPOS_ORDEN)[number]
 
+/** Orden que aplica el API cuando la URL no trae uno. */
+export const ORDEN_INICIAL_CARRITOS: Required<Orden<OrdenCarritos>> = {
+  sort: "ultimaActividadEn",
+  order: "desc",
+}
+
 export interface FiltrosDashboard extends Orden<OrdenCarritos> {
   desde?: string
   hasta?: string

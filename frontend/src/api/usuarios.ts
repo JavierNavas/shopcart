@@ -16,8 +16,8 @@ export interface ConsultaUsuarios {
   busqueda?: string
   rol?: Rol
   activo?: boolean
-  sort: string
-  order: string
+  sort?: string
+  order?: string
   page: number
   pageSize: number
 }

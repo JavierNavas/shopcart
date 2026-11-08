@@ -28,6 +28,8 @@ export function SelectorOrden({
     (["asc", "desc"] as const).map((direccion) => ({
       value: `${id}:${direccion}`,
       label: `${titulo} (${NOMBRES[direccion]})`,
+      columna: id,
+      direccion,
     }))
   )
 
@@ -37,9 +39,8 @@ export function SelectorOrden({
         items={items}
         value={orden ? `${orden.columna}:${orden.direccion}` : null}
         onValueChange={(valor: string | null) => {
-          if (!valor) return
-          const [columna, direccion] = valor.split(":")
-          alOrdenar(columna ?? "", direccion as Direccion)
+          const elegido = items.find((item) => item.value === valor)
+          if (elegido) alOrdenar(elegido.columna, elegido.direccion)
         }}
       >
         <SelectTrigger aria-label="Ordenar por" className="w-60">

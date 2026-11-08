@@ -1,6 +1,4 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { useMemo } from "react"
-import { useSearchParams } from "react-router"
 
 import {
   actualizarProducto,
@@ -15,6 +13,7 @@ import {
   type DatosVariante,
   type VarianteAdmin,
 } from "@/api/adminCatalogo"
+import { useFiltrosUrl } from "@/lib/useFiltrosUrl"
 import { useMutacionUnica } from "@/lib/useMutacionUnica"
 
 import {
@@ -33,17 +32,8 @@ export const useProductosAdmin = (filtros: FiltrosProductos) =>
     networkMode: "always",
   })
 
-/** Los filtros viven en la URL. Cambiar uno cambia los resultados, por eso vuelve a la primera página. */
-export function useFiltrosProductos() {
-  const [params, setParams] = useSearchParams()
-  const filtros = useMemo(() => leerFiltrosProductos(params), [params])
-
-  return {
-    filtros,
-    cambiar: (cambios: Partial<FiltrosProductos>) =>
-      setParams(escribirFiltrosProductos({ ...filtros, page: 1, ...cambios })),
-  }
-}
+export const useFiltrosProductos = () =>
+  useFiltrosUrl(leerFiltrosProductos, escribirFiltrosProductos)
 
 export const useProductoAdmin = (idProducto: number | null) =>
   useQuery({

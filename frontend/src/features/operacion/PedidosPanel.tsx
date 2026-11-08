@@ -10,10 +10,12 @@ import { InsigniaEstado } from "@/components/comunes/InsigniaEstado"
 import { Button } from "@/components/ui/button"
 import { datosVigentes } from "@/lib/datosVigentes"
 import { formatearFecha, formatearPrecio } from "@/lib/formato"
+import { ordenMostrado } from "@/lib/ordenUrl"
 
 import {
   escribirFiltrosOperacion,
   hayFiltros,
+  ORDEN_INICIAL_PEDIDOS,
   PEDIDOS_POR_PAGINA,
   type OrdenPedidos,
 } from "./filtrosOperacion"
@@ -149,10 +151,7 @@ export function PedidosPanel() {
           page={datos?.page ?? filtros.page}
           pageSize={datos?.pageSize ?? PEDIDOS_POR_PAGINA}
           total={datos?.total ?? 0}
-          orden={{
-            columna: filtros.sort ?? "creadoEn",
-            direccion: filtros.order ?? "desc",
-          }}
+          orden={ordenMostrado(filtros, ORDEN_INICIAL_PEDIDOS)}
           alOrdenar={(columna, order) =>
             cambiar({ sort: columna as OrdenPedidos, order })
           }

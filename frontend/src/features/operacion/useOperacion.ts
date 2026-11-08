@@ -3,8 +3,6 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query"
-import { useMemo } from "react"
-import { useSearchParams } from "react-router"
 
 import {
   cambiarEstadoPedido,
@@ -14,7 +12,7 @@ import {
   type EstadoPedido,
 } from "@/api/pedidos"
 import { useRefrescarCatalogo } from "@/features/admin/useRefrescarCatalogo"
-import { soloOrden } from "@/lib/ordenUrl"
+import { useFiltrosUrl } from "@/lib/useFiltrosUrl"
 import { useMutacionUnica } from "@/lib/useMutacionUnica"
 
 import {
@@ -69,16 +67,5 @@ export function useRegistrarDevolucion(idPedido: number) {
   })
 }
 
-/** Los filtros viven en la URL. Cambiar uno cambia los resultados, por eso vuelve a la primera página. */
-export function useFiltrosOperacion() {
-  const [params, setParams] = useSearchParams()
-  const filtros = useMemo(() => leerFiltrosOperacion(params), [params])
-
-  return {
-    filtros,
-    cambiar: (cambios: Partial<FiltrosOperacion>) =>
-      setParams(escribirFiltrosOperacion({ ...filtros, page: 1, ...cambios })),
-    limpiar: () =>
-      setParams(escribirFiltrosOperacion({ ...soloOrden(filtros), page: 1 })),
-  }
-}
+export const useFiltrosOperacion = () =>
+  useFiltrosUrl(leerFiltrosOperacion, escribirFiltrosOperacion)

@@ -22,9 +22,13 @@ import {
 } from "@/components/ui/dialog"
 import { datosVigentes } from "@/lib/datosVigentes"
 import { formatearFecha } from "@/lib/formato"
-import { hayFiltros } from "@/lib/ordenUrl"
+import { hayFiltros, ordenMostrado } from "@/lib/ordenUrl"
 
-import { type OrdenBitacora, REGISTROS_POR_PAGINA } from "./filtrosBitacora"
+import {
+  ORDEN_INICIAL_BITACORA,
+  type OrdenBitacora,
+  REGISTROS_POR_PAGINA,
+} from "./filtrosBitacora"
 import { useBitacora, useFiltrosBitacora } from "./useBitacora"
 
 const NOMBRE_MODULO: Record<ModuloBitacora, string> = {
@@ -184,10 +188,7 @@ export function Bitacora() {
           page={datos?.page ?? filtros.page}
           pageSize={datos?.pageSize ?? REGISTROS_POR_PAGINA}
           total={datos?.total ?? 0}
-          orden={{
-            columna: filtros.sort ?? "fecha",
-            direccion: filtros.order ?? "desc",
-          }}
+          orden={ordenMostrado(filtros, ORDEN_INICIAL_BITACORA)}
           alOrdenar={(columna, order) =>
             cambiar({ sort: columna as OrdenBitacora, order })
           }

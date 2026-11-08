@@ -43,9 +43,9 @@ export function esquemaDevolucion(lineas: LineaDevolvible[]) {
           })
         )
         if (invalidas.length === 0 && !cantidades.some(Number)) {
+          // Es de todo el pedido, no de una línea.
           ctx.addIssue({
             code: "custom",
-            path: [0],
             message: "Indica al menos una unidad",
           })
         }

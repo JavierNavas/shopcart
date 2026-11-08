@@ -2,10 +2,14 @@ import type { CarritoAbandonado, Periodo } from "@/api/reportes"
 import { DataTable, type Columna } from "@/components/comunes/DataTable"
 import { FiltroOpciones } from "@/components/comunes/FiltroOpciones"
 import { formatearFecha, formatearPrecio } from "@/lib/formato"
-import type { Direccion } from "@/lib/ordenUrl"
+import { ordenMostrado, type Direccion } from "@/lib/ordenUrl"
 
 import { ContenidoReporte } from "./ContenidoReporte"
-import { HORAS_DE_ABANDONO, type OrdenCarritos } from "./filtrosDashboard"
+import {
+  HORAS_DE_ABANDONO,
+  ORDEN_INICIAL_CARRITOS,
+  type OrdenCarritos,
+} from "./filtrosDashboard"
 import { Seccion } from "./Seccion"
 import { useCarritosAbandonados } from "./useDashboard"
 
@@ -124,10 +128,7 @@ export function CarritosAbandonados({
             page={datos.page}
             pageSize={datos.pageSize}
             total={datos.total}
-            orden={{
-              columna: sort ?? "ultimaActividadEn",
-              direccion: order ?? "desc",
-            }}
+            orden={ordenMostrado({ sort, order }, ORDEN_INICIAL_CARRITOS)}
             alOrdenar={(columna, direccion) =>
               alOrdenar(columna as OrdenCarritos, direccion)
             }

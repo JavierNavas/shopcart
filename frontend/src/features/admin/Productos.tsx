@@ -17,9 +17,14 @@ import {
 } from "@/components/ui/select"
 import { datosVigentes } from "@/lib/datosVigentes"
 import { formatearFecha, formatearPrecio } from "@/lib/formato"
+import { ordenMostrado } from "@/lib/ordenUrl"
 
 import { EliminarProducto } from "./EliminarProducto"
-import { PRODUCTOS_POR_PAGINA, type FiltrosProductos } from "./filtrosProductos"
+import {
+  ORDEN_INICIAL_PRODUCTOS,
+  PRODUCTOS_POR_PAGINA,
+  type OrdenProductos,
+} from "./filtrosProductos"
 import { useCategoriasAdmin } from "./useCategoriasAdmin"
 import { useFiltrosProductos, useProductosAdmin } from "./useProductosAdmin"
 
@@ -181,10 +186,10 @@ export function Productos() {
           page={filtros.page}
           pageSize={PRODUCTOS_POR_PAGINA}
           total={datos?.total ?? 0}
-          orden={{ columna: filtros.sort, direccion: filtros.order }}
+          orden={ordenMostrado(filtros, ORDEN_INICIAL_PRODUCTOS)}
           alCambiarPagina={(page) => cambiar({ page })}
           alOrdenar={(columna, order) =>
-            cambiar({ sort: columna as FiltrosProductos["sort"], order })
+            cambiar({ sort: columna as OrdenProductos, order })
           }
           error={datos ? undefined : productos.error}
           reintentar={() => void productos.refetch()}

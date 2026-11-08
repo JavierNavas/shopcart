@@ -37,6 +37,14 @@ describe("diálogo de devolución", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Guardar devolución" }))
     await screen.findByText("Indica al menos una unidad")
+    // El aviso es de todo el pedido: ninguna línea queda marcada como inválida,
+    // pero el foco va a la primera y cada línea apunta al aviso.
+    const primera = screen.getByLabelText(/Unidades de Camisa/)
+    expect(primera.getAttribute("aria-invalid")).not.toBe("true")
+    await waitFor(() => expect(document.activeElement).toBe(primera))
+    const aviso = screen.getByText("Indica al menos una unidad")
+    expect(aviso.id).not.toBe("")
+    expect(primera.getAttribute("aria-describedby")).toContain(aviso.id)
 
     fireEvent.change(screen.getByLabelText(/Unidades de Pantalón/), {
       target: { value: "1" },

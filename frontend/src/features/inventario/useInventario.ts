@@ -1,6 +1,4 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { useMemo } from "react"
-import { useSearchParams } from "react-router"
 
 import {
   listarExistencias,
@@ -14,6 +12,7 @@ import {
   CLAVE_INVENTARIO as CLAVE,
   useRefrescarCatalogo,
 } from "@/features/admin/useRefrescarCatalogo"
+import { useFiltrosUrl } from "@/lib/useFiltrosUrl"
 import { useMutacionUnica } from "@/lib/useMutacionUnica"
 
 import { MOVIMIENTOS_POR_PAGINA } from "./filtrosKardex"
@@ -33,17 +32,8 @@ export const useExistencias = (filtros: FiltrosInventario) =>
     networkMode: "always",
   })
 
-/** Los filtros viven en la URL. Cambiar uno cambia los resultados, por eso vuelve a la primera página. */
-export function useFiltrosInventario() {
-  const [params, setParams] = useSearchParams()
-  const filtros = useMemo(() => leerFiltrosInventario(params), [params])
-
-  return {
-    filtros,
-    cambiar: (cambios: Partial<FiltrosInventario>) =>
-      setParams(escribirFiltrosInventario({ ...filtros, page: 1, ...cambios })),
-  }
-}
+export const useFiltrosInventario = () =>
+  useFiltrosUrl(leerFiltrosInventario, escribirFiltrosInventario)
 
 export const useKardex = (idVariante: number | null, page: number) =>
   useQuery({

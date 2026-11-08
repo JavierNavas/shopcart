@@ -1,9 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { useMemo } from "react"
-import { useSearchParams } from "react-router"
 
 import { listarBitacora } from "@/api/bitacora"
-import { soloOrden } from "@/lib/ordenUrl"
+import { useFiltrosUrl } from "@/lib/useFiltrosUrl"
 
 import {
   aConsultaBitacora,
@@ -22,16 +20,5 @@ export const useBitacora = (filtros: FiltrosBitacora) =>
     networkMode: "always",
   })
 
-/** Los filtros viven en la URL. Cambiar uno cambia los resultados, por eso vuelve a la primera página. */
-export function useFiltrosBitacora() {
-  const [params, setParams] = useSearchParams()
-  const filtros = useMemo(() => leerFiltrosBitacora(params), [params])
-
-  return {
-    filtros,
-    cambiar: (cambios: Partial<FiltrosBitacora>) =>
-      setParams(escribirFiltrosBitacora({ ...filtros, page: 1, ...cambios })),
-    limpiar: () =>
-      setParams(escribirFiltrosBitacora({ ...soloOrden(filtros), page: 1 })),
-  }
-}
+export const useFiltrosBitacora = () =>
+  useFiltrosUrl(leerFiltrosBitacora, escribirFiltrosBitacora)

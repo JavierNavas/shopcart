@@ -3,8 +3,6 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query"
-import { useMemo } from "react"
-import { useSearchParams } from "react-router"
 
 import {
   actualizarCupon,
@@ -14,6 +12,7 @@ import {
   type Cupon,
   type DatosCupon,
 } from "@/api/cupones"
+import { useFiltrosUrl } from "@/lib/useFiltrosUrl"
 import { useMutacionUnica } from "@/lib/useMutacionUnica"
 
 import {
@@ -33,17 +32,8 @@ export const useCupones = (filtros: FiltrosCupones) =>
     networkMode: "always",
   })
 
-/** Los filtros viven en la URL. Cambiar uno cambia los resultados, por eso vuelve a la primera página. */
-export function useFiltrosCupones() {
-  const [params, setParams] = useSearchParams()
-  const filtros = useMemo(() => leerFiltrosCupones(params), [params])
-
-  return {
-    filtros,
-    cambiar: (cambios: Partial<FiltrosCupones>) =>
-      setParams(escribirFiltrosCupones({ ...filtros, page: 1, ...cambios })),
-  }
-}
+export const useFiltrosCupones = () =>
+  useFiltrosUrl(leerFiltrosCupones, escribirFiltrosCupones)
 
 function useRefrescarCupones() {
   const consultas = useQueryClient()

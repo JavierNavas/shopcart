@@ -18,6 +18,12 @@ export const REGISTROS_POR_PAGINA = 20
 const CAMPOS_ORDEN = ["fecha", "modulo", "accion"] as const
 export type OrdenBitacora = (typeof CAMPOS_ORDEN)[number]
 
+/** Orden que aplica el API cuando la URL no trae uno. */
+export const ORDEN_INICIAL_BITACORA: Required<Orden<OrdenBitacora>> = {
+  sort: "fecha",
+  order: "desc",
+}
+
 export interface FiltrosBitacora extends Orden<OrdenBitacora> {
   modulo?: ModuloBitacora
   accion?: AccionBitacora
