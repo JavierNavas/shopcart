@@ -1,10 +1,14 @@
+import { readFile } from "node:fs/promises"
+
 import {
   expect,
   test,
+  type Download,
   type Page,
   type Response,
   type Route,
 } from "@playwright/test"
+import { strFromU8, unzipSync } from "fflate"
 
 import { ADMIN, CLIENTE, entrar, OPERADOR } from "./ayudas"
 
@@ -564,4 +568,70 @@ test.describe("dashboard", etiqueta, () => {
       expect(sobra).toBeLessThanOrEqual(0)
     })
   }
+})
+
+test.describe("exportar a Excel", etiqueta, () => {
+  const exportar = (page: Page) =>
+    page.getByRole("button", { name: "Exportar a Excel" })
+
+  /** El .xlsx es un zip: se abre y se devuelve el texto de cada archivo interno. */
+  async function leerLibro(descarga: Download) {
+    const archivos = unzipSync(
+      new Uint8Array(await readFile(await descarga.path()))
+    )
+    return (nombre: string) => strFromU8(archivos[nombre])
+  }
+
+  test("S1: descarga el periodo elegido con una hoja por sección", async ({
+    page,
+  }) => {
+    await simular(page)
+    await abrir(
+      page,
+      `${ruta}?desde=2026-10-01&hasta=2026-10-31&agrupacion=SEMANA`
+    )
+
+    const [descarga] = await Promise.all([
+      page.waitForEvent("download"),
+      exportar(page).click(),
+    ])
+
+    expect(descarga.suggestedFilename()).toBe(
+      "reporte-ventas-2026-10-01-a-2026-10-31.xlsx"
+    )
+    const libro = await leerLibro(descarga)
+    for (const hoja of [
+      "Resumen",
+      "Ventas por periodo",
+      "Por categoría",
+      "Top productos",
+    ]) {
+      expect(libro("xl/workbook.xml")).toContain(`name="${hoja}"`)
+    }
+    // Los textos de las celdas viajan en sharedStrings; los montos, como números.
+    expect(libro("xl/sharedStrings.xml")).toContain("Bota Rhino")
+    expect(libro("xl/sharedStrings.xml")).toContain("Semana")
+    expect(libro("xl/worksheets/sheet1.xml")).toContain("<v>2249.5</v>")
+  })
+
+  test("S5: si falla una consulta lo avisa y deja volver a intentar", async ({
+    page,
+  }) => {
+    await simular(page)
+    await abrir(page)
+    await expect(tarjeta(page, "Pedidos")).toContainText("12")
+    await page.route(`${API}top-productos*`, (peticion) =>
+      peticion.fulfill({ status: 503, json: { error: { message: "Caído" } } })
+    )
+    // Lo ya cargado está en caché: forzar que la exportación vuelva a pedir.
+    await page.goto(`${ruta}?desde=2026-09-01&hasta=2026-09-30`)
+    await expect(
+      page.getByRole("heading", { name: "Panel", level: 1 })
+    ).toBeVisible()
+
+    await exportar(page).click()
+
+    await expect(page.getByText("No se pudo exportar el reporte")).toBeVisible()
+    await expect(exportar(page)).toBeEnabled()
+  })
 })

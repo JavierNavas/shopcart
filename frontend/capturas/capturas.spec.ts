@@ -27,7 +27,7 @@ const ANCHOS = { escritorio: 1440, movil: 390 } as const
 async function capturar(page: Page, nombre: string) {
   await page.waitForLoadState("networkidle")
   // Los avisos emergentes tapan contenido: se espera a que se cierren.
-  await expect(page.locator("[data-sonner-toast]")).toHaveCount(0, {
+  await expect(page.locator('[data-slot="toast"]')).toHaveCount(0, {
     timeout: 15_000,
   })
   // Gráficas y diálogos terminan su animación de entrada.
