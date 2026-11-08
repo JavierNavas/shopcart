@@ -1,13 +1,18 @@
+import { FileSpreadsheet } from "lucide-react"
+
+import { mensajeDeError } from "@/api/errores"
 import { AGRUPACIONES, type Agrupacion } from "@/api/reportes"
 import { CampoFecha } from "@/components/comunes/CampoFecha"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import { toast } from "@/components/ui/toast"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 
 import { CarritosAbandonados } from "./CarritosAbandonados"
 import { problemaDelPeriodo } from "./filtrosDashboard"
 import { TarjetasResumen } from "./TarjetasResumen"
 import { TopProductos } from "./TopProductos"
-import { useFiltrosDashboard } from "./useDashboard"
+import { useExportarExcel, useFiltrosDashboard } from "./useDashboard"
 import { VentasPorCategoria } from "./VentasPorCategoria"
 import { VentasPorPeriodo } from "./VentasPorPeriodo"
 
@@ -20,6 +25,7 @@ const ETIQUETAS: Record<Agrupacion, string> = {
 export function Dashboard() {
   const { filtros, periodo, cambiar } = useFiltrosDashboard()
   const problema = problemaDelPeriodo(periodo)
+  const exportacion = useExportarExcel(periodo, filtros.agrupacion)
 
   return (
     <div className="flex flex-col gap-4">
@@ -59,6 +65,24 @@ export function Dashboard() {
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
+        <Button
+          variant="outline"
+          className="sm:ml-auto"
+          disabled={Boolean(problema) || exportacion.isPending}
+          onClick={() =>
+            exportacion.mutate(undefined, {
+              onError: (error) =>
+                toast.add({
+                  title: "No se pudo exportar el reporte",
+                  description: mensajeDeError(error),
+                  type: "error",
+                }),
+            })
+          }
+        >
+          <FileSpreadsheet data-icon="inline-start" />
+          {exportacion.isPending ? "Exportando…" : "Exportar a Excel"}
+        </Button>
       </div>
 
       {problema ? (

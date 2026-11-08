@@ -130,7 +130,11 @@ export const nombreDelArchivo = ({ desde, hasta }: Periodo) =>
   `reporte-ventas-${desde}-a-${hasta}.xlsx`
 
 /** La librería se descarga solo al exportar: quien abre el panel no la paga. */
-export async function descargarExcel(datos: DatosExportacion) {
+export async function descargarExcel(
+  datos: DatosExportacion,
+  periodo: Periodo
+) {
   const { default: escribirExcel } = await import("write-excel-file/browser")
-  await escribirExcel(armarHojas(datos)).toFile(nombreDelArchivo(datos.resumen))
+  // El nombre lleva el periodo elegido en pantalla.
+  await escribirExcel(armarHojas(datos)).toFile(nombreDelArchivo(periodo))
 }
