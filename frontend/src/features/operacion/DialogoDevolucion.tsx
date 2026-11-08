@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { FieldGroup } from "@/components/ui/field"
+import { FieldError, FieldGroup } from "@/components/ui/field"
 
 import {
   esquemaDevolucion,
@@ -42,6 +42,9 @@ function FormDevolucion({ lineas, ocupado, alCerrar, alGuardar }: Form) {
     defaultValues: { motivo: "", cantidades: devolvibles.map(() => "") },
   })
 
+  const sinUnidades =
+    errors.cantidades?.message ?? errors.cantidades?.root?.message
+
   const devolverTodo = () => {
     devolvibles.forEach((linea, indice) =>
       setValue(`cantidades.${indice}`, String(restanteDe(linea)))
@@ -60,11 +63,12 @@ function FormDevolucion({ lineas, ocupado, alCerrar, alGuardar }: Form) {
             autoComplete="off"
             error={errors.cantidades?.[indice]}
             {...register(`cantidades.${indice}`, {
-              // El aviso «al menos una unidad» vive en la primera línea, pero depende de todas.
-              deps: ["cantidades.0"],
+              // El aviso «al menos una unidad» depende de todas las líneas.
+              deps: ["cantidades"],
             })}
           />
         ))}
+        {sinUnidades && <FieldError>{sinUnidades}</FieldError>}
         <Button
           type="button"
           variant="outline"
