@@ -1,4 +1,9 @@
-import { hashKey, useQuery } from "@tanstack/react-query"
+import {
+  hashKey,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
 import { useEffect, useMemo, useState } from "react"
 import { useSearchParams } from "react-router"
 
@@ -13,6 +18,7 @@ import {
 } from "@/api/reportes"
 import { fechaDeHoy } from "@/lib/fechasFiltro"
 
+import { descargarExcel } from "./exportarExcel"
 import {
   CARRITOS_POR_PAGINA,
   escribirFiltrosDashboard,
@@ -26,33 +32,62 @@ const CLAVE = ["reportes"]
 // Sin datos de relleno: bajo las fechas nuevas parecerían ser de ese periodo.
 const opciones = { networkMode: "always" } as const
 
+// Las mismas consultas sirven a la pantalla y a la exportación: lo ya cargado sale de la caché.
+const consultaResumen = (periodo: Periodo) => ({
+  ...opciones,
+  queryKey: [...CLAVE, "resumen", periodo],
+  queryFn: () => obtenerResumen(periodo),
+})
+
+const consultaVentas = (periodo: Periodo, agrupacion: Agrupacion) => ({
+  ...opciones,
+  queryKey: [...CLAVE, "ventas", periodo, agrupacion],
+  queryFn: () => listarVentas(periodo, agrupacion),
+})
+
+const consultaCategorias = (periodo: Periodo) => ({
+  ...opciones,
+  queryKey: [...CLAVE, "categorias", periodo],
+  queryFn: () => listarVentasPorCategoria(periodo),
+})
+
+const consultaTop = (periodo: Periodo) => ({
+  ...opciones,
+  queryKey: [...CLAVE, "top", periodo],
+  queryFn: () => listarTopProductos(periodo),
+})
+
 export const useResumen = (periodo: Periodo) =>
-  useQuery({
-    ...opciones,
-    queryKey: [...CLAVE, "resumen", periodo],
-    queryFn: () => obtenerResumen(periodo),
-  })
+  useQuery(consultaResumen(periodo))
 
 export const useVentas = (periodo: Periodo, agrupacion: Agrupacion) =>
-  useQuery({
-    ...opciones,
-    queryKey: [...CLAVE, "ventas", periodo, agrupacion],
-    queryFn: () => listarVentas(periodo, agrupacion),
-  })
+  useQuery(consultaVentas(periodo, agrupacion))
 
 export const useVentasPorCategoria = (periodo: Periodo) =>
-  useQuery({
-    ...opciones,
-    queryKey: [...CLAVE, "categorias", periodo],
-    queryFn: () => listarVentasPorCategoria(periodo),
-  })
+  useQuery(consultaCategorias(periodo))
 
 export const useTopProductos = (periodo: Periodo) =>
-  useQuery({
-    ...opciones,
-    queryKey: [...CLAVE, "top", periodo],
-    queryFn: () => listarTopProductos(periodo),
+  useQuery(consultaTop(periodo))
+
+/** Descarga el panel en Excel con el mismo periodo y agrupación que se ven en pantalla. */
+export function useExportarExcel(periodo: Periodo, agrupacion: Agrupacion) {
+  const consultas = useQueryClient()
+
+  return useMutation({
+    mutationFn: async () => {
+      const [resumen, ventas, categorias, top] = await Promise.all([
+        consultas.fetchQuery(consultaResumen(periodo)),
+        consultas.fetchQuery(consultaVentas(periodo, agrupacion)),
+        consultas.fetchQuery(consultaCategorias(periodo)),
+        consultas.fetchQuery(consultaTop(periodo)),
+      ])
+      await descargarExcel(
+        { resumen, ventas, categorias, top, agrupacion },
+        periodo
+      )
+    },
   })
+}
 
 export const useCarritosAbandonados = (
   periodo: Periodo,

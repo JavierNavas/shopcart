@@ -129,7 +129,7 @@ avanza el estado, cancela o registra una devolución por línea. **Inventario** 
 y muestra el kardex de cada variante.
 
 **Como administrador** (`admin@shopcart.gt`): además de lo anterior, el **Panel** con ventas por día,
-semana o mes, ventas por categoría, top 10 y carritos abandonados; **Productos** y **Categorías**;
+semana o mes, ventas por categoría, top 10 y carritos abandonados, y **Exportar a Excel**; **Productos** y **Categorías**;
 **Cupones**; **Usuarios** (crear personal, cambiar rol, desactivar) y la **Bitácora** con el valor anterior
 y el nuevo de cada cambio.
 
@@ -164,9 +164,9 @@ Para no correr todo en cada cambio, `scripts/pruebas.sh` elige las pruebas segú
 Si cambia un archivo crítico (tablas, permisos, sesión, Docker, dependencias) o uno sin regla, corre todo.
 
 **Frontend:** `docker compose --profile dev run --rm dev npm --prefix frontend run verificar` corre tipos,
-ESLint (que también impide llamar al API desde un componente) y 341 pruebas unitarias con Vitest.
+ESLint (que también impide llamar al API desde un componente) y 348 pruebas unitarias con Vitest.
 
-**Navegador:** 452 pruebas de Playwright recorren la tienda y el panel como un usuario real: compra
+**Navegador:** 454 pruebas de Playwright recorren la tienda y el panel como un usuario real: compra
 completa, pago repetido sin cobro doble, dos pestañas con la misma sesión, permisos por URL, filtros que
 sobreviven a recargar, estados de carga, vacío y error, y todas las pantallas a 1440, 820 y 390 px. Las
 partes de sesión también corren en WebKit (Safari). Usan su propio contenedor (perfil `e2e`) con un API,
@@ -253,6 +253,7 @@ solo compra no baja su código.
 | React Hook Form · zod | Formularios | Validación con los mismos tipos; los errores del API se muestran en su campo |
 | shadcn/ui (Base UI) · Tailwind CSS 4 | Componentes y estilos | Accesibles (teclado, lector de pantalla) y con el código en el repositorio |
 | Recharts | Gráficas del dashboard | Gráficas en SVG con tabla equivalente para quien no ve la gráfica |
+| write-excel-file | Exportar el panel a Excel | Pequeña (una dependencia) y mantenida; se carga solo al exportar |
 | Vitest · Testing Library · Playwright | Pruebas | Unitarias de hooks y formularios; Playwright en Chromium y WebKit dentro de Docker |
 
 **Migraciones:** `database/migrate.sh` aplica `database/scripts/` y `database/seeds/` en orden y guarda
@@ -422,6 +423,11 @@ Posturas tomadas donde el enunciado deja la decisión abierta.
 - **Rate limiting en los endpoints de autenticación** (extra del enunciado): registro, login y renovación
   aceptan 10 peticiones por minuto por IP (`RATE_LIMIT_AUTH_MAX`); después responden 429. Además, 4
   intentos fallidos bloquean la cuenta 1 hora. Probado en `tests/api/auth.test.ts`.
+- **Exportación de reportes a Excel** (extra del enunciado): en el Panel, **Exportar a Excel** descarga
+  `reporte-ventas-<desde>-a-<hasta>.xlsx` con cuatro hojas (resumen, ventas por periodo con la agrupación
+  elegida, ventas por categoría y top 10). Los montos salen del API tal cual y quedan como números con
+  formato, listos para sumar o graficar en Excel. La librería (`write-excel-file`) se descarga solo al
+  exportar. Probado abriendo el archivo descargado en `e2e/dashboard.spec.ts`.
 
 ### Limitaciones conocidas y mejoras posibles
 
@@ -433,7 +439,6 @@ Posturas tomadas donde el enunciado deja la decisión abierta.
   revocan al instante). Mejora: lista de revocación o tokens más cortos.
 - **Orden en el servidor con dos estilos:** Usuarios y Catálogo traducen el orden con un esquema distinto
   al de los demás módulos; el resultado es el mismo.
-- **Exportar a Excel** del dashboard no se hizo (era opcional).
 
 ---
 
