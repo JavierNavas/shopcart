@@ -1,4 +1,4 @@
-import { lazy, type ReactNode } from "react"
+import { lazy, type ComponentType, type ReactNode } from "react"
 import { createBrowserRouter, Navigate } from "react-router"
 
 import { OPCIONES_PANEL, rutaInicial } from "@/auth/roles"
@@ -22,59 +22,59 @@ import { Detalle } from "@/features/tienda/Detalle"
 import { Portada } from "@/features/tienda/Portada"
 
 // El panel va en bloques aparte: quien solo compra no descarga su código.
-const Categorias = lazy(() =>
-  import("@/features/admin/Categorias").then((m) => ({ default: m.Categorias }))
+function diferida<Modulo, Nombre extends keyof Modulo>(
+  cargar: () => Promise<Modulo>,
+  nombre: Nombre
+) {
+  return lazy(() =>
+    cargar().then((m) => ({ default: m[nombre] as ComponentType }))
+  )
+}
+
+const Categorias = diferida(
+  () => import("@/features/admin/Categorias"),
+  "Categorias"
 )
-const ProductoEditar = lazy(() =>
-  import("@/features/admin/ProductoEditar").then((m) => ({
-    default: m.ProductoEditar,
-  }))
+const ProductoEditar = diferida(
+  () => import("@/features/admin/ProductoEditar"),
+  "ProductoEditar"
 )
-const ProductoNuevo = lazy(() =>
-  import("@/features/admin/ProductoNuevo").then((m) => ({
-    default: m.ProductoNuevo,
-  }))
+const ProductoNuevo = diferida(
+  () => import("@/features/admin/ProductoNuevo"),
+  "ProductoNuevo"
 )
-const Productos = lazy(() =>
-  import("@/features/admin/Productos").then((m) => ({ default: m.Productos }))
+const Productos = diferida(
+  () => import("@/features/admin/Productos"),
+  "Productos"
 )
-const Inventario = lazy(() =>
-  import("@/features/inventario/Inventario").then((m) => ({
-    default: m.Inventario,
-  }))
+const Inventario = diferida(
+  () => import("@/features/inventario/Inventario"),
+  "Inventario"
 )
-const Kardex = lazy(() =>
-  import("@/features/inventario/Kardex").then((m) => ({ default: m.Kardex }))
+const Kardex = diferida(() => import("@/features/inventario/Kardex"), "Kardex")
+const Bitacora = diferida(
+  () => import("@/features/administracion/Bitacora"),
+  "Bitacora"
 )
-const Bitacora = lazy(() =>
-  import("@/features/administracion/Bitacora").then((m) => ({
-    default: m.Bitacora,
-  }))
+const Cupones = diferida(
+  () => import("@/features/administracion/Cupones"),
+  "Cupones"
 )
-const Cupones = lazy(() =>
-  import("@/features/administracion/Cupones").then((m) => ({
-    default: m.Cupones,
-  }))
+const Usuarios = diferida(
+  () => import("@/features/administracion/Usuarios"),
+  "Usuarios"
 )
-const Usuarios = lazy(() =>
-  import("@/features/administracion/Usuarios").then((m) => ({
-    default: m.Usuarios,
-  }))
+const Dashboard = diferida(
+  () => import("@/features/dashboard/Dashboard"),
+  "Dashboard"
 )
-const Dashboard = lazy(() =>
-  import("@/features/dashboard/Dashboard").then((m) => ({
-    default: m.Dashboard,
-  }))
+const DetalleOperacion = diferida(
+  () => import("@/features/operacion/DetalleOperacion"),
+  "DetalleOperacion"
 )
-const DetalleOperacion = lazy(() =>
-  import("@/features/operacion/DetalleOperacion").then((m) => ({
-    default: m.DetalleOperacion,
-  }))
-)
-const PedidosPanel = lazy(() =>
-  import("@/features/operacion/PedidosPanel").then((m) => ({
-    default: m.PedidosPanel,
-  }))
+const PedidosPanel = diferida(
+  () => import("@/features/operacion/PedidosPanel"),
+  "PedidosPanel"
 )
 
 const [, ...pantallas] = OPCIONES_PANEL
@@ -87,6 +87,18 @@ const PANTALLAS: Record<string, ReactNode> = {
   "/panel/pedidos": <PedidosPanel />,
   "/panel/usuarios": <Usuarios />,
   "/panel/productos": <Productos />,
+}
+
+// Las subrutas heredan los roles de su pantalla en OPCIONES_PANEL: no se repiten aquí.
+const SUBRUTAS: Record<string, { path: string; element: ReactNode }[]> = {
+  "/panel/productos": [
+    { path: "panel/productos/nuevo", element: <ProductoNuevo /> },
+    { path: "panel/productos/:id", element: <ProductoEditar /> },
+  ],
+  "/panel/inventario": [{ path: "panel/inventario/:id", element: <Kardex /> }],
+  "/panel/pedidos": [
+    { path: "panel/pedidos/:id", element: <DetalleOperacion /> },
+  ],
 }
 
 // El dashboard es solo del administrador; el operador entra directo a sus pedidos.
@@ -139,22 +151,9 @@ export const rutas = createBrowserRouter([
                 path: ruta,
                 element: PANTALLAS[ruta] ?? <EnConstruccion titulo={titulo} />,
               },
+              ...(SUBRUTAS[ruta] ?? []),
             ],
           })),
-          {
-            element: <RutaProtegida roles={["ADMIN"]} />,
-            children: [
-              { path: "panel/productos/nuevo", element: <ProductoNuevo /> },
-              { path: "panel/productos/:id", element: <ProductoEditar /> },
-            ],
-          },
-          {
-            element: <RutaProtegida roles={["ADMIN", "OPERADOR"]} />,
-            children: [
-              { path: "panel/inventario/:id", element: <Kardex /> },
-              { path: "panel/pedidos/:id", element: <DetalleOperacion /> },
-            ],
-          },
         ],
       },
     ],
