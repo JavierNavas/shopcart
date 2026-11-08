@@ -4,14 +4,15 @@ import {
   aConsultaProductos,
   escribirFiltrosProductos,
   leerFiltrosProductos,
+  ORDEN_INICIAL_PRODUCTOS,
 } from "./filtrosProductos"
 
 const leer = (texto: string) => leerFiltrosProductos(new URLSearchParams(texto))
 
-const INICIAL = { sort: "nombre", order: "asc", page: 1 }
+const INICIAL = { page: 1 }
 
 describe("filtros de productos del panel", () => {
-  it("sin parámetros ordena por nombre en la primera página", () => {
+  it("sin parámetros deja el orden inicial del listado, en la primera página", () => {
     expect(leer("")).toEqual(INICIAL)
   })
 
@@ -30,6 +31,8 @@ describe("filtros de productos del panel", () => {
     "categoria=0",
     "sort=inventado",
     "order=x",
+    "sort=precio",
+    "order=desc",
     "page=abc",
     "q=%20%20",
   ])("ignora un valor inválido: %s", (texto) => {
@@ -38,6 +41,10 @@ describe("filtros de productos del panel", () => {
 
   it("no escribe los valores por defecto", () => {
     expect(escribirFiltrosProductos(leer("")).toString()).toBe("")
+  })
+
+  it("el orden inicial es por nombre ascendente", () => {
+    expect(ORDEN_INICIAL_PRODUCTOS).toEqual({ sort: "nombre", order: "asc" })
   })
 
   it("escribir y leer devuelve lo mismo", () => {

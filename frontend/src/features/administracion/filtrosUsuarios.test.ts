@@ -4,14 +4,15 @@ import {
   aConsultaUsuarios,
   escribirFiltrosUsuarios,
   leerFiltrosUsuarios,
+  ORDEN_INICIAL_USUARIOS,
   USUARIOS_POR_PAGINA,
 } from "./filtrosUsuarios"
 
 const leer = (texto: string) => leerFiltrosUsuarios(new URLSearchParams(texto))
-const BASE = { sort: "creadoEn", order: "desc", page: 1 }
+const BASE = { page: 1 }
 
 describe("filtros de usuarios", () => {
-  it("por omisión muestra los más recientes", () => {
+  it("por omisión deja el orden inicial del listado", () => {
     expect(leer("")).toEqual(BASE)
   })
 
@@ -28,17 +29,21 @@ describe("filtros de usuarios", () => {
     })
   })
 
+  it("el orden inicial muestra los más recientes", () => {
+    expect(ORDEN_INICIAL_USUARIOS).toEqual({ sort: "creadoEn", order: "desc" })
+  })
+
+  it("un campo sin dirección no ordena", () => {
+    expect(leer("sort=correo")).toEqual(BASE)
+  })
+
   it("ignora lo inválido", () => {
     expect(leer("rol=X&activo=quizas&sort=clave&order=x&page=0")).toEqual(BASE)
   })
 
   it("no escribe los valores por omisión", () => {
     expect(
-      escribirFiltrosUsuarios({
-        sort: "creadoEn",
-        order: "desc",
-        page: 1,
-      }).toString()
+      escribirFiltrosUsuarios({ page: 1 }).toString()
     ).toBe("")
   })
 
@@ -47,8 +52,6 @@ describe("filtros de usuarios", () => {
       leerFiltrosUsuarios(
         escribirFiltrosUsuarios({
           activo: false,
-          sort: "creadoEn",
-          order: "desc",
           page: 1,
         })
       ).activo
