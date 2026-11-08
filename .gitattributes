@@ -3,3 +3,6 @@
 *.sql linguist-language=TSQL linguist-detectable=true
 # Archivos generados que no son código del proyecto.
 backend/package-lock.json linguist-generated=true
+# Los scripts corren dentro de contenedores Linux: siempre LF, aunque se clone en Windows
+# con core.autocrlf=true (con CRLF, bash falla en `set -o pipefail` y la base no se crea).
+*.sh text eol=lf
