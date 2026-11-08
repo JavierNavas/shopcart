@@ -1,3 +1,4 @@
+import { env } from '../../config/env.js';
 import argon2 from 'argon2';
 import { AppError } from '../../errors/AppError.js';
 import type { CodigoRol } from '../../types/express.js';
@@ -96,6 +97,7 @@ export async function refrescar(refreshToken: string | undefined): Promise<Acces
     hashActual: hashRefreshToken(refreshToken),
     hashNuevo: nuevo.hash,
     expiraEn: nuevo.expiraEn,
+    graciaSegundos: env.REFRESH_GRACIA_SEGUNDOS,
   });
   return { ...firmarAccessToken(IDUsuario, CodigoRol), refreshToken: nuevo.token };
 }

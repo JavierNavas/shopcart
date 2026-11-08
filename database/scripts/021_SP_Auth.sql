@@ -158,7 +158,10 @@ GO
 CREATE OR ALTER PROCEDURE dbo.SP_Auth_RotarRefreshToken
     @HashTokenActual  BINARY(32),
     @HashTokenNuevo   BINARY(32),
-    @ExpiraEn         DATETIME2(3)
+    @ExpiraEn         DATETIME2(3),
+    -- Si el navegador nunca recibió la cookie nueva (recarga o corte durante el refresh), reenvía la anterior:
+    -- en esta ventana se acepta, pero solo si el reemplazo sigue sin usarse.
+    @GraciaSegundos   INT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -166,6 +169,8 @@ BEGIN
 
     DECLARE @IDRefreshToken BIGINT;
     DECLARE @IDRefreshTokenNuevo BIGINT;
+    DECLARE @IDRefreshTokenReemplazo BIGINT;
+    DECLARE @MotivoRevocacion VARCHAR(20);
     DECLARE @IDUsuario INT;
     DECLARE @Familia UNIQUEIDENTIFIER;
     DECLARE @Vence DATETIME2(3);
@@ -183,6 +188,8 @@ BEGIN
             @Familia = rt.Familia,
             @Vence = rt.ExpiraEn,
             @RevocadoEn = rt.RevocadoEn,
+            @MotivoRevocacion = rt.MotivoRevocacion,
+            @IDRefreshTokenReemplazo = rt.IDRefreshTokenReemplazo,
             @Activo = u.Activo,
             @CodigoRol = r.Codigo
         FROM dbo.RefreshTokens AS rt WITH (UPDLOCK, ROWLOCK)
@@ -194,6 +201,34 @@ BEGIN
             THROW 50110, 'REFRESH_INVALIDO|La sesión no es válida', 1;
 
         IF @RevocadoEn IS NOT NULL
+           AND @GraciaSegundos > 0
+           AND @MotivoRevocacion = 'ROTADO'
+           AND @Activo = 1
+           AND @RevocadoEn >= DATEADD(SECOND, -@GraciaSegundos, SYSUTCDATETIME())
+           AND @Vence > SYSUTCDATETIME()
+        BEGIN
+            -- El reemplazo solo se descarta si sigue sin usarse: de lo contrario, esto es un reúso real.
+            UPDATE dbo.RefreshTokens
+            SET RevocadoEn = SYSUTCDATETIME(),
+                MotivoRevocacion = 'ROTADO'
+            WHERE IDRefreshToken = @IDRefreshTokenReemplazo
+              AND RevocadoEn IS NULL;
+
+            IF @@ROWCOUNT = 1
+            BEGIN
+                INSERT INTO dbo.RefreshTokens (IDUsuario, HashToken, Familia, ExpiraEn)
+                VALUES (@IDUsuario, @HashTokenNuevo, @Familia, @ExpiraEn);
+
+                SET @IDRefreshTokenNuevo = SCOPE_IDENTITY();
+
+                -- RevocadoEn no cambia: la ventana no se alarga con cada intento.
+                UPDATE dbo.RefreshTokens
+                SET IDRefreshTokenReemplazo = @IDRefreshTokenNuevo
+                WHERE IDRefreshToken = @IDRefreshToken;
+            END
+        END
+
+        IF @RevocadoEn IS NOT NULL AND @IDRefreshTokenNuevo IS NULL
         BEGIN
             UPDATE dbo.RefreshTokens
             SET RevocadoEn = SYSUTCDATETIME(),
@@ -203,7 +238,7 @@ BEGIN
 
             SET @Reuso = 1;
         END
-        ELSE
+        ELSE IF @RevocadoEn IS NULL
         BEGIN
             IF @Vence <= SYSUTCDATETIME() OR @Activo = 0
                 THROW 50110, 'REFRESH_INVALIDO|La sesión no es válida', 1;

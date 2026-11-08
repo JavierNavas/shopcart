@@ -56,8 +56,12 @@ export const operaciones: Operacion[] = [
     descripcion: 'El código no cambia. El límite total no puede quedar por debajo de los usos actuales.',
     acceso,
     controlador: controlador.actualizar,
-    ejemplo: { ...ejemplo, activo: true },
-    respuestas: { 200: '`{ cupon }`', 404: NO_EXISTE },
+    ejemplo: { ...ejemplo, activo: true, versionEdicion: 1 },
+    respuestas: {
+      200: '`{ cupon }`',
+      404: NO_EXISTE,
+      409: 'Otra persona lo cambió antes (`EDICION_DESACTUALIZADA`): vuelva a leerlo',
+    },
   },
   {
     metodo: 'delete',

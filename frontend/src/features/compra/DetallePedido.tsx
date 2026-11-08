@@ -1,0 +1,113 @@
+import { ChevronLeft } from "lucide-react"
+import { Link, useParams } from "react-router"
+
+import { codigoDeError, mensajeDeError } from "@/api/errores"
+import type { PedidoDetalle } from "@/api/pedidos"
+import { Cargando } from "@/components/comunes/Cargando"
+import { EstadoError } from "@/components/comunes/EstadoError"
+import { EstadoVacio } from "@/components/comunes/EstadoVacio"
+import { InsigniaEstado } from "@/components/comunes/InsigniaEstado"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { buttonVariants } from "@/components/ui/button"
+import { entero, MAX_ID } from "@/features/tienda/filtros"
+import { clientePuedeCancelar } from "@/lib/estadosPedido"
+import { formatearFecha } from "@/lib/formato"
+
+import { CancelarPedido } from "./CancelarPedido"
+import { HistorialPedido, ProductosPedido } from "./PartesPedido"
+import { ResumenMontos } from "./ResumenMontos"
+import { TextoDireccion } from "./TextoDireccion"
+import { useCancelarPedido, usePedido } from "./usePedidos"
+
+const volverALaLista = (
+  <Link to="/mis-pedidos" className={buttonVariants({ variant: "outline" })}>
+    Ver mis pedidos
+  </Link>
+)
+
+function VistaPedido({ pedido }: { pedido: PedidoDetalle }) {
+  const cancelar = useCancelarPedido(pedido.idPedido)
+
+  return (
+    <div className="mx-auto grid max-w-5xl items-start gap-6 px-4 py-6 lg:grid-cols-[1fr_22rem]">
+      <div className="flex min-w-0 flex-col gap-5">
+        <div className="flex flex-col gap-1">
+          <Link
+            to="/mis-pedidos"
+            className="inline-flex items-center gap-1 self-start text-sm font-medium text-(--azul) underline-offset-4 hover:underline"
+          >
+            <ChevronLeft className="size-4" />
+            Mis pedidos
+          </Link>
+          <h1 className="font-heading text-3xl font-bold">
+            Pedido {pedido.numeroPedido}
+          </h1>
+          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <InsigniaEstado estado={pedido.estado} />
+            {formatearFecha(pedido.creadoEn)}
+          </div>
+        </div>
+
+        {cancelar.isError && pedido.estado !== "Cancelado" && (
+          <Alert variant="destructive">
+            <AlertDescription>
+              {mensajeDeError(cancelar.error)}
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <section className="flex flex-col gap-3">
+          <h2 className="font-heading text-xl font-bold">Productos</h2>
+          <ProductosPedido lineas={pedido.lineas} />
+        </section>
+
+        <section className="flex flex-col gap-1">
+          <h2 className="font-heading text-xl font-bold">Entrega</h2>
+          <TextoDireccion direccion={pedido.direccion} />
+        </section>
+
+        <section className="flex flex-col gap-3">
+          <h2 className="font-heading text-xl font-bold">Historial</h2>
+          <HistorialPedido cambios={pedido.historial} />
+        </section>
+      </div>
+
+      <aside className="flex flex-col gap-3 rounded-lg border p-4">
+        <h2 className="font-heading text-xl font-bold">Resumen</h2>
+        <ResumenMontos resumen={pedido.resumen} cupon={pedido.cupon} />
+        {clientePuedeCancelar(pedido.estado) && (
+          <CancelarPedido
+            numeroPedido={pedido.numeroPedido}
+            ocupado={cancelar.isPending}
+            alConfirmar={() => cancelar.mutate()}
+          />
+        )}
+      </aside>
+    </div>
+  )
+}
+
+export function DetallePedido() {
+  const { id } = useParams()
+  const idPedido = entero(id, MAX_ID) ?? null
+  const pedido = usePedido(idPedido)
+
+  if (idPedido === null || codigoDeError(pedido.error) === "NO_ENCONTRADO") {
+    return (
+      <EstadoVacio
+        titulo="Este pedido no existe"
+        descripcion="Puede que sea de otra cuenta o que el enlace esté incompleto."
+        accion={volverALaLista}
+      />
+    )
+  }
+
+  if (pedido.data) return <VistaPedido pedido={pedido.data} />
+  if (pedido.isFetching) return <Cargando />
+  return (
+    <EstadoError
+      error={pedido.error}
+      reintentar={() => void pedido.refetch()}
+    />
+  )
+}

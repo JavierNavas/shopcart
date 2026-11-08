@@ -9,6 +9,7 @@ function existencia(fila: repo.ExistenciaFila) {
       idProducto: fila.IDProducto,
       producto: fila.NombreProducto,
       activa: fila.Activa,
+      productoActivo: fila.ProductoActivo,
     }),
     sku: fila.SKU,
     existenciaFisica: fila.ExistenciaFisica,
@@ -46,8 +47,11 @@ export async function existencias(idAccion: number, q: ExistenciasQuery) {
     repo.listarExistencias(idAccion, {
       busqueda: q.busqueda || undefined,
       soloAgotados: q.soloAgotados,
+      idVariante: q.idVariante,
       pagina,
       tamanoPagina,
+      ordenarPor: q.sort,
+      direccion: q.order,
     });
   return consultarPagina(consulta, q.page, q.pageSize, existencia);
 }

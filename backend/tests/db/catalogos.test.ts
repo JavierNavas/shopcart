@@ -80,6 +80,7 @@ describe('catálogos fijos', () => {
       { Clave: 'HorasCarritoAbandonado', Valor: '24', TipoDato: 'ENTERO' },
       { Clave: 'HorasVigenciaIdempotencia', Valor: '24', TipoDato: 'ENTERO' },
       { Clave: 'MaxIntentosLogin', Valor: '4', TipoDato: 'ENTERO' },
+      { Clave: 'MaxMinutosReservaSinPagar', Valor: '60', TipoDato: 'ENTERO' },
       { Clave: 'MinutosBloqueoLogin', Valor: '60', TipoDato: 'ENTERO' },
       { Clave: 'MinutosReserva', Valor: '15', TipoDato: 'ENTERO' },
       { Clave: 'MontoEnvioGratis', Valor: '250.00', TipoDato: 'DECIMAL' },

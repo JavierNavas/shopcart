@@ -10,7 +10,7 @@ digraph ER {
   Usuarios [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="#f1f3f4"><tr><td><font color="#5f6368"><b>Usuarios</b></font></td></tr></table>>];
   Checkouts [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="#f1f3f4"><tr><td><font color="#5f6368"><b>Checkouts</b></font></td></tr></table>>];
   Pedidos [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="#f1f3f4"><tr><td><font color="#5f6368"><b>Pedidos</b></font></td></tr></table>>];
-  Direcciones:IDUsuario -> Usuarios [arrowtail=crowodot, arrowhead=teetee, style=solid, tooltip="Direcciones(IDUsuario) → Usuarios(IDUsuario)"];
-  Checkouts -> Direcciones:IDDireccion [arrowtail=crowodot, arrowhead=teetee, style=solid, tooltip="Checkouts(IDDireccion) → Direcciones(IDDireccion)"];
-  Pedidos -> Direcciones:IDDireccion [arrowtail=crowodot, arrowhead=teetee, style=solid, tooltip="Pedidos(IDDireccion) → Direcciones(IDDireccion)"];
+  Direcciones:IDUsuario -> Usuarios [arrowtail=crowodot, arrowhead=teetee, style=solid, color="#9aa0a6", penwidth=0.8, constraint=false, tooltip="Direcciones(IDUsuario) → Usuarios(IDUsuario)"];
+  Checkouts -> Direcciones:IDDireccion [arrowtail=crowodot, arrowhead=teetee, style=solid, color="#e65100", tooltip="Checkouts(IDDireccion) → Direcciones(IDDireccion)"];
+  Pedidos -> Direcciones:IDDireccion [arrowtail=crowodot, arrowhead=teetee, style=solid, color="#e65100", tooltip="Pedidos(IDDireccion) → Direcciones(IDDireccion)"];
 }

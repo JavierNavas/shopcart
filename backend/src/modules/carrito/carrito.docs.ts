@@ -4,12 +4,12 @@ import * as controlador from './carrito.controller.js';
 const etiqueta = 'Carrito';
 const acceso: Operacion['acceso'] = 'opcional';
 const CARRITO =
-  '`{ carrito: { tokenInvitado, lineas, cupon, resumen: { cantidadArticulos, subtotal, descuento, total } } }`';
+  '`{ carrito: { tokenInvitado, idCheckoutActivo, segundosReserva, lineas, cupon, resumen: { cantidadArticulos, subtotal, descuento, total } } }`';
 const SOLO_CLIENTES = 'Un OPERADOR o ADMIN no tiene carrito (`PERMISO_DENEGADO`)';
 const NO_ESTA = 'El producto no está en el carrito o ya no se vende (`NO_ENCONTRADO`)';
 const SIN_EXISTENCIA = 'Pide más de lo disponible (`EXISTENCIA_INSUFICIENTE`, el mensaje dice cuántas hay)';
 const DUENO =
-  'Con sesión de cliente se usa su carrito. Sin sesión, el carrito de invitado se identifica con la cabecera `X-Carrito-Token`.';
+  'Con sesión de cliente se usa su carrito. Sin sesión, el carrito de invitado se identifica con la cabecera `X-Carrito-Token`. Si `idCheckoutActivo` trae un número hay una reserva vigente: cualquier cambio real del carrito o de su cupón la libera, porque lo reservado deja de coincidir.';
 
 export const operaciones: Operacion[] = [
   {

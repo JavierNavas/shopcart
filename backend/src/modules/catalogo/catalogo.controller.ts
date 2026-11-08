@@ -80,6 +80,6 @@ export const agregarVariante = manejador(
 export const actualizarVariante = manejador(
   { params: idParams, body: varianteActualizarBody },
   async ({ params, body, sesion }, res) => {
-    res.json({ producto: await servicio.actualizarVariante(sesion.idUsuario, params.id, body.precio, body.activa) });
+    res.json({ producto: await servicio.actualizarVariante(sesion.idUsuario, params.id, body) });
   },
 );

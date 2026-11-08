@@ -12,9 +12,9 @@ digraph ER {
   Variantes [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="#f1f3f4"><tr><td><font color="#5f6368"><b>Variantes</b></font></td></tr></table>>];
   Pedidos [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="#f1f3f4"><tr><td><font color="#5f6368"><b>Pedidos</b></font></td></tr></table>>];
   Devoluciones [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="#f1f3f4"><tr><td><font color="#5f6368"><b>Devoluciones</b></font></td></tr></table>>];
-  Kardex:IDUsuario -> Usuarios [arrowtail=crowodot, arrowhead=teeodot, style=dashed, tooltip="Kardex(IDUsuario) → Usuarios(IDUsuario)"];
-  Kardex:IDVariante -> Variantes [arrowtail=crowodot, arrowhead=teetee, style=solid, tooltip="Kardex(IDVariante) → Variantes(IDVariante)"];
-  Kardex:IDPedido -> Pedidos [arrowtail=crowodot, arrowhead=teeodot, style=dashed, tooltip="Kardex(IDPedido) → Pedidos(IDPedido)"];
-  Kardex:IDDevolucion -> Devoluciones [arrowtail=crowodot, arrowhead=teeodot, style=dashed, tooltip="Kardex(IDDevolucion) → Devoluciones(IDDevolucion)"];
-  Kardex:IDTipoMovimiento -> TiposMovimiento:IDTipoMovimiento [arrowtail=crowodot, arrowhead=teetee, style=solid, tooltip="Kardex(IDTipoMovimiento) → TiposMovimiento(IDTipoMovimiento)"];
+  Kardex:IDUsuario -> Usuarios [arrowtail=crowodot, arrowhead=teeodot, style=dashed, color="#9aa0a6", penwidth=0.8, constraint=false, tooltip="Kardex(IDUsuario) → Usuarios(IDUsuario)"];
+  Kardex:IDVariante -> Variantes [arrowtail=crowodot, arrowhead=teetee, style=solid, color="#5e35b1", tooltip="Kardex(IDVariante) → Variantes(IDVariante)"];
+  Kardex:IDPedido -> Pedidos [arrowtail=crowodot, arrowhead=teeodot, style=dashed, color="#5e35b1", tooltip="Kardex(IDPedido) → Pedidos(IDPedido)"];
+  Kardex:IDDevolucion -> Devoluciones [arrowtail=crowodot, arrowhead=teeodot, style=dashed, color="#5e35b1", tooltip="Kardex(IDDevolucion) → Devoluciones(IDDevolucion)"];
+  Kardex:IDTipoMovimiento -> TiposMovimiento:IDTipoMovimiento [arrowtail=crowodot, arrowhead=teetee, style=solid, color="#5e35b1", tooltip="Kardex(IDTipoMovimiento) → TiposMovimiento(IDTipoMovimiento)"];
 }

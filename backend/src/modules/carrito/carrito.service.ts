@@ -31,6 +31,8 @@ function carrito(fila: repo.CarritoFila) {
       existenciaDisponible: l.ExistenciaDisponible,
       problema: l.Problema,
     })),
+    idCheckoutActivo: fila.IDCheckoutActivo,
+    segundosReserva: fila.SegundosReserva,
     // Un cupón que dejó de cumplir sigue aplicado, con su problema y sin descuento.
     cupon: fila.CodigoCupon ? { codigo: fila.CodigoCupon, problema: fila.ProblemaCupon } : null,
     resumen: {

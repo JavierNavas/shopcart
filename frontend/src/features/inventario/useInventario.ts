@@ -1,0 +1,86 @@
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
+
+import {
+  listarExistencias,
+  listarKardex,
+  registrarMovimiento,
+  verificarKardex,
+  type DatosMovimiento,
+  type TipoMovimiento,
+} from "@/api/inventario"
+import {
+  CLAVE_INVENTARIO as CLAVE,
+  useRefrescarCatalogo,
+} from "@/features/admin/useRefrescarCatalogo"
+import { useFiltrosUrl } from "@/lib/useFiltrosUrl"
+import { useMutacionUnica } from "@/lib/useMutacionUnica"
+
+import { MOVIMIENTOS_POR_PAGINA } from "./filtrosKardex"
+
+import {
+  aConsultaExistencias,
+  escribirFiltrosInventario,
+  leerFiltrosInventario,
+  type FiltrosInventario,
+} from "./filtrosInventario"
+
+export const useExistencias = (filtros: FiltrosInventario) =>
+  useQuery({
+    queryKey: [...CLAVE, "existencias", filtros],
+    queryFn: () => listarExistencias(aConsultaExistencias(filtros)),
+    placeholderData: keepPreviousData,
+    networkMode: "always",
+  })
+
+export const useFiltrosInventario = () =>
+  useFiltrosUrl(leerFiltrosInventario, escribirFiltrosInventario)
+
+export const useKardex = (idVariante: number | null, page: number) =>
+  useQuery({
+    queryKey: [...CLAVE, "kardex", idVariante, page],
+    queryFn: () => listarKardex(idVariante!, page, MOVIMIENTOS_POR_PAGINA),
+    enabled: idVariante !== null,
+    placeholderData: keepPreviousData,
+    networkMode: "always",
+  })
+
+export const useVerificacionKardex = () =>
+  useQuery({
+    queryKey: [...CLAVE, "verificacion"],
+    queryFn: verificarKardex,
+    networkMode: "always",
+  })
+
+/** El API de kardex no trae la variante: el encabezado la pide a existencias por su id. */
+export function useVarianteDeKardex(idVariante: number) {
+  const { data } = useQuery({
+    queryKey: [...CLAVE, "variante", idVariante],
+    queryFn: () =>
+      listarExistencias({
+        idVariante,
+        soloAgotados: false,
+        page: 1,
+        pageSize: 1,
+      }),
+    networkMode: "always",
+  })
+
+  return data?.items[0]
+}
+
+interface Movimiento {
+  tipo: TipoMovimiento
+  idVariante: number
+  datos: DatosMovimiento
+}
+
+export function useRegistrarMovimiento() {
+  const refrescarCatalogo = useRefrescarCatalogo()
+
+  return useMutacionUnica({
+    mutationFn: ({ tipo, idVariante, datos }: Movimiento) =>
+      registrarMovimiento(tipo, idVariante, datos),
+    // También al fallar: un rechazo por existencia suele venir de datos ya viejos en pantalla.
+    onSettled: () => refrescarCatalogo(),
+  })
+}

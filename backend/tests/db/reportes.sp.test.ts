@@ -252,15 +252,19 @@ describe('FR-705: carritos abandonados', () => {
       .query("UPDATE dbo.Carritos SET UltimaActividadEn = @cuando WHERE IDUsuario = @id AND Estado = 'Activo'");
     const hoy = new Date(Date.now() - 6 * 3_600_000);
     const hoyLocal = new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth(), hoy.getUTCDate()));
-    const buscar = async (horas: number) =>
-      (
-        await reporte<{ IDCliente: number | null }>('dbo.SP_Reportes_CarritosAbandonados', {
+    // Todas las páginas: la base de pruebas acumula carritos de otras corridas.
+    const buscar = async (horas: number) => {
+      for (let pagina = 1; ; pagina += 1) {
+        const filas = await reporte<{ IDCliente: number | null }>('dbo.SP_Reportes_CarritosAbandonados', {
           Horas: entero(horas),
           ...periodo(mas(hoyLocal, -1), hoyLocal),
-          Pagina: entero(1),
+          Pagina: entero(pagina),
           TamanoPagina: entero(100),
-        })
-      ).some((c) => c.IDCliente === idUsuario);
+        });
+        if (filas.some((c) => c.IDCliente === idUsuario)) return true;
+        if (filas.length < 100) return false;
+      }
+    };
 
     expect(await buscar(2)).toBe(true);
     expect(await buscar(24)).toBe(false);

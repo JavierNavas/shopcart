@@ -31,6 +31,8 @@ export const listar = (
     hasta?: Date;
     pagina: number;
     tamanoPagina: number;
+    ordenarPor: string;
+    direccion: string;
   },
 ) =>
   execSp<BitacoraFila>('dbo.SP_Bitacora_Listar', {
@@ -44,4 +46,6 @@ export const listar = (
     Hasta: { type: sql.DateTime2(3), value: f.hasta ?? null },
     Pagina: { type: sql.Int, value: f.pagina },
     TamanoPagina: { type: sql.Int, value: f.tamanoPagina },
+    OrdenarPor: { type: sql.VarChar(20), value: f.ordenarPor },
+    Direccion: { type: sql.VarChar(4), value: f.direccion },
   });

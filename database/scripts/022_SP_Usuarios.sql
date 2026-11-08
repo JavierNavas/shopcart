@@ -265,7 +265,7 @@ BEGIN
         THROW 50003, 'PERMISO_DENEGADO|Solo un administrador activo puede listar usuarios', 1;
     IF @Pagina < 1 OR @TamanoPagina NOT BETWEEN 1 AND 100
         THROW 50001, 'VALIDACION|Página o tamaño de página fuera de rango', 1;
-    IF @OrdenarPor NOT IN ('Correo', 'Nombres', 'CreadoEn') OR @Direccion NOT IN ('ASC', 'DESC')
+    IF ISNULL(@OrdenarPor, '') NOT IN ('Correo', 'Nombres', 'CreadoEn') OR ISNULL(@Direccion, '') NOT IN ('ASC', 'DESC')
         THROW 50001, 'VALIDACION|Orden no permitido', 1;
     IF @CodigoRol IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.Roles WHERE Codigo = @CodigoRol)
         THROW 50001, 'VALIDACION|El rol no existe', 1;

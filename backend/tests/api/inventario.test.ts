@@ -104,6 +104,19 @@ describe('consultas', () => {
     expect(res.body.items).toEqual([expect.objectContaining({ sku, existenciaDisponible: 0 })]);
   });
 
+  it('filtra por variante e informa si su producto sigue activo', async () => {
+    const sa = await conexionAdmin();
+    const { idVariante, idProducto } = await crearVariante(sa, { ExistenciaFisica: 3 });
+    await crearVariante(sa, { ExistenciaFisica: 3 });
+    await sa.request().input('id', idProducto).query('UPDATE dbo.Productos SET Activo = 0 WHERE IDProducto = @id');
+
+    const res = await request(app).get('/api/inventario/existencias').query({ idVariante }).set(comoOperador);
+
+    expect(res.status).toBe(200);
+    expect(res.body.total).toBe(1);
+    expect(res.body.items).toEqual([expect.objectContaining({ idVariante, activa: true, productoActivo: false })]);
+  });
+
   it('RF-03-AC1: la verificación informa si el kardex cuadra', async () => {
     const res = await request(app).get('/api/inventario/verificacion').set(comoOperador);
     expect(res.status).toBe(200);

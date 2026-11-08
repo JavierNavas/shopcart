@@ -50,6 +50,21 @@ describe('diagrama entidad-relación', () => {
     }
   });
 
+  it('cada relación lleva el color del módulo de la tabla que tiene la FK', () => {
+    // Pedidos (módulo 007) usa el encabezado #e65100; Carritos (006) usa #00838f.
+    expect(diagramas.completo).toMatch(/\n {2}Pedidos:IDCheckout -> Checkouts:IDCheckout \[[^\n]*color="#e65100"/);
+    expect(diagramas.completo).toMatch(/\n {2}Carritos:IDCupon -> Cupones:IDCupon \[[^\n]*color="#00838f"/);
+  });
+
+  it('las relaciones hacia Usuarios van en gris tenue y no deciden la posición de las tablas', () => {
+    const haciaUsuarios = diagramas.completo.split('\n').filter((l) => / -> Usuarios:/.test(l));
+    expect(haciaUsuarios.length).toBeGreaterThan(0);
+    for (const linea of haciaUsuarios) {
+      expect(linea).toContain('color="#9aa0a6"');
+      expect(linea).toContain('constraint=false');
+    }
+  });
+
   it('muestra los montos con su tipo exacto DECIMAL(18,2)', () => {
     expect(diagramas.completo).toMatch(/port="Total"[^\n]*DECIMAL\(18,2\)/);
   });

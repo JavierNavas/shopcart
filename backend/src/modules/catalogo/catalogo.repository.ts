@@ -9,6 +9,7 @@ export interface CategoriaFila {
   Descripcion: string | null;
   Activa: boolean;
   CreadoEn: Date;
+  VersionEdicion: number;
   CantidadProductos: number;
   CantidadProductosActivos: number;
 }
@@ -23,6 +24,7 @@ export interface DetalleFila {
   Activo: boolean;
   CreadoEn: Date;
   ActualizadoEn: Date;
+  VersionEdicion: number;
   Imagenes: string | null;
   Variantes: string | null;
 }
@@ -59,7 +61,7 @@ export const crearCategoria = (idAccion: number, nombre: string, descripcion: st
 export const actualizarCategoria = (
   idAccion: number,
   idCategoria: number,
-  datos: { nombre: string; descripcion: string | null; activa: boolean },
+  datos: { nombre: string; descripcion: string | null; activa: boolean; versionEdicion: number },
 ) =>
   execSpFila<CategoriaFila>('dbo.SP_Catalogo_ActualizarCategoria', {
     ...accion(idAccion),
@@ -67,6 +69,7 @@ export const actualizarCategoria = (
     Nombre: { type: sql.NVarChar(100), value: datos.nombre },
     Descripcion: { type: sql.NVarChar(500), value: datos.descripcion },
     Activa: { type: sql.Bit, value: datos.activa },
+    VersionEdicion: { type: sql.Int, value: datos.versionEdicion },
   });
 
 export async function eliminarCategoria(idAccion: number, idCategoria: number): Promise<void> {
@@ -97,7 +100,14 @@ export const crearProducto = (
 export const actualizarProducto = (
   idAccion: number,
   idProducto: number,
-  datos: { idCategoria: number; nombre: string; descripcion: string | null; activo: boolean; imagenes?: string[] },
+  datos: {
+    idCategoria: number;
+    nombre: string;
+    descripcion: string | null;
+    activo: boolean;
+    imagenes?: string[];
+    versionEdicion: number;
+  },
 ) =>
   execSpFila<DetalleFila>('dbo.SP_Catalogo_ActualizarProducto', {
     ...accion(idAccion),
@@ -107,6 +117,7 @@ export const actualizarProducto = (
     Descripcion: { type: sql.NVarChar(2000), value: datos.descripcion },
     Activo: { type: sql.Bit, value: datos.activo },
     Imagenes: json(datos.imagenes),
+    VersionEdicion: { type: sql.Int, value: datos.versionEdicion },
   });
 
 export const eliminarProducto = (idAccion: number, idProducto: number) =>
@@ -122,12 +133,17 @@ export const agregarVariante = (idAccion: number, idProducto: number, variante: 
     Variante: json(variante),
   });
 
-export const actualizarVariante = (idAccion: number, idVariante: number, precio: number, activa: boolean) =>
+export const actualizarVariante = (
+  idAccion: number,
+  idVariante: number,
+  datos: { precio: number; activa: boolean; versionEdicion: number },
+) =>
   execSpFila<DetalleFila>('dbo.SP_Catalogo_ActualizarVariante', {
     ...accion(idAccion),
     IDVariante: { type: sql.Int, value: idVariante },
-    Precio: { type: sql.Decimal(18, 2), value: precio },
-    Activa: { type: sql.Bit, value: activa },
+    Precio: { type: sql.Decimal(18, 2), value: datos.precio },
+    Activa: { type: sql.Bit, value: datos.activa },
+    VersionEdicion: { type: sql.Int, value: datos.versionEdicion },
   });
 
 export const obtenerProducto = (idProducto: number, publico: boolean) =>

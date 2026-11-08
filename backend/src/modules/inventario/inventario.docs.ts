@@ -11,7 +11,8 @@ export const operaciones: Operacion[] = [
     ruta: '/inventario/existencias',
     etiqueta,
     resumen: 'Existencias por variante',
-    descripcion: 'Física, reservada y disponible. `soloAgotados=true` deja las que no tienen disponible.',
+    descripcion:
+      'Física, reservada y disponible. `soloAgotados=true` deja las que no tienen disponible; `idVariante` deja solo esa variante.',
     acceso,
     controlador: controlador.existencias,
     respuestas: { 200: '`{ items, page, pageSize, total }`' },
