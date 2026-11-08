@@ -591,6 +591,11 @@ test.describe("formulario de producto", etiqueta, () => {
     await expect(
       page.getByRole("heading", { name: "No tienes permiso" })
     ).toBeVisible()
+
+    await page.goto("/panel/productos/1")
+    await expect(
+      page.getByRole("heading", { name: "No tienes permiso" })
+    ).toBeVisible()
   })
 
   const responderConDetalles = (
