@@ -10,5 +10,10 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["e2e", "playwright.config.ts"]
+  "include": [
+    "e2e",
+    "capturas",
+    "playwright.config.ts",
+    "playwright.capturas.config.ts"
+  ]
 }
