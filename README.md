@@ -17,7 +17,7 @@ Node.js ni SQL Server.
 
 **Accesos rápidos:** diagrama entidad-relación ([PDF](database/er/ShopCart.pdf) ·
 [SVG](database/er/ShopCart.svg)) · [estados del pedido](#estados-del-pedido) ·
-[recorrido con capturas](#3-recorrido-por-la-aplicación) · [decisiones](#8-decisiones-de-diseño) ·
+[módulos con capturas](#3-módulos-de-la-aplicación) · [decisiones](#8-decisiones-de-diseño) ·
 [limitaciones conocidas](#limitaciones-conocidas-y-mejoras-posibles) · documentación del API en <http://localhost:3000/api/docs> (con el
 proyecto encendido).
 
@@ -27,7 +27,7 @@ proyecto encendido).
 
 1. [Instalación](#1-instalación)
 2. [Usuarios y datos de prueba](#2-usuarios-y-datos-de-prueba)
-3. [Recorrido por la aplicación](#3-recorrido-por-la-aplicación)
+3. [Módulos de la aplicación](#3-módulos-de-la-aplicación)
 4. [Pruebas automáticas](#4-pruebas-automáticas)
 5. [Apagar, reiniciar y problemas comunes](#5-apagar-reiniciar-y-problemas-comunes)
 6. [Arquitectura y librerías](#6-arquitectura-y-librerías)
@@ -42,7 +42,7 @@ proyecto encendido).
 ## 1. Instalación
 
 **Requisitos:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) abierto (con 4 GB de RAM
-para Docker), [Git](https://git-scm.com/downloads) y una terminal. Nada más.
+para Docker), [Git](https://git-scm.com/downloads) y una terminal.
 
 ```bash
 git clone https://github.com/JavierNavas/shopcart.git
@@ -96,48 +96,80 @@ cancelaciones y devoluciones), 14 carritos abandonados y estos cupones: `BIENVEN
 cliente), `AHORRA50` (Q50 desde Q300), `ROPA20` (20 % en ropa), `VENCIDO5` (vencido) y `PROXIMAMENTE` (aún
 no vigente).
 
-**Pago simulado:** se aprueba cualquier tarjeta salvo la que termina en `0000`, que se rechaza.
-
 **Tiempos medidos** con esos datos (peor de 5 llamadas, Mac con SQL Server emulado): listados paginados
 de pedidos, inventario, catálogo y bitácora entre 17 y 64 ms; reportes del dashboard de 6 meses entre
-24 y 48 ms. Todo muy por debajo de 1 segundo.
+24 y 48 ms.
 
 ---
 
-## 3. Recorrido por la aplicación
+## 3. Módulos de la aplicación
 
-Entre en <http://localhost:5173>. Las capturas se generan con `scripts/capturas.sh` sobre una base recién
-sembrada, así que siempre corresponden al código.
+Entre en <http://localhost:5173>. La tienda es pública hasta el pago. El personal entra con **Entrar** y
+llega directo al panel interno, donde cada rol ve en el menú solo sus módulos.
 
-**Como cliente** (`cliente1@shopcart.gt`, o sin sesión hasta el pago):
+### Tienda (cliente o invitado)
 
-1. Busque o filtre productos por categoría y precio; filtros, orden y página quedan en la URL.
-2. En la ficha elija la variante (talla, color) y agréguela al carrito. Un invitado también tiene carrito;
-   al iniciar sesión se fusiona con el suyo.
-3. En el carrito cambie cantidades y aplique un cupón (`BIENVENIDA10`, `AHORRA50`; `VENCIDO5` muestra el
-   rechazo).
-4. **Continuar al pago** elige o registra la dirección y **Reservar y pagar** aparta las unidades 15
-   minutos. Pague con cualquier tarjeta; la que termina en `0000` se rechaza.
-5. En **Mis pedidos** vea el estado y el historial; un pedido pendiente o pagado se puede cancelar.
+**Catálogo.** Búsqueda por nombre o SKU, filtros por categoría y precio, orden y paginación. Filtros,
+orden y página quedan en la URL, así que se pueden compartir o recargar.
 
-| Tienda | Carrito (390 px) | Pago |
-|--------|------------------|------|
-| ![Portada](docs/capturas/tienda-portada-escritorio.png) | ![Carrito en teléfono](docs/capturas/compra-carrito-movil.png) | ![Pago](docs/capturas/compra-pago-escritorio.png) |
+<img src="docs/capturas/tienda-catalogo-escritorio.png" alt="Catálogo con filtros" width="720">
 
-**Como operador** (`operador@shopcart.gt`): **Pedidos** filtra por estado, fecha y cliente; el detalle
-avanza el estado, cancela o registra una devolución por línea. **Inventario** registra entradas y ajustes
-y muestra el kardex de cada variante.
+**Ficha del producto.** Elige la variante (talla, color), muestra lo disponible y el SKU, y agrega al
+carrito.
 
-**Como administrador** (`admin@shopcart.gt`): además de lo anterior, el **Panel** con ventas por día,
-semana o mes, ventas por categoría, top 10 y carritos abandonados, y **Exportar a Excel**; **Productos** y **Categorías**;
-**Cupones**; **Usuarios** (crear personal, cambiar rol, desactivar) y la **Bitácora** con el valor anterior
-y el nuevo de cada cambio.
+<img src="docs/capturas/tienda-detalle-escritorio.png" alt="Ficha de producto con variantes" width="720">
 
-| Pedido (operador) | Inventario | Bitácora |
-|-------------------|------------|----------|
-| ![Detalle de pedido](docs/capturas/operador-pedido-detalle-escritorio.png) | ![Inventario](docs/capturas/operador-inventario-escritorio.png) | ![Bitácora](docs/capturas/admin-bitacora-escritorio.png) |
+**Carrito.** Cambia cantidades, aplica un cupón (`BIENVENIDA10`, `AHORRA50`; `VENCIDO5` muestra el
+rechazo) y muestra subtotal, descuento y total. Un invitado también tiene carrito; al iniciar sesión
+se fusiona con el suyo.
 
-Todas las capturas, también a 390 px, están en [`docs/capturas/`](docs/capturas/).
+<img src="docs/capturas/compra-carrito-movil.png" alt="Carrito en un teléfono de 390 px" width="260">
+
+**Pago.** Elige o registra la dirección; **Reservar y pagar** aparta las unidades 15 minutos. El pago es
+simulado: se aprueba cualquier tarjeta salvo la que termina en `0000`.
+
+<img src="docs/capturas/compra-pago-escritorio.png" alt="Pantalla de pago" width="720">
+
+**Mis pedidos.** Lista los pedidos del cliente con su estado; el detalle muestra el historial y las
+devoluciones, y permite cancelar un pedido pendiente o pagado.
+
+<img src="docs/capturas/cliente-mis-pedidos-escritorio.png" alt="Mis pedidos" width="720">
+
+### Panel interno
+
+**Panel** (administrador). Ventas por día, semana o mes, ventas por categoría, top 10 de productos y
+carritos abandonados en el periodo elegido, con **Exportar a Excel**.
+
+<img src="docs/capturas/admin-dashboard-escritorio.png" alt="Panel con gráficas de ventas" width="720">
+
+**Pedidos** (operador y administrador). Filtra por estado y fechas. El detalle avanza el estado según las
+transiciones permitidas, cancela o registra una devolución por línea.
+
+<img src="docs/capturas/operador-pedido-detalle-escritorio.png" alt="Detalle de un pedido" width="720">
+
+**Inventario** (operador y administrador). Existencia física, reservada y disponible por variante, y si
+el kardex cuadra con ella. Registra entradas y ajustes con motivo y muestra el kardex de cada variante.
+
+<img src="docs/capturas/operador-inventario-escritorio.png" alt="Inventario por variante" width="720">
+
+**Productos y Categorías** (administrador). Alta y edición de productos con sus variantes, precios e
+imágenes; un producto con historial se desactiva en lugar de borrarse.
+
+<img src="docs/capturas/admin-productos-escritorio.png" alt="Lista de productos" width="720">
+
+**Cupones** (administrador). Descuento fijo o porcentual, para toda la tienda o una categoría, con
+vigencia, límite de usos y estado (programado, vigente, vencido).
+
+<img src="docs/capturas/admin-cupones-escritorio.png" alt="Lista de cupones" width="720">
+
+**Usuarios** (administrador). Crea personal, cambia el rol y desactiva cuentas.
+
+**Bitácora** (administrador). Quién cambió qué y cuándo, con el valor anterior y el nuevo; filtra por
+módulo, entidad, usuario, acción y fechas.
+
+<img src="docs/capturas/admin-bitacora-escritorio.png" alt="Bitácora de auditoría" width="720">
+
+Todas las pantallas también funcionan a 390 px; más capturas en [`docs/capturas/`](docs/capturas/).
 
 ---
 
@@ -149,19 +181,12 @@ docker compose --profile dev run --build --rm dev npm --prefix backend test
 
 Corren 526 pruebas contra `ShopCart_Test`: restricciones de las tablas, cada procedimiento almacenado,
 cada endpoint, concurrencia (última unidad, cupones y pagos simultáneos), idempotencia y que un cliente
-nunca alcance datos de otro. La primera vez instala dependencias (un par de minutos). Al final debe decir
-**Tests … passed**. También: `npm --prefix backend run typecheck` y `run lint` con el mismo prefijo.
+nunca alcance datos de otro. La primera vez instala dependencias (un par de minutos). También:
+`npm --prefix backend run typecheck` y `run lint` con el mismo prefijo.
 
-Para no correr todo en cada cambio, `scripts/pruebas.sh` elige las pruebas según el diff contra `develop`:
-
-| Comando | Qué corre |
-|---------|-----------|
-| `scripts/pruebas.sh` | Solo lo afectado por los cambios de la rama |
-| `scripts/pruebas.sh modulo carrito` | Un módulo y los que dependen de él |
-| `scripts/pruebas.sh todo` | Todo; se usa antes de pasar a `main`, antes de etiquetar y en un clon limpio |
-| `scripts/pruebas.sh plan <archivos>` | Muestra qué correría, sin correr nada |
-
-Si cambia un archivo crítico (tablas, permisos, sesión, Docker, dependencias) o uno sin regla, corre todo.
+`scripts/pruebas.sh` corre solo lo afectado por los cambios de la rama; `scripts/pruebas.sh todo` corre
+todo (backend, frontend y navegador). Si cambia un archivo crítico (tablas, permisos, sesión, Docker,
+dependencias), corre todo.
 
 **Frontend:** `docker compose --profile dev run --rm dev npm --prefix frontend run verificar` corre tipos,
 ESLint (que también impide llamar al API desde un componente) y 348 pruebas unitarias con Vitest.
@@ -171,7 +196,7 @@ completa, pago repetido sin cobro doble, dos pestañas con la misma sesión, per
 sobreviven a recargar, estados de carga, vacío y error, y todas las pantallas a 1440, 820 y 390 px. Las
 partes de sesión también corren en WebKit (Safari). Usan su propio contenedor (perfil `e2e`) con un API,
 una web y una base `ShopCart_E2E` aparte que se recrean con las semillas en cada corrida; no hace falta
-instalar navegadores. `scripts/pruebas.sh todo` las incluye.
+instalar navegadores.
 
 ---
 
@@ -271,8 +296,7 @@ Nomenclatura: `SP_Modulo_Proceso`, `VW_`, `FU_`, `PK_`, `FK_`, `UQ_`, `CK_`, `DF
 Única excepción a "toda llave foránea tiene índice": las que apuntan a los catálogos fijos `Roles`,
 `EstadosPedido` y `TiposMovimiento` (5 en total). Esos catálogos tienen unas diez filas que se cargan con los
 scripts y nunca se borran ni cambian de llave, así que el índice no se usaría para validar la FK y solo
-sumaría costo a cada inserción en `Kardex` y en el historial de pedidos. La prueba del esquema aplica la
-misma regla.
+sumaría costo a cada inserción en `Kardex` y en el historial de pedidos.
 
 <!-- ER:INICIO (generado por database/er/generar.sh; no editar a mano) -->
 **31 tablas, 249 columnas y 54 llaves foráneas**, dibujadas a partir del
@@ -391,7 +415,7 @@ pago rechazado no crea pedido. Cada cambio guarda quién, cuándo, estado anteri
 
 ## 8. Decisiones de diseño
 
-Posturas tomadas donde el enunciado deja la decisión abierta.
+Lo que el enunciado deja abierto.
 
 | Tema | Decisión | Por qué |
 |------|----------|---------|
@@ -415,19 +439,19 @@ Posturas tomadas donde el enunciado deja la decisión abierta.
 | Bitácora | Todo cambio en usuarios, catálogo, precios, inventario, cupones y pedidos escribe en la bitácora **en la misma transacción** (quién, cuándo, entidad, valor anterior y nuevo en JSON). El carrito no se registra. | No hay cambio sin registro ni registro sin cambio. |
 | Usuarios | Solo un administrador crea usuarios internos, los desactiva o cambia su rol (se cierran sus sesiones). Nunca queda el sistema sin un administrador activo, aunque dos se desactiven a la vez. | Control de acceso con trazabilidad. |
 | Edición simultánea | Categorías, productos, variantes y cupones llevan `VersionEdicion`. Guardar exige la versión que se leyó; si otra persona guardó antes, responde 409 `EDICION_DESACTUALIZADA` y el formulario ofrece cargar lo más reciente, sin pisar el cambio ajeno. Una venta o reserva no cuenta como edición. | Dos administradores no se borran el trabajo sin enterarse. |
-| Frontend | La interfaz muestra la marca Don Arturo; el proyecto sigue llamándose ShopCart. Tabla propia (`DataTable`) en lugar de una librería: paginar, ordenar y filtrar son del servidor. Cuando una pantalla angosta oculta una columna ordenable, aparece un selector «Ordenar por». El cliente ve el estado de sus devoluciones; las registra el personal, como el API. | Menos código que explicar y la misma regla en todas las tablas. |
-| Contraseñas y sesión | argon2id; 8+ caracteres con mayúscula, minúscula y número. *Access token* JWT de 15 min; *refresh token* de 7 días en cookie `HttpOnly; SameSite=Strict` (y `Secure` con HTTPS: `COOKIE_SECURE=true`, el valor por defecto; `.env.example` lo apaga porque en local se entra por http y Safari rechazaría la cookie), guardado solo como hash SHA-256 y rotado en cada uso (reusar uno viejo cierra la cadena). 4 intentos fallidos bloquean 1 hora y el login no revela si el correo existe (todo bloqueo responde igual, también con intentos simultáneos); el bloqueo en sí sí indica que la cuenta existe, costo aceptado de frenar la fuerza bruta. El frontend hace una sola renovación a la vez, también entre pestañas. Si la respuesta se pierde (recarga o corte de red), la cookie anterior se acepta 10 segundos (`REFRESH_GRACIA_SEGUNDOS`), solo si su reemplazo nunca se usó; pasado ese tiempo, o con el reemplazo usado, es reuso. | Prácticas recomendadas por OWASP. |
+| Frontend | La interfaz muestra la marca Don Arturo; el proyecto sigue llamándose ShopCart. Tabla propia (`DataTable`) en lugar de una librería: paginar, ordenar y filtrar son del servidor. Cuando una pantalla angosta oculta una columna ordenable, aparece un selector «Ordenar por». El cliente ve el estado de sus devoluciones; las registra el personal, como el API. | La misma regla en todas las tablas. |
+| Contraseñas y sesión | argon2id; 8+ caracteres con mayúscula, minúscula y número. *Access token* JWT de 15 min; *refresh token* de 7 días en cookie `HttpOnly; SameSite=Strict` (y `Secure` con HTTPS: `COOKIE_SECURE=true`, el valor por defecto; `.env.example` lo apaga porque en local se entra por http y Safari rechazaría la cookie), guardado solo como hash SHA-256 y rotado en cada uso (reusar uno viejo cierra la cadena). 4 intentos fallidos bloquean 1 hora; el login no revela si el correo existe, aunque el aviso de bloqueo sí (costo aceptado de frenar la fuerza bruta). Si la respuesta de una renovación se pierde (recarga o corte de red), la cookie anterior se acepta 10 segundos (`REFRESH_GRACIA_SEGUNDOS`) mientras su reemplazo no se haya usado. | Prácticas recomendadas por OWASP. |
 
 ### Extras opcionales
 
 - **Rate limiting en los endpoints de autenticación** (extra del enunciado): registro, login y renovación
-  aceptan 10 peticiones por minuto por IP (`RATE_LIMIT_AUTH_MAX`); después responden 429. Además, 4
-  intentos fallidos bloquean la cuenta 1 hora. Probado en `tests/api/auth.test.ts`.
+  aceptan 10 peticiones por minuto por IP (`RATE_LIMIT_AUTH_MAX`); después responden 429. Probado en
+  `tests/api/auth.test.ts`.
 - **Exportación de reportes a Excel** (extra del enunciado): en el Panel, **Exportar a Excel** descarga
   `reporte-ventas-<desde>-a-<hasta>.xlsx` con cuatro hojas (resumen, ventas por periodo con la agrupación
   elegida, ventas por categoría y top 10). Los montos salen del API tal cual y quedan como números con
-  formato, listos para sumar o graficar en Excel. La librería (`write-excel-file`) se descarga solo al
-  exportar. Probado abriendo el archivo descargado en `e2e/dashboard.spec.ts`.
+  formato, listos para sumar o graficar. Probado abriendo el archivo descargado en
+  `e2e/dashboard.spec.ts`.
 
 ### Limitaciones conocidas y mejoras posibles
 
@@ -437,8 +461,6 @@ Posturas tomadas donde el enunciado deja la decisión abierta.
   ventana de 6 horas del tope de reservas está fija en el procedimiento.
 - **Access token vigente hasta 15 minutos** tras desactivar a un usuario (sus *refresh tokens* sí se
   revocan al instante). Mejora: lista de revocación o tokens más cortos.
-- **Orden en el servidor con dos estilos:** Usuarios y Catálogo traducen el orden con un esquema distinto
-  al de los demás módulos; el resultado es el mismo.
 
 ---
 
@@ -465,7 +487,6 @@ errores y ejemplos para probar) está en <http://localhost:3000/api/docs>.**
 **Para probar una compra completa en Scalar:** inicie sesión como `cliente1@shopcart.gt`, agregue un
 producto al carrito, registre una dirección, inicie el checkout y pague con cualquier UUID en
 `Idempotency-Key`. Si repite el mismo pago, obtiene el mismo pedido con `Idempotent-Replayed: true`.
-La guía completa, paso a paso, está en la portada de <http://localhost:3000/api/docs>.
 
 **Códigos de respuesta:** `400` datos inválidos · `401` sin sesión · `402` pago rechazado · `403` el rol no
 tiene permiso · `404` no existe (o no le pertenece) · `409` conflicto · `422` regla de negocio · `423` cuenta
